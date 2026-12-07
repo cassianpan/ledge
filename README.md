@@ -46,7 +46,7 @@
 ## 安装与使用
 
 ### 从公开 Releases 安装
-源码仓库 `cassianpan/desk` 保持私有，安装包通过 GitHub Actions 在云端构建并发布到公开分发仓库 **`cassianpan/ledge`**（仅支持 Apple Silicon `arm64` macOS）：
+应用源码保持私有，安装包通过 GitHub Actions 自动构建并发布到本仓库 Releases（仅支持 Apple Silicon `arm64` macOS）：
 
 1. 使用 GitHub CLI 下载安装包（不会附带浏览器下载隔离标记，可直接打开）：
    ```bash
