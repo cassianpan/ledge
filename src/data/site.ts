@@ -1,0 +1,148 @@
+import releasesFile from './releases.json'
+
+export interface ReleaseItem {
+  title: string
+  detail: string
+}
+
+export interface ReleaseSection {
+  label: string
+  items: ReleaseItem[]
+}
+
+export interface ReleaseEntry {
+  version: string
+  tag: string
+  date: string
+  title: string
+  summary: string
+  sections: ReleaseSection[]
+}
+
+export const RELEASES: ReleaseEntry[] = releasesFile.releases
+
+const LATEST_RELEASE = RELEASES[0] ?? {
+  version: '0.1.1',
+  tag: 'v0.1.1',
+  date: '2026-12-06',
+  title: '',
+  summary: '',
+  sections: [],
+}
+
+export const SITE_META = {
+  name: 'Ledge',
+  version: LATEST_RELEASE.tag,
+  rawVersion: LATEST_RELEASE.version,
+  releaseDate: LATEST_RELEASE.date,
+  platform: '仅支持 Apple Silicon（M 系列芯片）macOS',
+  repoUrl: 'https://github.com/cassianpan/ledge',
+  issuesUrl: 'https://github.com/cassianpan/ledge/issues',
+} as const
+
+export interface TextSegment {
+  text: string
+  strong?: boolean
+  code?: boolean
+}
+
+export const PRINCIPLES: readonly {
+  index: string
+  title: string
+  parts: readonly TextSegment[]
+}[] = [
+  {
+    index: '01',
+    title: '记忆和知识库留在本地',
+    parts: [
+      { text: '同时用几个 AI 工具时，偏好、历史决定和攒下的资料会散落在不同客户端里。Ledge 把这些内容' },
+      { text: '单独存在本机 SQLite 里', strong: true },
+      { text: '，不绑在某个客户端或模型供应商上，' },
+      { text: '换模型不需要搬数据', strong: true },
+      { text: '。' },
+    ],
+  },
+  {
+    index: '02',
+    title: '每条记录都可查看和修改',
+    parts: [
+      { text: '记忆和知识库' },
+      { text: '分开存', strong: true },
+      { text: '，记了什么、改过什么、出自哪次对话，以及' },
+      { text: '这一轮对话带入了哪些内容', strong: true },
+      { text: '都直接显示在界面里，不会在后台悄悄覆盖原有记录。' },
+    ],
+  },
+  {
+    index: '03',
+    title: '支持扩展，也可给其他工具读取',
+    parts: [
+      { text: '可以接入任意 ' },
+      { text: 'OpenAI 兼容接口', strong: true },
+      { text: '、本机 Ollama / LM Studio 向量、' },
+      { text: 'MCP、Skills 和本地命令', strong: true },
+      { text: '；也能通过 ' },
+      { text: 'ledge 命令行、按需 MCP 或外部交接', strong: true },
+      { text: '带给 Claude Code、Codex、Antigravity 继续用。' },
+    ],
+  },
+] as const
+
+export const ARCHITECTURE_GUARANTEES: readonly {
+  label: string
+  value: string
+  parts: readonly TextSegment[]
+}[] = [
+  {
+    label: '本地存储',
+    value: '单库 SQLite，独立保存',
+    parts: [
+      { text: '对话、记忆修订记录、知识快照都存在你自己的电脑上。升级遇到表结构变动时，旧库自动备份到 ' },
+      { text: 'backups/', code: true },
+      { text: ' 目录。' },
+    ],
+  },
+  {
+    label: '密钥托管',
+    value: '只进 macOS 系统钥匙串',
+    parts: [
+      { text: '模型 API Key 和远程令牌' },
+      { text: '不进数据库、不进日志、不进运行记录', strong: true },
+      { text: '，导出记录前会自动去掉请求头里的凭据。' },
+    ],
+  },
+  {
+    label: '权限控制',
+    value: '按风险分级确认',
+    parts: [
+      { text: '工具按读、写、删除、付费标明风险；支持' },
+      { text: '逐项确认、低风险自动、全部放行', strong: true },
+      { text: '三档，' },
+      { text: '删除、付费和打开外部终端', strong: true },
+      { text: '在任何档位都会先问你。' },
+    ],
+  },
+  {
+    label: '模型与检索',
+    value: '不绑定模型供应商',
+    parts: [
+      { text: '接入任意 ' },
+      { text: 'OpenAI 兼容接口', strong: true },
+      { text: '（云端或本地代理），按模型管理上下文窗口与单价；内置 ' },
+      { text: 'sqlite-vec', code: true },
+      { text: ' 与 ' },
+      { text: 'FTS5', code: true },
+      { text: '，可选配 ' },
+      { text: 'Ollama 或 LM Studio', strong: true },
+      { text: ' 做本地向量检索。' },
+    ],
+  },
+] as const
+
+export function withBase(path: string): string {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`
+  const clean = path.startsWith('/') ? path.slice(1) : path
+  return `${base}${clean}`
+}

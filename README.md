@@ -1,78 +1,140 @@
 # Ledge
 
-**面向非编程工作的 macOS 个人工作台，也是你工作记忆的总入口。**
+**把知识库和记忆留在本地，不再绑死在某个 AI 工具里。**
 
-写代码交给 Claude Code，代码之外的工作交给 Ledge——查 PR、定方案、做调研、记决策、管待办，并在需要落代码时带着上下文直接交接给编程工具。聊到相关话题时能想起你以前的判断，平时安静留在本地，只在值得提醒的时候开口。
+把自己的偏好、决定、调研资料和外部笔记独立存在本机。随时换模型、接扩展，也能通过命令行、MCP 和外部交接带给 Claude Code、Codex、Antigravity 等工具继续用。
 
-> 当前版本：**`v0.1.1`** · 支持 **Apple Silicon（M 系列芯片）macOS** · 单人本机使用 · [下载最新版](https://github.com/cassianpan/ledge/releases/latest)
+当前版本 `v0.1.1`，仅支持 **Apple Silicon（M 系列芯片）macOS**，目前处于自用阶段。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/screenshots/chat-context-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./public/screenshots/chat-context-light.png" />
+    <img src="./public/screenshots/chat-context-light.png" alt="Ledge 主对话与实时上下文面板" width="100%" />
+  </picture>
+</p>
 
 ---
 
 ## 为什么做 Ledge
 
-- **与编程工具互补**：不写代码、不改代码，专注承接代码之外的思考、审查、调研与决策，需要改代码时一键生成交接指令或拉起本地 Claude Code。
-- **彻底白盒，默认静默**：每条记忆为什么记下、改过什么、出自哪次对话全可查可改；每轮回答带入了哪些上下文一目了然。平时不弹通知，只在空闲「温故」时把建议放到台面等你决定。
-- **本地优先，不绑定模型**：数据留在你的本机，密钥托管在 macOS 系统钥匙串；接入任意 OpenAI 兼容接口（云端或本地服务），随时切换模型与思考强度。
+同时用几个 AI 工具时，自己的偏好、做过的决定和攒下的资料会散落在不同客户端里。换个模型或工具，很多背景又得重说一遍；各家自带的记忆也大多是黑盒，不知道记了什么、什么时候被改过，也不知道当前对话到底带进去了哪些。
+
+Ledge 把个人记忆和知识库**单独存在本机 SQLite 里**，不绑在某个客户端或模型供应商上：
+
+- **记忆和知识库分开存**，记了什么、改过什么、出自哪次对话，以及**这一轮对话带入了哪些内容**，都能直接查看和修改。
+- 模型接任意 **OpenAI 兼容接口**，向量检索可选本机 **Ollama / LM Studio**，**换模型不需要搬数据**。
+- 除了直接对话使用，也能通过 **`ledge` 命令行、按需 MCP 或外部交接**，把同一份本地记忆和知识库带给 **Claude Code、Codex、Antigravity** 等工具继续用。
 
 ---
 
 ## 功能模块
 
-### 1. 对话工作台与透明上下文
-打开即进入对话，随时切换模型与思考强度（关 / 低 / 中 / 高）。支持按分组与置顶组织对话，以及从任意消息分叉出**新思路**继续推演。
+### 1. 记忆管理
 
-- **实时上下文面板**：直观看到本轮上下文用量构成、缓存命中、带入的记忆与知识、子任务进度及已连接扩展。
-- **分级权限与并行子任务**：工具按读 / 写 / 删除 / 付费分级，支持逐项确认、低风险自动、全部放行三档切换，删除与付费在任何档位都会先确认；复杂调研可自动拆出只读子任务并行完成。
-- **独立开发者窗口**：可选开启，按轮次查看完整提示词、检索打分与原始请求，方便排查与调优。
+专门保存关于你自己的偏好、决定、想法和背景。
 
-### 2. 白盒记忆
-专注记录关于**你自己**的信息——偏好、决策、想法与背景。
+- **简单自动记，重要先审核**：没有冲突的常规偏好自动记下且可撤销；会改动旧记忆或比较重要的判断先进入**待审核**，让你看「原来 → 现在」对比再决定。
+- **按范围控制生效**：每条记忆都保留完整修改记录与来源对话，支持按「每轮常驻 / 按需检索 / 不参与对话」以及全局、分组、单对话范围控制何时生效，支持导出 Markdown。
 
-- **简单自动记，重要先审核**：新增的无冲突偏好与事实静默记下并支持一键撤销；涉及改写旧判断、重要决策、想法或他人的内容先进入**待审**，绝不悄悄覆盖。
-- **全程溯源与精细注入**：保留每条记忆的完整修订历史与来源对话；可按「始终带上 / 相关时带上 / 从不带上」以及全局、分组、单对话范围控制何时生效，支持导出 Markdown。
+<p align="center">
+  <img src="./public/screenshots/memory-light.png" alt="Ledge 记忆管理：温故整理建议与待审核改前改后对比" width="100%" />
+</p>
 
-### 3. 可溯源的知识库
-与记忆严格分离，专注沉淀**外部世界**的资料、调研笔记与结论。
+### 2. 知识库
 
-- **多源导入与审核**：支持网页链接、PDF（文字层）、Markdown、纯文本与粘贴正文导入；对话中整理的调研笔记与沉淀先进入**待入库**审核，更新已有条目时可对比改动。
-- **来源快照与时效复查**：保存原始来源、网页快照与完整版本历史；支持设置复查周期，到期自动重新抓取来源并在内容变化时提示**可能过时**。
+与个人记忆分开，专门存外部网页、PDF、Markdown、调研笔记和沉淀结论。
 
-### 4. 控制台与「温故」
-把需要你拍板和推进的事情收拢在一页。
+- **多源导入与待入库审核**：支持网页链接、PDF（文字层）、Markdown、纯文本与粘贴导入；对话整理的笔记以及外部 CLI / MCP 写回的内容先进入**待入库**审核，更新已有条目时可对比改动。
+- **来源快照与时效复查**：保留原始来源、网页快照和历史版本；可按周期复查网页来源，内容有变动时标出**可能过时**。
 
-- **控制台**：集中列出**去处理**（待合并 PR、待审记忆、待入库知识、待确认事项）、**待办**（完成时写清结果，可一键收进记忆或知识库）与今日用量统计。
-- **温故**（取「温故而知新」）：应用空闲时安静运行四个可独立开关的步骤——**回看对话**补沉淀、**记忆整理**（合并 / 归档 / 改正 / 归纳）、**想法孵化**与**联想**；所有产出均以待审或建议呈现，也可随时手动触发。
+<p align="center">
+  <img src="./public/screenshots/knowledge-external-pending-light.png" alt="Ledge 知识库：外部 MCP 写回待入库审核预览" width="100%" />
+</p>
 
-### 5. 工作记录与编程交接
-连接思考决策与代码执行的最后一公里。
+<details>
+  <summary>查看已入库调研笔记的来源快照与引用记录</summary>
+  <br />
+  <img src="./public/screenshots/knowledge-sources-light.png" alt="Ledge 知识库：调研笔记来源快照与引用记录" width="100%" />
+</details>
 
-- **工作记录**：PR 审查结论与部署计划在对话完成时自动记入知识库，按同一 PR 或版本持续追加状态变化，随时可查可搜。
-- **编程交接**：需要改代码时，结合你的偏好与当前上下文生成**交接指令**，确认后可直接拉起本地 Terminal 中的 Claude Code 继续执行。
+### 3. 对话与上下文
 
-### 6. 开放扩展与外部接入
-既能调用外部工具，也能把沉淀下来的记忆与知识开放给其他客户端。
+选好模型就能直接聊，随时切换思考强度（关 / 低 / 中 / 高）、按分组管理对话，或从任意一条消息分出**新思路**继续推演。
 
-- **MCP / Skills / 本地命令**：支持本地与远程 MCP 服务（可从 Claude 配置导入）、直接复用 `~/.claude/skills` 与 `~/.codex/skills` 中的 Skill，以及按子命令划分风险的白名单本地命令。
-- **自定义插件**：支持独立子进程隔离的本地自定义插件，可扩展声明式视图、工具与导入转换器，受控读取知识/记忆并以待审草稿回流。
-- **对外 CLI 与按需 MCP**：在「设置 → 通用」安装 `ledge` 命令行与配套 Skill 后，Claude Code、Codex 等外部工具可随时检索你的个人档案、记忆与知识，并把新结论以待审草稿写回工作台。
+- **右侧上下文面板**：实时列出本轮窗口占用、缓存命中、带入的记忆与知识、子任务进度和已连接扩展；遇到需要确认的记忆变更或知识草稿，直接在消息下方处理。
+- **分级权限与并行子任务**：工具按读 / 写 / 删除 / 付费标明风险，支持逐项确认、低风险自动、全部放行三档切换，删除与付费在任何档位都会先问你；复杂调研可拆成只读子任务并行处理。
+- **独立开发者窗口**：可选开启，按轮查看完整提示词、检索打分与原始请求。
+
+### 4. 控制台与温故
+
+- **控制台**：待审核记忆、待入库知识和待办放在同一页处理；完成待办时可以写清结果，顺手存进记忆或知识库。
+- **温故**：应用空闲时按顺序运行四个可独立开关的步骤：**回看对话**、**记忆整理**（归纳 / 合并 / 归档 / 修正）、**想法孵化**与**联想**；所有结果都留待你决定是否采纳，也可以随时点「现在温故」手动触发。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/screenshots/console-review-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./public/screenshots/console-review-light.png" />
+    <img src="./public/screenshots/console-review-light.png" alt="Ledge 控制台与温故四步摘要" width="100%" />
+  </picture>
+</p>
+
+### 5. 外部交接
+
+需要写代码或换别的工具继续干活时，把当前上下文和你的偏好整理成**交接指令**卡片。内置 Claude Code、Codex、Antigravity，也支持在扩展页自己配命令模板（自动检测本机 PATH），核对目录和指令点「打开」就在 macOS Terminal 里拉起。
+
+<p align="center">
+  <img src="./public/screenshots/handoff-chat-light.png" alt="Ledge 对话外部交接卡片：核对目标工具、工作目录与上下文指令" width="100%" />
+</p>
+
+<details>
+  <summary>查看扩展页多目标配置（Claude Code / Codex / Antigravity 与自定义模板）</summary>
+  <br />
+  <img src="./public/screenshots/handoff-targets-light.png" alt="Ledge 扩展页外部交接目标配置" width="100%" />
+</details>
+
+### 6. 扩展与对外接入
+
+- **MCP / Skills / 本地命令**：支持本地与远程 MCP 服务（可从 Claude 配置导入）、复用 `~/.claude/skills` 与 `~/.codex/skills` 中的 Skill，以及按子命令划定读 / 写 / 删除风险的本地命令白名单。
+- **自定义插件**：支持独立子进程运行的本地自定义插件（`@ledge/plugin-sdk`），扩展视图、工具与导入转换器。
+- **对外 CLI 与按需 MCP**：在「设置 → 通用」安装 `ledge` 命令行与配套 Skill 后，其他 AI 工具就可以直接读取你的记忆和知识库，写回的新内容先进入待审核队列：
+
+```bash
+ledge context
+ledge memory search "本地向量"
+ledge mcp
+```
+
+<p align="center">
+  <img src="./public/screenshots/extensions-commands-light.png" alt="Ledge 扩展页本地命令配置：按子命令划分读、写、删除风险" width="100%" />
+</p>
+
+<details>
+  <summary>查看更多扩展界面（内置工具与权限 / 插件总览 / Skills）</summary>
+  <br />
+  <p><strong>内置工具与权限控制</strong></p>
+  <img src="./public/screenshots/extensions-builtin-light.png" alt="Ledge 扩展页内置工具与权限控制" width="100%" />
+  <br /><br />
+  <p><strong>插件总览（温故 / 工作记录 / 外部交接 / 待办）</strong></p>
+  <img src="./public/screenshots/extensions-plugins-light.png" alt="Ledge 扩展页插件总览" width="100%" />
+  <br /><br />
+  <p><strong>Skills 列表与说明预览</strong></p>
+  <img src="./public/screenshots/extensions-skills-light.png" alt="Ledge 扩展页 Skills 列表与说明预览" width="100%" />
+</details>
+
+### 7. 模型与网关
+
+接任意 OpenAI 兼容接口（云端服务或本地代理），拉取可用模型并自己维护上下文窗口和单价，换模型不需要搬迁历史记忆和知识库。内置 `sqlite-vec` 与 FTS5，可选配 Ollama 或 LM Studio 做本地向量检索；密钥只保存在 macOS 系统钥匙串。
 
 ---
 
-## 安装与使用
+## 当前状态
 
-### 从公开 Releases 安装
-仅支持 **Apple Silicon（`arm64`）macOS**（可选接入 Ollama / LM Studio 开启本地向量混合检索）：
-
-1. **推荐通过 GitHub CLI 下载**（无浏览器下载隔离标记，下载后可直接打开）：
-   ```bash
-   gh release download v0.1.1 -R cassianpan/ledge -p '*.dmg'
-   ```
-2. **或通过浏览器下载**：前往 [Releases 页面](https://github.com/cassianpan/ledge/releases/latest) 下载 `Ledge_<version>_aarch64.dmg`。首次打开如被系统拦截，请前往「系统设置 → 隐私与安全性」点击「仍要打开」。
-3. **升级方式**：先按 `⌘Q` 或从菜单栏托盘彻底退出 Ledge，打开 `.dmg` 并将 `Ledge.app` 拖入「应用程序」覆盖旧版（如涉及数据库迁移，旧库会自动备份到数据目录的 `backups/` 中）。
+Ledge 目前处于自用打磨阶段，暂未开放公开下载。当前 `v0.1.1` 仅支持 **Apple Silicon（M 系列芯片）macOS**。
 
 ---
 
 ## 说明
 
-- 本机优先：数据留在本地 SQLite，模型密钥与令牌托管在 macOS 系统钥匙串，不上传云端。
-- 仓库用途：本仓库用于分发 Ledge 公开安装包、更新日志与反馈收集，应用源码保持私有。
+- **本地存储**：所有对话、记忆修订记录、知识快照都保存在本机 SQLite，密钥和令牌只进 macOS 系统钥匙串。
+- **仓库用途**：本仓库用于托管 Ledge 官网页面、更新日志与问题反馈，应用源码保持私有。

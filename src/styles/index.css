@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-hover: var(--hover);
+  --color-sel: var(--sel);
+  --color-soft: var(--soft);
+  --color-user: var(--user);
+  --color-code: var(--code);
+  --color-tile: var(--tile);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
+  --color-danger-on: var(--danger-on);
+  --color-ok: var(--ok);
+  --color-live: var(--live);
+  --color-hl: var(--hl);
+  --color-knob: var(--knob);
+  --color-check: var(--check);
+  --color-avatar: var(--avatar);
+  --color-header-bg: var(--header-bg);
+  --color-ctx-messages: var(--ctx-messages);
+  --color-ctx-builtin: var(--ctx-builtin);
+  --color-ctx-mcp: var(--ctx-mcp);
+  --color-ctx-system: var(--ctx-system);
+  --color-ctx-notes: var(--ctx-notes);
+  --color-ctx-skills: var(--ctx-skills);
+  --color-ctx-memory: var(--ctx-memory);
+  --color-dot-close: var(--dot-close);
+  --color-dot-min: var(--dot-min);
+  --color-dot-max: var(--dot-max);
+  --shadow-input: var(--shadow);
+  --shadow-pop: var(--pop);
+  --shadow-card-ring: var(--card-ring);
+  --shadow-knob: var(--knob-shadow);
+  --shadow-seg: var(--seg-shadow);
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --text-hero: var(--fs-hero);
+  --text-page: var(--fs-page);
+  --text-detail: var(--fs-detail);
+  --text-section: var(--fs-section);
+  --text-title: var(--fs-title);
+  --text-body: var(--fs-body);
+  --text-ui: var(--fs-ui);
+  --text-meta: var(--fs-meta);
+  --text-micro: var(--fs-micro);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* 键盘焦点统一使用无彩色焦点环，与客户端一致 */
+button:focus,
+button:focus-visible,
+a:focus,
+a:focus-visible,
+[role="tab"]:focus,
+[role="tab"]:focus-visible,
+[role="switch"]:focus,
+[role="switch"]:focus-visible {
+  outline: none;
+}
+
+button:not(.btn-primary):focus-visible,
+a:not(.btn-primary):focus-visible,
+[role="tab"]:focus-visible,
+[role="switch"]:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* 等宽数字 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Satin 主按钮：hover 沉稳变底不上浮，按下轻缩 0.97 */
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform 90ms ease;
+}
+.btn-primary:not(:disabled):hover {
+  background: var(--primary-hover);
+}
+.btn-primary:not(:disabled):focus-visible {
+  background: var(--primary-hover);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.btn-primary:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.ui-pressable {
+  transition:
+    background-color var(--dur-fast) ease,
+    transform 90ms ease;
+}
+.ui-pressable:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 浅深色自适应品牌图标 */
+.brand-icon-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-icon-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .brand-icon-dark {
+    display: block;
+  }
+}
+:root[data-theme="dark"] .brand-icon-light {
+  display: none;
+}
+:root[data-theme="dark"] .brand-icon-dark {
+  display: block;
+}
+
+/* View Transitions 柔和换肤 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-enter);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes panelFadeIn {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  .panel-fade-in {
+    animation: panelFadeIn var(--dur-panel) var(--ease-enter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-primary,
+  .ui-pressable {
+    transition: background-color var(--dur-fast) ease;
+  }
+  .btn-primary:not(:disabled):active,
+  .ui-pressable:not(:disabled):active {
+    transform: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms;
+  }
+}

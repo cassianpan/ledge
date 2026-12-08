@@ -1,0 +1,138 @@
+---
+import { CarbonTerminal } from '../../components/CarbonTerminal'
+import { SITE_META, withBase } from '../../data/site'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const TOC = [
+  { href: '#install', label: '运行环境与升级' },
+  { href: '#models', label: '模型与本地向量' },
+  { href: '#handoff', label: '外部交接配置' },
+  { href: '#cli-mcp', label: '对外 CLI 与按需 MCP' },
+  { href: '#storage', label: '数据目录与备份' },
+] as const
+---
+
+<BaseLayout
+  title="使用文档 — Ledge"
+  description="Ledge 安装、模型与本地向量配置、外部交接目标设置、对外 CLI 与按需 MCP 使用指南。"
+  activeNav="docs"
+>
+  <main class="py-12 sm:py-16">
+    <div class="mx-auto grid max-w-[1080px] grid-cols-1 gap-10 px-5 sm:px-8 lg:grid-cols-[200px_1fr] lg:gap-14">
+      <!-- 左侧目录 -->
+      <aside class="lg:sticky lg:top-20 lg:self-start">
+        <div class="mb-2.5 px-2.5 font-mono text-micro text-ink3">使用文档</div>
+        <nav aria-label="文档目录" class="flex flex-row gap-1 overflow-x-auto lg:flex-col">
+          {TOC.map((item) => (
+            <a
+              href={item.href}
+              class="shrink-0 rounded-md px-2.5 py-1.5 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <div class="mt-6 hidden border-t border-line pt-4 px-2.5 text-micro text-ink3 lg:block">
+          <div>当前版本：{SITE_META.version}</div>
+          <a
+            href={withBase('')}
+            class="mt-2 inline-block rounded px-1.5 py-1 -mx-1.5 text-ink2 hover:bg-hover"
+          >
+            返回首页 →
+          </a>
+        </div>
+      </aside>
+
+      <!-- 右侧文档正文（纯静态零 JS 排版，仅复制按钮按需水合） -->
+      <article class="min-w-0 max-w-3xl divide-y divide-line">
+        <header class="pb-8">
+          <div class="font-mono text-meta text-ink3">快速上手</div>
+          <h1 class="mt-2 text-[28px] font-semibold leading-[1.25] tracking-tight text-ink sm:text-[34px]">
+            Ledge 使用文档
+          </h1>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            面向 Apple Silicon macOS 的本地安装、模型配置、外部 Agent 交接及对外 CLI / MCP 接入说明。
+          </p>
+        </header>
+
+        <section id="install" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">1. 运行环境与升级</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            Ledge 目前处于自用打磨阶段，暂未开放公开下载。当前 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">{SITE_META.version}</code> 仅支持 <strong class="font-medium text-ink">Apple Silicon（M 系列芯片）macOS</strong>。
+          </p>
+          <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">首次打开放行</strong>：若系统提示无法验证开发者，前往「系统设置 → 隐私与安全性」点击「仍要打开」。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">覆盖升级</strong>：先按{' '}
+              <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘Q</code>{' '}
+              或从菜单栏托盘彻底退出应用，再将新版 <code class="font-mono text-meta">Ledge.app</code> 拖入「应用程序」覆盖旧版。
+            </li>
+          </ul>
+        </section>
+
+        <section id="models" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">2. 模型与本地向量</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            首次启动会通过三步引导完成供应商接入。Ledge 支持任意 OpenAI 兼容接口（云端服务或本机代理），API Key 统一存入 macOS 系统钥匙串，不落数据库与日志。
+          </p>
+          <div class="mt-4 rounded-lg bg-side p-4 shadow-card-ring">
+            <div class="text-ui font-medium text-ink">本地向量混合检索（可选）</div>
+            <p class="mt-1.5 text-ui leading-[1.65] text-ink2">
+              在「设置 → 模型与网关」中可直接选用 <strong class="font-medium text-ink">Ollama</strong> 或{' '}
+              <strong class="font-medium text-ink">LM Studio</strong> 本地向量预设，结合内置的{' '}
+              <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 全文检索对记忆、知识库与对话片段建立混合索引；记忆详情页可实时查看索引状态（已创建 / 未创建 / 失败）。
+            </p>
+          </div>
+        </section>
+
+        <section id="handoff" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">3. 外部交接配置</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            需要改代码或交付外部工具继续处理时，Ledge 通过内置插件「外部交接」生成带上下文的交接卡片。默认内置三个目标，同时支持自定义命令行模板：
+          </p>
+          <div class="mt-4 divide-y divide-line border-y border-line text-ui">
+            {[
+              { name: 'Claude Code', cmd: 'claude {{prompt}}', dir: '需工作目录' },
+              { name: 'Codex', cmd: 'codex {{prompt}}', dir: '需工作目录' },
+              { name: 'Antigravity', cmd: 'agy -i {{prompt}}', dir: '需工作目录' },
+              { name: '自定义 Agent', cmd: '在扩展页配置含 {{prompt}} 的模板', dir: '可选工作目录' },
+            ].map((row) => (
+              <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span class="font-medium text-ink">{row.name}</span>
+                <div class="flex items-center gap-3">
+                  <code class="rounded bg-code px-2 py-0.5 font-mono text-meta text-ink2">
+                    {row.cmd}
+                  </code>
+                  <span class="text-micro text-ink3">{row.dir}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p class="mt-3 text-meta text-ink3">
+            任何权限档位下，点击交接卡片上的「打开」均视作确认，随后在 macOS Terminal 中执行并立即清理临时启动脚本。
+          </p>
+        </section>
+
+        <section id="cli-mcp" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">4. 对外 CLI 与按需 MCP</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            在桌面端「设置 → 通用」安装 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具就可以直接读取你的记忆和知识库，写回的新内容先进入待审核队列：
+          </p>
+          <div class="mt-4">
+            <CarbonTerminal client:visible />
+          </div>
+        </section>
+
+        <section id="storage" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">5. 数据目录与备份</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            所有对话、记忆修订表、知识快照与运行记录均保存在本机 SQLite 数据库中。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免数据结构升级造成不可逆损失。
+          </p>
+        </section>
+      </article>
+    </div>
+  </main>
+</BaseLayout>

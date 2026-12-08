@@ -1,0 +1,175 @@
+/* 与 Ledge 客户端同步的 Satin 暖灰墨色设计令牌。界面颜色只使用这些变量，不写死色值。 */
+
+:root {
+  --bg: #ffffff;
+  --side: #f7f7f5;
+  --surface: #ffffff;
+  --ink: #1f1f1d;
+  --ink2: #3e3e3a;
+  --ink3: #73736d;
+  --line: #ebebe7;
+  --line2: #dcdcd6;
+  --hover: rgb(28 28 26 / 4.5%);
+  --sel: #eaeae5;
+  --soft: #f3f3ef;
+  --user: #f2f2ef;
+  --code: #f2f2ef;
+  --tile: rgb(28 28 26 / 4.5%);
+  --warn: #a6600f;
+  --warn-soft: #fbf0e2;
+  --danger: #d92d20;
+  --danger-soft: rgb(217 45 32 / 8%);
+  --danger-fill: #d92d20;
+  --danger-fill-hover: #bf261b;
+  --danger-on: #ffffff;
+  --ok: #3e8a5f;
+  --live: #3fa36b;
+  --hl: #f6e7c8;
+  --check: #b5b5af;
+  --card-ring: inset 0 0 0 1px rgb(28 28 26 / 7%);
+  --focus-ring: rgb(31 31 29 / 34%);
+  --scrim: rgb(20 20 18 / 18%);
+  --shadow: 0 4px 18px rgb(30 30 20 / 6%);
+  --pop:
+    0 24px 56px rgb(20 20 18 / 10%), 0 4px 12px rgb(20 20 18 / 5%), 0 0 0 1px rgb(28 28 26 / 8%);
+  --knob: #ffffff;
+  --knob-shadow: 0 1px 2px rgb(0 0 0 / 22%);
+  --primary-hover: #32322f;
+  --avatar: #e4e4df;
+  --seg-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 0 0 1px rgb(28 28 26 / 5%);
+  --header-bg: rgb(255 255 255 / 86%);
+  /* 上下文占用的分类色（与客户端保持一致，刻意避开告警橙） */
+  --ctx-messages: #3d6fd6;
+  --ctx-builtin: #8b62cf;
+  --ctx-mcp: #2c9a7f;
+  --ctx-system: #c4567c;
+  --ctx-notes: #6f6f6a;
+  --ctx-skills: #93938d;
+  --ctx-memory: #b4b4ae;
+  /* macOS 窗口红黄绿指示点（仅用于应用窗口演示框） */
+  --dot-close: #ff5f57;
+  --dot-min: #febc2e;
+  --dot-max: #28c840;
+  /* 字号与动效令牌 */
+  --fs-hero: 22px;
+  --fs-page: 20px;
+  --fs-detail: 18px;
+  --fs-section: 16px;
+  --fs-title: 15px;
+  --fs-body: 14px;
+  --fs-ui: 13px;
+  --fs-meta: 12px;
+  --fs-micro: 11px;
+  --lh-tight: 1.35;
+  --lh-ui: 1.45;
+  --lh-body: 1.55;
+  --lh-prose: 1.65;
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-panel: 180ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d1d1c;
+    --side: #171716;
+    --surface: #252524;
+    --ink: #ededea;
+    --ink2: #c6c6c1;
+    --ink3: #969690;
+    --line: #2e2e2c;
+    --line2: #3c3c39;
+    --hover: rgb(255 255 255 / 5%);
+    --sel: #2e2e2c;
+    --soft: #272725;
+    --user: #2d2d2b;
+    --code: #2d2d2b;
+    --tile: rgb(255 255 255 / 6%);
+    --warn: #e8a85e;
+    --warn-soft: #3a2d1c;
+    --danger: #ff6961;
+    --danger-soft: rgb(255 105 97 / 12%);
+    --danger-fill: #cf352c;
+    --danger-fill-hover: #df4238;
+    --danger-on: #ffffff;
+    --ok: #6cc08f;
+    --live: #5bc48a;
+    --hl: rgb(232 168 94 / 22%);
+    --check: #5c5c58;
+    --card-ring: inset 0 0 0 1px rgb(255 255 255 / 8.5%);
+    --focus-ring: rgb(237 237 234 / 38%);
+    --scrim: rgb(0 0 0 / 52%);
+    --shadow: 0 4px 18px rgb(0 0 0 / 32%);
+    --pop: 0 28px 64px rgb(0 0 0 / 56%), inset 0 0 0 1px rgb(255 255 255 / 10%);
+    --knob: #ededea;
+    --knob-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --primary-hover: #d8d8d4;
+    --avatar: #3a3a37;
+    --seg-shadow: 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(255 255 255 / 8%);
+    --header-bg: rgb(29 29 28 / 86%);
+    --ctx-messages: #6d97ec;
+    --ctx-builtin: #ab8ae2;
+    --ctx-mcp: #4fbf9f;
+    --ctx-system: #e07f9f;
+    --ctx-notes: #a3a39d;
+    --ctx-skills: #82827c;
+    --ctx-memory: #64645f;
+    --dot-close: #ff5f57;
+    --dot-min: #febc2e;
+    --dot-max: #28c840;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #1d1d1c;
+  --side: #171716;
+  --surface: #252524;
+  --ink: #ededea;
+  --ink2: #c6c6c1;
+  --ink3: #969690;
+  --line: #2e2e2c;
+  --line2: #3c3c39;
+  --hover: rgb(255 255 255 / 5%);
+  --sel: #2e2e2c;
+  --soft: #272725;
+  --user: #2d2d2b;
+  --code: #2d2d2b;
+  --tile: rgb(255 255 255 / 6%);
+  --warn: #e8a85e;
+  --warn-soft: #3a2d1c;
+  --danger: #ff6961;
+  --danger-soft: rgb(255 105 97 / 12%);
+  --danger-fill: #cf352c;
+  --danger-fill-hover: #df4238;
+  --danger-on: #ffffff;
+  --ok: #6cc08f;
+  --live: #5bc48a;
+  --hl: rgb(232 168 94 / 22%);
+  --check: #5c5c58;
+  --card-ring: inset 0 0 0 1px rgb(255 255 255 / 8.5%);
+  --focus-ring: rgb(237 237 234 / 38%);
+  --scrim: rgb(0 0 0 / 52%);
+  --shadow: 0 4px 18px rgb(0 0 0 / 32%);
+  --pop: 0 28px 64px rgb(0 0 0 / 56%), inset 0 0 0 1px rgb(255 255 255 / 10%);
+  --knob: #ededea;
+  --knob-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --primary-hover: #d8d8d4;
+  --avatar: #3a3a37;
+  --seg-shadow: 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --header-bg: rgb(29 29 28 / 86%);
+  --ctx-messages: #6d97ec;
+  --ctx-builtin: #ab8ae2;
+  --ctx-mcp: #4fbf9f;
+  --ctx-system: #e07f9f;
+  --ctx-notes: #a3a39d;
+  --ctx-skills: #82827c;
+  --ctx-memory: #64645f;
+  --dot-close: #ff5f57;
+  --dot-min: #febc2e;
+  --dot-max: #28c840;
+  color-scheme: dark;
+}

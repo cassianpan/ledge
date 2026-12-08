@@ -1,0 +1,140 @@
+---
+import '../styles/index.css'
+import { ArrowUpRight } from 'lucide-react'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { SITE_META, withBase } from '../data/site'
+
+interface Props {
+  title?: string
+  description?: string
+  activeNav?: 'home' | 'docs'
+}
+
+const {
+  title = 'Ledge — 本地个人知识库与记忆管理',
+  description = '把个人知识库和记忆单独留在本地，不再绑死在某个 AI 工具里。随时切换不同模型，也能通过扩展、CLI、MCP 和外部交接带给其他工具继续用。',
+  activeNav = 'home',
+} = Astro.props
+
+const homeUrl = withBase('')
+const docsUrl = withBase('docs/')
+const navItems = [
+  { href: `${homeUrl}#workbench`, label: '工作台', active: false },
+  { href: `${homeUrl}#features`, label: '功能模块', active: false },
+  { href: `${homeUrl}#architecture`, label: '本地与权限', active: false },
+  { href: `${homeUrl}#changelog`, label: '更新日志', active: false },
+  { href: docsUrl, label: '使用文档', active: activeNav === 'docs' },
+] as const
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href={withBase('icon-32.png')} />
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('ledge-site-theme')
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.dataset.theme = stored
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="top" class="min-h-screen bg-bg text-ink">
+      <header class="sticky top-0 z-30 border-b border-line bg-header-bg backdrop-blur-md">
+        <div class="mx-auto flex h-14 max-w-[1080px] items-center justify-between gap-4 px-5 sm:px-8">
+          <div class="flex items-center gap-6">
+            <a href={homeUrl} class="inline-flex items-center gap-2.5 rounded-md py-1">
+              <img
+                src={withBase('icon-light.png')}
+                alt="Ledge"
+                class="brand-icon-light h-8 w-8 rounded-[8px]"
+              />
+              <img
+                src={withBase('icon-dark.png')}
+                alt="Ledge"
+                class="brand-icon-dark h-8 w-8 rounded-[8px]"
+              />
+              <span class="text-[16px] font-semibold tracking-tight text-ink">
+                {SITE_META.name}
+              </span>
+            </a>
+
+            <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">
+              {navItems.map((item) => (
+                <a
+                  href={item.href}
+                  class={`inline-flex h-8 items-center rounded-md px-2.5 text-ui transition-colors duration-120 ${
+                    item.active ? 'bg-sel font-medium text-ink' : 'text-ink2 hover:bg-hover'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <ThemeToggle client:load />
+            <a
+              href={SITE_META.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              <span>GitHub</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <slot />
+
+      <footer class="border-t border-line bg-bg py-10">
+        <div class="mx-auto flex max-w-[1080px] flex-col items-start justify-between gap-4 px-5 text-meta text-ink3 sm:flex-row sm:items-center sm:px-8">
+          <div class="flex items-center gap-3">
+            <span class="font-medium text-ink">{SITE_META.name}</span>
+            <span>本地个人知识库与记忆管理</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <a
+              href={docsUrl}
+              class="rounded-md px-2 py-1 text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              使用文档
+            </a>
+            <a
+              href={SITE_META.issuesUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="rounded-md px-2 py-1 text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              反馈问题
+            </a>
+            <a
+              href={`${homeUrl}#changelog`}
+              class="rounded-md px-2 py-1 text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              更新日志
+            </a>
+            <a
+              href="#top"
+              class="rounded-md px-2 py-1 text-ink2 transition-colors duration-120 hover:bg-hover"
+            >
+              返回顶部
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
