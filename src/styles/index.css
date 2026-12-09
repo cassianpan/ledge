@@ -31,6 +31,8 @@
   --color-knob: var(--knob);
   --color-check: var(--check);
   --color-avatar: var(--avatar);
+  --color-scrim: var(--scrim);
+  --color-focus-ring: var(--focus-ring);
   --color-header-bg: var(--header-bg);
   --color-ctx-messages: var(--ctx-messages);
   --color-ctx-builtin: var(--ctx-builtin);
@@ -84,6 +86,12 @@ button:focus,
 button:focus-visible,
 a:focus,
 a:focus-visible,
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible,
 [role="tab"]:focus,
 [role="tab"]:focus-visible,
 [role="switch"]:focus,
@@ -93,6 +101,9 @@ a:focus-visible,
 
 button:not(.btn-primary):focus-visible,
 a:not(.btn-primary):focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
 [role="tab"]:focus-visible,
 [role="switch"]:focus-visible {
   box-shadow: 0 0 0 2px var(--focus-ring);

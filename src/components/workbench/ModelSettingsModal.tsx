@@ -120,11 +120,11 @@ export function ModelSettingsModal({
       aria-modal="true"
       aria-label={section === 'general' ? '设置 · 通用与全局档案' : '设置 · 模型与网关'}
       onClick={onClose}
-      className="absolute inset-0 z-20 flex items-center justify-center bg-bg/65 p-4 backdrop-blur-[2px]"
+      className="absolute inset-0 z-20 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="panel-fade-in flex h-[560px] max-h-full w-[780px] max-w-full overflow-hidden rounded-[14px] border border-line2 bg-surface shadow-pop"
+        className="panel-fade-in flex h-[560px] max-h-full w-[780px] max-w-full overflow-hidden rounded-[14px] bg-surface shadow-pop"
       >
         {/* 左侧设置分类（1:1 复刻 SettingsDialog.tsx） */}
         <nav
@@ -244,18 +244,18 @@ export function ModelSettingsModal({
                 </div>
 
                 {historyOpen && (
-                  <div className="rounded-[10px] border border-line bg-bg p-3 text-micro">
+                  <div className="rounded-[10px] bg-side p-3 text-micro shadow-card-ring">
                     <div className="mb-2 flex items-center justify-between text-ink3">
                       <span>修订记录（只追加，回滚会生成新版本）</span>
                       <span className="tnum">当前 v{profile.version}</span>
                     </div>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-col gap-0.5">
                       {profileRevisions.map((rev) => {
                         const isCurrent = rev.version === profile.version
                         return (
                           <div
                             key={rev.id}
-                            className="flex items-center justify-between gap-3 rounded-[8px] bg-side px-2.5 py-2"
+                            className="flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 transition-colors duration-120 hover:bg-hover"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 text-ink">
@@ -343,38 +343,36 @@ export function ModelSettingsModal({
                 </div>
               </section>
 
-              {/* 2. 本机只读镜像 ~/.ledge/profile.md */}
-              <section className="flex flex-col gap-2">
+              {/* 2. 本机只读镜像 ~/.ledge/profile.md（去外层套盒，按水平分隔线分层） */}
+              <section className="flex flex-col gap-2 border-t border-line pt-4">
                 <div className="text-micro font-medium text-ink3">外部复用 · 本机只读镜像</div>
-                <div className="rounded-[10px] border border-line bg-bg px-3.5 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <code className="font-mono text-meta font-medium text-ink">
-                          {profile.mirrorPath}
-                        </code>
-                        <span className="rounded bg-soft px-1.5 py-0.5 font-mono text-micro text-ink3">
-                          0600 · v{profile.version}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-micro text-ink3">
-                        保存或采纳提案后异步刷新，可供 Claude Code、Codex、Antigravity 直接读取或软链
-                      </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-soft px-3.5 py-3 shadow-card-ring">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <code className="font-mono text-meta font-medium text-ink">
+                        {profile.mirrorPath}
+                      </code>
+                      <span className="tnum rounded bg-surface px-1.5 py-0.5 font-mono text-micro text-ink3 shadow-card-ring">
+                        0600 · v{profile.version}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <CopyButton
-                        text="~/.ledge/profile.md"
-                        label="复制路径"
-                        copiedLabel="已复制"
-                        size="sm"
-                      />
-                      <CopyButton
-                        text="ln -sf ~/.ledge/profile.md ./CLAUDE.md"
-                        label="复制软链"
-                        copiedLabel="已复制"
-                        size="sm"
-                      />
+                    <div className="mt-0.5 text-micro text-ink3">
+                      保存或采纳提案后异步刷新，可供 Claude Code、Codex、Antigravity 直接读取或软链
                     </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CopyButton
+                      text="~/.ledge/profile.md"
+                      label="复制路径"
+                      copiedLabel="已复制"
+                      size="sm"
+                    />
+                    <CopyButton
+                      text="ln -sf ~/.ledge/profile.md ./CLAUDE.md"
+                      label="复制软链"
+                      copiedLabel="已复制"
+                      size="sm"
+                    />
                   </div>
                 </div>
               </section>

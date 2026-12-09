@@ -121,6 +121,7 @@ export function WorkbenchPreview() {
   const [profileProposal, setProfileProposal] = useState(INITIAL_PROFILE_PROPOSAL)
   const [savedMemoryUndone, setSavedMemoryUndone] = useState(false)
   const [manualKnowledgeSaved, setManualKnowledgeSaved] = useState(false)
+  const [pendingMemoryExpanded, setPendingMemoryExpanded] = useState(false)
   const [defaultModel, setDefaultModel] = useState('claude-sonnet-4-5')
   const [defaultEffort, setDefaultEffort] = useState<EffortLevel>('中')
   const [defaultPermission, setDefaultPermission] = useState<PermissionLevel>('低风险自动')
@@ -245,6 +246,7 @@ export function WorkbenchPreview() {
     setProfileProposal(INITIAL_PROFILE_PROPOSAL)
     setSavedMemoryUndone(false)
     setManualKnowledgeSaved(false)
+    setPendingMemoryExpanded(false)
     setHandoffTargets(INITIAL_HANDOFF_TARGETS)
     setCommands(INITIAL_COMMANDS)
     setBuiltinGroups(INITIAL_BUILTIN_GROUPS)
@@ -904,14 +906,14 @@ export function WorkbenchPreview() {
                         已按你的要求记下本地代理联调约定，并把「技术选型对比末尾给一句明确推荐」起草为全局规范提案。另外，你之前提过一条关于网页快照语义摘要的想法，正好和本周 P0 对应。
                       </p>
 
-                      {/* 助手消息底部轻量操作栏：常驻低调手动「存为知识」（替代每轮自动弹窗） */}
+                      {/* 助手消息底部轻量操作栏：常驻低调手动「存为知识」（完成态保持中性无色，遵循 Satin 语义色约束） */}
                       <div className="flex flex-wrap items-center gap-2 text-micro text-ink3">
                         <button
                           type="button"
                           onClick={saveTurnAsKnowledge}
                           className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-[6px] px-2 transition-colors duration-120 ${
                             manualKnowledgeSaved
-                              ? 'bg-soft text-ok'
+                              ? 'bg-sel text-ink2'
                               : 'bg-soft text-ink2 hover:bg-sel'
                           }`}
                         >
@@ -1082,59 +1084,76 @@ export function WorkbenchPreview() {
                         )}
                       </div>
 
-                      {/* 对话边界沉淀产出的待审核记忆对比卡 */}
+                      {/* 对话边界沉淀产出的待审核记忆对比卡（上方档案提案待处理时默认折叠，保持同屏最多一个主按钮） */}
                       <div className="flex flex-col gap-1.5">
                         {chatPendingMemory && chatPendingMemory.status === 'pending' ? (
                           <>
-                            <div className="flex items-center gap-1.5 text-meta text-warn">
+                            <button
+                              type="button"
+                              onClick={() => setPendingMemoryExpanded((v) => !v)}
+                              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-meta text-warn transition-colors duration-120 hover:bg-hover"
+                            >
                               <span className="h-1.5 w-1.5 rounded-full bg-warn" />
                               <span>1 条记忆待确认</span>
                               <span className="text-micro text-ink3">
                                 边界沉淀 · 14 天未确认自动归档
                               </span>
-                            </div>
-                            <div className="rounded-[12px] border border-line bg-side p-3.5">
-                              <div className="flex items-center gap-2 text-micro">
-                                <span className="text-warn">变更已有记忆</span>
-                                <span className="text-ink3">将替换已有记忆，确认后生效</span>
-                              </div>
-                              <div className="mt-2 space-y-1 text-meta">
-                                <div className="flex gap-2 text-ink3">
-                                  <span className="w-8 shrink-0">原来</span>
-                                  <span className="line-through">{chatPendingMemory.replacesOld}</span>
+                              {pendingMemoryExpanded || profileProposal.status !== 'pending' ? (
+                                <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
+                              ) : (
+                                <ChevronRight className="h-3 w-3 text-ink3" strokeWidth={1.65} />
+                              )}
+                            </button>
+                            {(pendingMemoryExpanded || profileProposal.status !== 'pending') && (
+                              <div className="rounded-[12px] bg-side p-3.5 shadow-card-ring">
+                                <div className="flex items-center gap-2 text-micro">
+                                  <span className="text-warn">变更已有记忆</span>
+                                  <span className="text-ink3">将替换已有记忆，确认后生效</span>
                                 </div>
-                                <div className="flex gap-2 text-ink">
-                                  <span className="w-8 shrink-0 text-ink3">改为</span>
-                                  <span>{chatPendingMemory.content}</span>
+                                <div className="mt-2 space-y-1 text-meta">
+                                  <div className="flex gap-2 text-ink3">
+                                    <span className="w-8 shrink-0">原来</span>
+                                    <span className="line-through">
+                                      {chatPendingMemory.replacesOld}
+                                    </span>
+                                  </div>
+                                  <div className="flex gap-2 text-ink">
+                                    <span className="w-8 shrink-0 text-ink3">改为</span>
+                                    <span>{chatPendingMemory.content}</span>
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => decideMemory(chatPendingMemory.id, 'approve')}
+                                    className={
+                                      profileProposal.status === 'pending'
+                                        ? 'h-7 cursor-pointer rounded-[7px] border border-line2 bg-surface px-3 text-micro font-medium text-ink transition-colors duration-120 hover:bg-hover'
+                                        : 'btn-primary h-7 cursor-pointer rounded-[7px] px-3 text-micro font-medium'
+                                    }
+                                  >
+                                    确认更新
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveTab('memory')
+                                      setSelectedMemoryId(chatPendingMemory.id)
+                                    }}
+                                    className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                                  >
+                                    修改
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => decideMemory(chatPendingMemory.id, 'reject')}
+                                    className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                                  >
+                                    保留原记忆
+                                  </button>
                                 </div>
                               </div>
-                              <div className="mt-3 flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => decideMemory(chatPendingMemory.id, 'approve')}
-                                  className="btn-primary h-7 cursor-pointer rounded-[7px] px-3 text-micro font-medium"
-                                >
-                                  确认更新
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveTab('memory')
-                                    setSelectedMemoryId(chatPendingMemory.id)
-                                  }}
-                                  className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                                >
-                                  修改
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => decideMemory(chatPendingMemory.id, 'reject')}
-                                  className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                                >
-                                  保留原记忆
-                                </button>
-                              </div>
-                            </div>
+                            )}
                           </>
                         ) : (
                           <div className="text-meta text-ink3">✓ 发布门禁记忆变更已确认</div>
@@ -1189,9 +1208,9 @@ export function WorkbenchPreview() {
                         <strong className="font-semibold">Antigravity</strong>，核对目录和指令后点击「打开」即可在 Terminal 中接续执行。
                       </p>
 
-                      {/* 1:1 复刻 apps/desktop/src/plugins/handoff/cards.tsx 浮卡 */}
+                      {/* 1:1 复刻 apps/desktop/src/plugins/handoff/cards.tsx 浮卡（shadow-pop 内置 1px 细环，不叠 border-line2） */}
                       {activeHandoffTarget && (
-                        <div className="mt-1 flex flex-col gap-2.5 rounded-[16px] border border-line2 bg-surface px-[18px] pt-4 pb-3.5 shadow-pop">
+                        <div className="mt-1 flex flex-col gap-2.5 rounded-[16px] bg-surface px-[18px] pt-4 pb-3.5 shadow-pop">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="flex min-w-0 flex-col gap-0.5">
                               <span className="text-body font-medium text-ink">
@@ -1300,7 +1319,7 @@ export function WorkbenchPreview() {
                           <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
                         </button>
                         {composerMenu === 'model' && (
-                          <div className="panel-fade-in absolute right-0 bottom-7 z-10 w-[230px] rounded-[12px] border border-line2 bg-surface p-2 shadow-pop">
+                          <div className="panel-fade-in absolute right-0 bottom-7 z-10 w-[230px] rounded-[12px] bg-surface p-2 shadow-pop">
                             <div className="px-2 pb-1 text-micro text-ink3">模型</div>
                             <div className="flex flex-col gap-0.5">
                               {INITIAL_MODELS.map((m) => (
@@ -1364,7 +1383,7 @@ export function WorkbenchPreview() {
                           <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
                         </button>
                         {composerMenu === 'permission' && (
-                          <div className="panel-fade-in absolute right-0 bottom-7 z-10 w-[184px] rounded-[12px] border border-line2 bg-surface p-1.5 shadow-pop">
+                          <div className="panel-fade-in absolute right-0 bottom-7 z-10 w-[184px] rounded-[12px] bg-surface p-1.5 shadow-pop">
                             {(['逐项确认', '低风险自动', '全部放行'] as const).map((perm) => (
                               <button
                                 key={perm}
