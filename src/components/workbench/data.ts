@@ -1,7 +1,8 @@
 export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extensions'
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
-export type SettingsSection = 'general' | 'model'
+export type SettingsSection = 'general' | 'model' | 'memory'
+export type SettingsSubview = 'style' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
 

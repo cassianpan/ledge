@@ -64,7 +64,7 @@ export function FeatureGrid() {
                 </div>
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                全局身份背景与表达规范集中在<strong className="font-medium text-ink">唯一全局档案</strong>（双栏编辑、修订回滚、同步写出只读{' '}
+                全局身份背景与表达规范集中在<strong className="font-medium text-ink">唯一全局档案</strong>（分栏编辑、修订回滚、同步写出只读{' '}
                 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">
                   ~/.ledge/profile.md
                 </code>
@@ -75,7 +75,7 @@ export function FeatureGrid() {
             <div className="mt-6 rounded-lg bg-side p-3.5 shadow-card-ring">
               <div className="flex items-center justify-between text-micro">
                 <span className="font-medium text-ink">分层存放与生效方式</span>
-                <span className="text-ink3">档案双栏 · 记忆三档注入</span>
+                <span className="text-ink3">档案分栏 · 记忆三档注入</span>
               </div>
               <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-micro">
                 <div className="rounded-md bg-surface py-1.5 font-medium text-ink shadow-card-ring">

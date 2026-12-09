@@ -60,6 +60,7 @@ import {
   type PreviewShortcut,
   type ProfileState,
   type SettingsSection,
+  type SettingsSubview,
   type WorkbenchTab,
 } from './workbench/data'
 import { ExtensionsView } from './workbench/ExtensionsView'
@@ -114,6 +115,7 @@ export function WorkbenchPreview() {
   const [extPluginId, setExtPluginId] = useState<string>('handoff')
   const [modelModalOpen, setModelModalOpen] = useState(false)
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('model')
+  const [settingsSubview, setSettingsSubview] = useState<SettingsSubview>(null)
   const [composerMenu, setComposerMenu] = useState<'model' | 'permission' | null>(null)
   const [dirty, setDirty] = useState(false)
   const [profile, setProfile] = useState(INITIAL_PROFILE)
@@ -182,24 +184,28 @@ export function WorkbenchPreview() {
 
   // 当前高亮的窗口外快捷标签
   const activeShortcutId = modelModalOpen
-    ? settingsSection === 'general'
-      ? 'profile'
-      : 'models'
+    ? settingsSection === 'model'
+      ? 'models'
+      : 'profile'
     : activeTab === 'chat'
       ? chatMode === 'handoff'
         ? 'chat-handoff'
         : 'chat-review'
       : activeTab
 
+  function openSettings(section: SettingsSection, subview: SettingsSubview = null) {
+    setSettingsSection(section)
+    setSettingsSubview(subview)
+    setModelModalOpen(true)
+  }
+
   function applyShortcut(shortcut: PreviewShortcut) {
     if (shortcut.id === 'models') {
-      setSettingsSection('model')
-      setModelModalOpen(true)
+      openSettings('model', null)
       return
     }
     if (shortcut.id === 'profile') {
-      setSettingsSection('general')
-      setModelModalOpen(true)
+      openSettings('memory', 'style')
       return
     }
     setModelModalOpen(false)
@@ -221,6 +227,7 @@ export function WorkbenchPreview() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (composerMenu) setComposerMenu(null)
+        else if (modelModalOpen && settingsSubview) setSettingsSubview(null)
         else if (modelModalOpen) setModelModalOpen(false)
       } else if (event.metaKey && !event.ctrlKey && !event.altKey && event.key === ',') {
         event.preventDefault()
@@ -234,7 +241,7 @@ export function WorkbenchPreview() {
       window.removeEventListener('ledge:workbench-jump', onJump)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [composerMenu, modelModalOpen])
+  }, [composerMenu, modelModalOpen, settingsSubview])
 
   function resetDemo() {
     setTodos(INITIAL_TODOS)
@@ -796,14 +803,11 @@ export function WorkbenchPreview() {
               </div>
             </div>
 
-            {/* 底部账户行（点击可打开设置 · 通用与全局档案） */}
+            {/* 底部账户行（点击打开设置 · 通用，与桌面端 1:1 一致） */}
             <button
               type="button"
-              onClick={() => {
-                setSettingsSection('general')
-                setModelModalOpen(true)
-              }}
-              title="打开设置 · 通用与全局档案"
+              onClick={() => openSettings('general', null)}
+              title="打开设置 · 通用"
               className="hidden w-full cursor-pointer items-center gap-2 border-t border-line px-3 py-2.5 text-left transition-colors duration-120 hover:bg-hover md:flex"
             >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-avatar text-micro font-medium text-ink">
@@ -1003,10 +1007,7 @@ export function WorkbenchPreview() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSettingsSection('general')
-                                  setModelModalOpen(true)
-                                }}
+                                onClick={() => openSettings('memory', 'style')}
                                 className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
                               >
                                 查看档案
@@ -1031,10 +1032,7 @@ export function WorkbenchPreview() {
                           {profileProposal.status === 'accepted' && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setSettingsSection('general')
-                                setModelModalOpen(true)
-                              }}
+                              onClick={() => openSettings('memory', 'style')}
                               className="cursor-pointer rounded px-1.5 py-0.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
                             >
                               查看 v{profile.version} →
@@ -2520,15 +2518,21 @@ export function WorkbenchPreview() {
           )}
         </div>
 
-        {/* 设置弹窗（支持「通用与全局档案」与「模型与网关」双标签切换） */}
+        {/* 设置弹窗（1:1 复刻 SettingsDialog.tsx：通用 / 模型与网关 / 偏好与记忆 + 全局档案子视图） */}
         {modelModalOpen && (
           <ModelSettingsModal
             section={settingsSection}
-            onChangeSection={setSettingsSection}
+            subview={settingsSubview}
+            onChangeSection={(sec, sub = null) => {
+              setSettingsSection(sec)
+              setSettingsSubview(sub)
+            }}
             profile={profile}
             profileRevisions={profileRevisions}
+            profileProposal={profileProposal}
             onSaveProfile={saveProfileEdits}
             onRollbackProfile={rollbackProfileTo}
+            onDecideProfileProposal={decideProfileProposal}
             defaultModel={defaultModel}
             onChangeModel={(m) => {
               setDirty(true)
