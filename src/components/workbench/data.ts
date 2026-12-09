@@ -1,8 +1,39 @@
 export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extensions'
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
+export type SettingsSection = 'general' | 'model'
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
+
+export interface ProfileState {
+  name: string
+  role: string
+  background: string
+  rules: string
+  version: number
+  updatedAt: string
+  mirrorPath: string
+}
+
+export interface ProfileRevisionItem {
+  id: string
+  version: number
+  action: '初始迁移' | '手动编辑' | '采纳提案' | '版本回滚'
+  time: string
+  reason: string
+  snapshot: Pick<ProfileState, 'name' | 'role' | 'background' | 'rules'>
+}
+
+export interface ProfileProposalItem {
+  id: string
+  baseVersion: number
+  fieldLabel: string
+  before: string
+  after: string
+  reason: string
+  source: '对话提案' | '温故整理' | '外部 MCP'
+  status: 'pending' | 'accepted' | 'rejected'
+}
 
 export interface HandoffTargetItem {
   id: string
@@ -44,6 +75,8 @@ export interface MemoryItem {
   reviewNote?: string
   replacesOld?: string
   sourceSnippet?: string
+  pendingDaysLeft?: number
+  archivedFromPending?: boolean
 }
 
 export interface KnowledgeItem {
@@ -114,26 +147,26 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与上下文',
-    hint: '旧想法重现、待入库草稿、记忆对比卡与右侧上下文五分区',
+    hint: '档案修改 diff 提案、显式记记忆、手动「存为知识」与高缓存命中布局',
     tab: 'chat',
     chatMode: 'review',
   },
   {
     id: 'console',
     label: '控制台与温故',
-    hint: '当前事项（去处理 + 待办）、执行记录与右侧温故四步',
+    hint: '档案提案、待办、对话边界静默沉淀记录与右侧温故四步',
     tab: 'console',
   },
   {
     id: 'memory',
     label: '记忆管理',
-    hint: '温故归纳建议、待审核改前改后对比与三档注入控制',
+    hint: '项目决策与偏好记忆、温故整理建议、14 天自然归档与安全恢复',
     tab: 'memory',
   },
   {
     id: 'knowledge',
     label: '知识库',
-    hint: '外部 MCP 回写待入库审核、调研来源快照与可能过时',
+    hint: '手动存为知识与外部 MCP 待入库审核、调研来源快照与可能过时',
     tab: 'knowledge',
   },
   {
@@ -152,6 +185,13 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
     extPluginId: 'handoff',
   },
   {
+    id: 'profile',
+    label: '全局档案',
+    hint: '双栏「关于我 / 表达与协作规范」、版本历史回滚与 ~/.ledge/profile.md 只读镜像',
+    tab: 'chat',
+    chatMode: 'review',
+  },
+  {
     id: 'models',
     label: '模型与网关',
     hint: 'OpenAI 兼容接入点、Ollama / LM Studio 本地向量、默认模型与定价',
@@ -160,14 +200,66 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   },
 ]
 
+export const INITIAL_PROFILE: ProfileState = {
+  name: '测试用户',
+  role: '架构设计、技术评审、产品规划、调研整理',
+  background: '带领 5 人以内全栈团队，统筹 AI 工程体系、方案评审与本地桌面工作台架构演进。',
+  rules:
+    '结论先行、短句克制，重点概念用加粗标出。\n评审问题写清触发条件、影响和建议，不堆砌方法论黑话。',
+  version: 2,
+  updatedAt: '今天 10:15',
+  mirrorPath: '~/.ledge/profile.md',
+}
+
+export const INITIAL_PROFILE_REVISIONS: ProfileRevisionItem[] = [
+  {
+    id: 'pr-v2',
+    version: 2,
+    action: '手动编辑',
+    time: '今天 10:15',
+    reason: '补充团队规模与架构评审方向',
+    snapshot: {
+      name: INITIAL_PROFILE.name,
+      role: INITIAL_PROFILE.role,
+      background: INITIAL_PROFILE.background,
+      rules: INITIAL_PROFILE.rules,
+    },
+  },
+  {
+    id: 'pr-v1',
+    version: 1,
+    action: '初始迁移',
+    time: '12 月 1 日',
+    reason: '初始化个人档案与默认表达规范',
+    snapshot: {
+      name: '测试用户',
+      role: '架构设计、技术评审',
+      background: '',
+      rules: '结论先行、短句克制，重点概念用加粗标出。',
+    },
+  },
+]
+
+export const INITIAL_PROFILE_PROPOSAL: ProfileProposalItem = {
+  id: 'pp-1',
+  baseVersion: 2,
+  fieldLabel: '表达与协作规范',
+  before: INITIAL_PROFILE.rules,
+  after:
+    '结论先行、短句克制，重点概念用加粗标出。\n评审问题写清触发条件、影响和建议，不堆砌方法论黑话。\n做技术选型对比时，最后给出一句明确推荐方案。',
+  reason: '对话中明确提出：以后技术对比结论末尾都附一句明确推荐。',
+  source: '对话提案',
+  status: 'pending',
+}
+
 export const CONTEXT_SEGMENTS: readonly ContextSegment[] = [
-  { key: 'messages', label: '消息', tokens: '7.4k', pct: '3.7%', barPct: 37, colorClass: 'bg-ctx-messages' },
-  { key: 'builtin', label: '内置工具', tokens: '3.1k', pct: '1.6%', barPct: 16, colorClass: 'bg-ctx-builtin' },
-  { key: 'mcp', label: 'MCP 工具', tokens: '1.7k', pct: '0.8%', barPct: 11, colorClass: 'bg-ctx-mcp' },
-  { key: 'system', label: '系统提示', tokens: '1.6k', pct: '0.8%', barPct: 11, colorClass: 'bg-ctx-system' },
-  { key: 'notes', label: 'MCP 服务说明', tokens: '740', pct: '0.4%', barPct: 8, colorClass: 'bg-ctx-notes' },
-  { key: 'skills', label: 'Skills', tokens: '680', pct: '0.3%', barPct: 7, colorClass: 'bg-ctx-skills' },
-  { key: 'memory', label: '记忆', tokens: '1.6k', pct: '0.8%', barPct: 10, colorClass: 'bg-ctx-memory' },
+  { key: 'messages', label: '对话消息', tokens: '6.8k', pct: '3.4%', barPct: 35, colorClass: 'bg-ctx-messages' },
+  { key: 'builtin', label: '内置工具', tokens: '3.0k', pct: '1.5%', barPct: 16, colorClass: 'bg-ctx-builtin' },
+  { key: 'system', label: '固定头（含全局档案）', tokens: '2.1k', pct: '1.1%', barPct: 14, colorClass: 'bg-ctx-system' },
+  { key: 'mcp', label: 'MCP 工具', tokens: '1.6k', pct: '0.8%', barPct: 11, colorClass: 'bg-ctx-mcp' },
+  { key: 'memory', label: '本轮尾部上下文', tokens: '1.1k', pct: '0.6%', barPct: 10, colorClass: 'bg-ctx-memory' },
+  { key: 'notes', label: 'MCP 服务说明', tokens: '720', pct: '0.4%', barPct: 7, colorClass: 'bg-ctx-notes' },
+  { key: 'skills', label: 'Skills', tokens: '660', pct: '0.3%', barPct: 7, colorClass: 'bg-ctx-skills' },
 ]
 
 export const INITIAL_HANDOFF_TARGETS: HandoffTargetItem[] = [
@@ -239,17 +331,18 @@ export const INITIAL_TODOS: TodoItem[] = [
 export const INITIAL_MEMORIES: MemoryItem[] = [
   {
     id: 'm-pending-1',
-    content: '正式发布打 tag 前必须通过 Apple Silicon 离线 sqlite-vec 冒烟验证与全量检查，未通过不得发布。',
+    content: 'Ledge 发布打 tag 前必须通过 Apple Silicon 离线 sqlite-vec 冒烟验证与全量检查，未通过不得发布。',
     type: '决策',
     status: 'pending',
     inject: '按需检索',
-    source: 'Q2 本地检索方案与发布节奏评审',
+    source: '边界沉淀 · Q2 本地检索方案与发布节奏评审',
     time: '13:42',
     usedTimes: 0,
-    reviewNote: '变更已有记忆',
+    reviewNote: '边界沉淀 · 变更已有记忆',
+    pendingDaysLeft: 14,
     replacesOld: '发布前跑完单元测试与 lint 检查即可打 tag 构建安装包。',
     sourceSnippet:
-      'Ledge 已按你的要求处理完两件事：发布门禁变更与此前记录存在冲突，已提交为待审核记忆，确认后自动归档旧规则。',
+      '切走对话后静默整段扫描 6 轮结论：发布门禁变更与既有决策冲突，已提交为待审核记忆，14 天未确认自动归档。',
   },
   {
     id: 'm-pending-2',
@@ -257,41 +350,22 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     type: '想法',
     status: 'pending',
     inject: '按需检索',
-    source: 'v0.2 温故节奏与 Token 预算评估',
+    source: '边界沉淀 · v0.2 温故节奏与 Token 预算评估',
     time: '10:49',
     usedTimes: 0,
-    reviewNote: '想法',
+    reviewNote: '边界沉淀 · 想法',
+    pendingDaysLeft: 11,
     sourceSnippet: '把每周 PR 审查结论集中沉淀到控制台草稿，减少重复整理周报的时间。',
   },
   {
     id: 'm-active-0',
-    content: '本地联调优先使用本机 OpenAI 兼容代理，自动化测试与冒烟验证只用内置假模型。',
+    content: 'Ledge 本地联调优先使用本机 OpenAI 兼容代理，自动化测试与冒烟验证只用内置假模型。',
     type: '偏好',
     status: 'active',
     inject: '每轮常驻',
-    source: 'Q2 本地检索方案与发布节奏评审',
+    source: '主动记录 · Q2 本地检索方案与发布节奏评审',
     time: '13:41',
-    usedTimes: 1,
-  },
-  {
-    id: 'm-active-1',
-    content: '评审结论与方案文档坚持结论先行、短句克制，每条问题写清触发条件、影响和具体建议。',
-    type: '偏好',
-    status: 'active',
-    inject: '每轮常驻',
-    source: '记忆页 · 手动添加',
-    time: '12 月 1 日',
-    usedTimes: 18,
-  },
-  {
-    id: 'm-active-bg',
-    content: '带领 5 人以内精干全栈团队，平时统筹方案评审、架构治理与 AI 工程落地。',
-    type: '背景',
-    status: 'active',
-    inject: '每轮常驻',
-    source: '记忆页 · 手动添加',
-    time: '11 月 23 日',
-    usedTimes: 15,
+    usedTimes: 3,
   },
   {
     id: 'm-active-2',
@@ -301,7 +375,7 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     inject: '按需检索',
     source: '来自待办「评估 Ollama + sqlite-vec 中文召回方案」',
     time: '12 月 5 日',
-    usedTimes: 2,
+    usedTimes: 5,
   },
   {
     id: 'm-active-3',
@@ -311,7 +385,7 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     inject: '按需检索',
     source: 'PR #148 外部交接架构审查',
     time: '12 月 3 日',
-    usedTimes: 1,
+    usedTimes: 2,
   },
   {
     id: 'm-active-4',
@@ -322,6 +396,28 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     source: '本地向量检索中文召回对比',
     time: '12 月 2 日',
     usedTimes: 1,
+  },
+  {
+    id: 'm-active-bg',
+    content: 'Ledge 仓库采用 Tauri 2 外壳 + Bun/Hono TypeScript sidecar 架构，Agent 逻辑与持久化全部留在内核层。',
+    type: '背景',
+    status: 'active',
+    inject: '按需检索',
+    source: '记忆页 · 手动添加',
+    time: '11 月 23 日',
+    usedTimes: 9,
+  },
+  {
+    id: 'm-archived-decay',
+    content: '探索把旧对话里的零散调研链接批量转成每周摘要卡片。',
+    type: '想法',
+    status: 'archived',
+    inject: '不参与对话',
+    source: '边界沉淀 · 14 天未确认自动归档',
+    time: '11 月 22 日',
+    usedTimes: 0,
+    archivedFromPending: true,
+    sourceSnippet: '超过 14 天未审核已自动归档；点「恢复到待审核」后会重新进入待审并重置 14 天计时。',
   },
   {
     id: 'm-archived-1',

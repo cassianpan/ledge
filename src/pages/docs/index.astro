@@ -7,7 +7,7 @@ const TOC = [
   { href: '#install', label: '运行环境与升级' },
   { href: '#models', label: '模型与本地向量' },
   { href: '#handoff', label: '外部交接配置' },
-  { href: '#cli-mcp', label: '对外 CLI 与按需 MCP' },
+  { href: '#cli-mcp', label: '档案镜像与 CLI / MCP' },
   { href: '#storage', label: '数据目录与备份' },
 ] as const
 ---
@@ -116,9 +116,12 @@ const TOC = [
         </section>
 
         <section id="cli-mcp" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">4. 对外 CLI 与按需 MCP</h2>
+          <h2 class="text-page font-semibold text-ink">4. 全局档案镜像、对外 CLI 与按需 MCP</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            在桌面端「设置 → 通用」安装 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具就可以直接读取你的记忆和知识库，写回的新内容先进入待审核队列：
+            个人身份背景与表达协作规范统一保存在唯一全局档案中，每次修改或采纳提案后都会异步刷新本机只读镜像{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">~/.ledge/profile.md</code>（权限{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">0600</code>），可直接引用、复制或软链到其他工具。在桌面端「设置 → 通用」安装{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具也可以通过 CLI 或按需 MCP 读取档案、记忆与知识库，写回的档案建议和内容均进入待审核队列：
           </p>
           <div class="mt-4">
             <CarbonTerminal client:visible />

@@ -48,6 +48,9 @@ import {
   INITIAL_KNOWLEDGE,
   INITIAL_MEMORIES,
   INITIAL_PLUGINS,
+  INITIAL_PROFILE,
+  INITIAL_PROFILE_PROPOSAL,
+  INITIAL_PROFILE_REVISIONS,
   INITIAL_SKILLS,
   INITIAL_TODOS,
   type InjectionMode,
@@ -55,6 +58,8 @@ import {
   type MemoryItem,
   PREVIEW_SHORTCUTS,
   type PreviewShortcut,
+  type ProfileState,
+  type SettingsSection,
   type WorkbenchTab,
 } from './workbench/data'
 import { ExtensionsView } from './workbench/ExtensionsView'
@@ -108,8 +113,14 @@ export function WorkbenchPreview() {
   const [extSubTab, setExtSubTab] = useState<ExtSubTab>('plugins')
   const [extPluginId, setExtPluginId] = useState<string>('handoff')
   const [modelModalOpen, setModelModalOpen] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('model')
   const [composerMenu, setComposerMenu] = useState<'model' | 'permission' | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [profile, setProfile] = useState(INITIAL_PROFILE)
+  const [profileRevisions, setProfileRevisions] = useState(INITIAL_PROFILE_REVISIONS)
+  const [profileProposal, setProfileProposal] = useState(INITIAL_PROFILE_PROPOSAL)
+  const [savedMemoryUndone, setSavedMemoryUndone] = useState(false)
+  const [manualKnowledgeSaved, setManualKnowledgeSaved] = useState(false)
   const [defaultModel, setDefaultModel] = useState('claude-sonnet-4-5')
   const [defaultEffort, setDefaultEffort] = useState<EffortLevel>('中')
   const [defaultPermission, setDefaultPermission] = useState<PermissionLevel>('低风险自动')
@@ -149,7 +160,11 @@ export function WorkbenchPreview() {
   const archivedMemories = memories.filter((m) => m.status === 'archived')
   const pendingKnowledge = knowledge.filter((k) => k.status === 'pending')
   const staleKnowledge = knowledge.filter((k) => k.stale)
-  const inboxCount = 1 + (pendingMemories.length > 0 ? 1 : 0) + (pendingKnowledge.length > 0 ? 1 : 0)
+  const inboxCount =
+    1 +
+    (profileProposal.status === 'pending' ? 1 : 0) +
+    (pendingMemories.length > 0 ? 1 : 0) +
+    (pendingKnowledge.length > 0 ? 1 : 0)
   const openTodoCount = todos.filter((t) => !t.done).length
 
   const enabledHandoffTargets = handoffTargets.filter((t) => t.enabled)
@@ -166,7 +181,9 @@ export function WorkbenchPreview() {
 
   // 当前高亮的窗口外快捷标签
   const activeShortcutId = modelModalOpen
-    ? 'models'
+    ? settingsSection === 'general'
+      ? 'profile'
+      : 'models'
     : activeTab === 'chat'
       ? chatMode === 'handoff'
         ? 'chat-handoff'
@@ -175,6 +192,12 @@ export function WorkbenchPreview() {
 
   function applyShortcut(shortcut: PreviewShortcut) {
     if (shortcut.id === 'models') {
+      setSettingsSection('model')
+      setModelModalOpen(true)
+      return
+    }
+    if (shortcut.id === 'profile') {
+      setSettingsSection('general')
       setModelModalOpen(true)
       return
     }
@@ -217,6 +240,11 @@ export function WorkbenchPreview() {
     setMemories(INITIAL_MEMORIES)
     setTidyState('pending')
     setKnowledge(INITIAL_KNOWLEDGE)
+    setProfile(INITIAL_PROFILE)
+    setProfileRevisions(INITIAL_PROFILE_REVISIONS)
+    setProfileProposal(INITIAL_PROFILE_PROPOSAL)
+    setSavedMemoryUndone(false)
+    setManualKnowledgeSaved(false)
     setHandoffTargets(INITIAL_HANDOFF_TARGETS)
     setCommands(INITIAL_COMMANDS)
     setBuiltinGroups(INITIAL_BUILTIN_GROUPS)
@@ -295,6 +323,129 @@ export function WorkbenchPreview() {
       setReviewRunning(false)
       setReviewRunCount((c) => c + 1)
     }, 650)
+  }
+
+  function saveProfileEdits(next: Pick<ProfileState, 'name' | 'role' | 'background' | 'rules'>) {
+    setDirty(true)
+    const nextVersion = profile.version + 1
+    setProfile((prev) => ({
+      ...prev,
+      ...next,
+      version: nextVersion,
+      updatedAt: '刚刚',
+    }))
+    setProfileRevisions((prev) => [
+      {
+        id: `pr-v${nextVersion}`,
+        version: nextVersion,
+        action: '手动编辑',
+        time: '刚刚',
+        reason: '在设置中手动更新全局档案',
+        snapshot: { ...next },
+      },
+      ...prev,
+    ])
+  }
+
+  function rollbackProfileTo(revisionId: string) {
+    const target = profileRevisions.find((r) => r.id === revisionId)
+    if (!target) return
+    setDirty(true)
+    const nextVersion = profile.version + 1
+    setProfile((prev) => ({
+      ...prev,
+      ...target.snapshot,
+      version: nextVersion,
+      updatedAt: '刚刚',
+    }))
+    setProfileRevisions((prev) => [
+      {
+        id: `pr-v${nextVersion}`,
+        version: nextVersion,
+        action: '版本回滚',
+        time: '刚刚',
+        reason: `回滚到 v${target.version}`,
+        snapshot: { ...target.snapshot },
+      },
+      ...prev,
+    ])
+  }
+
+  function decideProfileProposal(action: 'accept' | 'reject') {
+    if (profileProposal.status !== 'pending') return
+    setDirty(true)
+    if (action === 'accept') {
+      const nextVersion = profile.version + 1
+      const nextSnap = {
+        name: profile.name,
+        role: profile.role,
+        background: profile.background,
+        rules: profileProposal.after,
+      }
+      setProfile((prev) => ({
+        ...prev,
+        rules: profileProposal.after,
+        version: nextVersion,
+        updatedAt: '刚刚',
+      }))
+      setProfileRevisions((prev) => [
+        {
+          id: `pr-v${nextVersion}`,
+          version: nextVersion,
+          action: '采纳提案',
+          time: '刚刚',
+          reason: profileProposal.reason,
+          snapshot: nextSnap,
+        },
+        ...prev,
+      ])
+      setProfileProposal((prev) => ({ ...prev, status: 'accepted' }))
+    } else {
+      setProfileProposal((prev) => ({ ...prev, status: 'rejected' }))
+    }
+  }
+
+  function saveTurnAsKnowledge() {
+    if (manualKnowledgeSaved) return
+    setDirty(true)
+    setManualKnowledgeSaved(true)
+    setKnowledge((prev) => {
+      if (prev.some((k) => k.id === 'k-manual-turn')) return prev
+      return [
+        {
+          id: 'k-manual-turn',
+          title: '固定头部 + 尾部上下文缓存命中实践',
+          kind: '对话沉淀',
+          status: 'pending',
+          summary:
+            '系统提示、全局档案与常驻记忆留在固定第 0 条头部，按需记忆与长对话规范提醒挂到本轮尾部且不入历史库，缓存命中率稳定在 89%。',
+          meta: '手动存为知识 · 来自「Q2 本地检索方案与发布节奏评审」',
+          time: '刚刚',
+          sourceType: 'chat',
+          sourceLabel: '手动存为知识 · Q2 本地检索方案与发布节奏评审',
+        },
+        ...prev,
+      ]
+    })
+  }
+
+  function restoreArchivedMemory(id: string) {
+    setDirty(true)
+    setMemories((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m
+        if (m.archivedFromPending) {
+          return {
+            ...m,
+            status: 'pending',
+            inject: '按需检索',
+            reviewNote: '从衰减归档恢复 · 需审核',
+            pendingDaysLeft: 14,
+          }
+        }
+        return { ...m, status: 'active', inject: '按需检索' }
+      }),
+    )
   }
 
   function decideMemory(id: string, action: 'approve' | 'reject') {
@@ -397,7 +548,6 @@ export function WorkbenchPreview() {
     setSkills((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)))
   }
 
-  const chatDraftKnowledge = knowledge.find((k) => k.id === 'k-chat-pending')
   const chatPendingMemory = memories.find((m) => m.id === 'm-pending-1')
   const connectedCount =
     skills.filter((s) => s.enabled).length +
@@ -644,17 +794,23 @@ export function WorkbenchPreview() {
               </div>
             </div>
 
-            {/* 底部账户行（点击可打开设置 · 模型与网关） */}
+            {/* 底部账户行（点击可打开设置 · 通用与全局档案） */}
             <button
               type="button"
-              onClick={() => setModelModalOpen(true)}
-              title="打开设置 · 模型与网关"
+              onClick={() => {
+                setSettingsSection('general')
+                setModelModalOpen(true)
+              }}
+              title="打开设置 · 通用与全局档案"
               className="hidden w-full cursor-pointer items-center gap-2 border-t border-line px-3 py-2.5 text-left transition-colors duration-120 hover:bg-hover md:flex"
             >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-avatar text-micro font-medium text-ink">
-                测
+                {profile.name.slice(0, 1)}
               </span>
-              <span className="text-ui text-ink">测试用户</span>
+              <span className="min-w-0 flex-1 truncate text-ui text-ink">{profile.name}</span>
+              <span className="tnum rounded bg-soft px-1.5 py-0.5 font-mono text-[10px] text-ink3">
+                v{profile.version}
+              </span>
               <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
             </button>
           </aside>
@@ -740,13 +896,150 @@ export function WorkbenchPreview() {
                   </div>
                 )}
 
-                {/* 对话 1：Q2 本地检索方案与发布节奏评审（与截图 01 1:1 一致） */}
+                {/* 对话 1：Q2 本地检索方案与发布节奏评审（M28 主动提案 + 手动存知识 + 边界沉淀） */}
                 {chatMode === 'review' && (
                   <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-3">
                     <div className="mx-auto flex w-full max-w-[600px] flex-col gap-3">
                       <p className="text-body leading-[1.65] text-ink">
-                        另外，你之前记过一条关于「给知识库网页快照增加语义变更摘要」的想法，正好和上面的 P0 事项直接对应，可以顺手推进。
+                        已按你的要求记下本地代理联调约定，并把「技术选型对比末尾给一句明确推荐」起草为全局规范提案。另外，你之前提过一条关于网页快照语义摘要的想法，正好和本周 P0 对应。
                       </p>
+
+                      {/* 助手消息底部轻量操作栏：常驻低调手动「存为知识」（替代每轮自动弹窗） */}
+                      <div className="flex flex-wrap items-center gap-2 text-micro text-ink3">
+                        <button
+                          type="button"
+                          onClick={saveTurnAsKnowledge}
+                          className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-[6px] px-2 transition-colors duration-120 ${
+                            manualKnowledgeSaved
+                              ? 'bg-soft text-ok'
+                              : 'bg-soft text-ink2 hover:bg-sel'
+                          }`}
+                        >
+                          <BookOpen className="h-3 w-3" strokeWidth={1.65} />
+                          <span>
+                            {manualKnowledgeSaved ? '已存为知识草稿（待入库）' : '存为知识'}
+                          </span>
+                        </button>
+                        {manualKnowledgeSaved && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveTab('knowledge')
+                              setKnowledgeStatus('pending')
+                              setSelectedKnowledgeId('k-manual-turn')
+                            }}
+                            className="cursor-pointer rounded px-1.5 py-0.5 text-ink2 transition-colors duration-120 hover:bg-hover"
+                          >
+                            去知识库查看 →
+                          </button>
+                        )}
+                      </div>
+
+                      {/* 显式主动记记忆（save_memory）轻提示 + 可撤销 */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-meta text-ink3">
+                        <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.65} />
+                        {savedMemoryUndone ? (
+                          <span>已撤销本轮主动记下的记忆</span>
+                        ) : (
+                          <>
+                            <span className="truncate">
+                              已记住 · Ledge 本地联调优先使用本机 OpenAI 兼容代理
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDirty(true)
+                                setSavedMemoryUndone(true)
+                              }}
+                              className="cursor-pointer rounded px-1.5 py-0.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                            >
+                              撤销
+                            </button>
+                          </>
+                        )}
+                      </div>
+
+                      {/* 全局档案修改提案 diff 确认卡（propose_profile_update） */}
+                      {profileProposal.status === 'pending' ? (
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex items-center gap-1.5 text-meta text-warn">
+                            <span className="h-1.5 w-1.5 rounded-full bg-warn" />
+                            <span>1 条全局档案修改建议</span>
+                            <span className="tnum font-mono text-micro text-ink3">
+                              基于 v{profileProposal.baseVersion}
+                            </span>
+                          </div>
+                          <div className="rounded-[12px] border border-line bg-side p-3.5">
+                            <div className="flex items-center justify-between gap-2 text-micro">
+                              <span className="font-medium text-warn">
+                                {profileProposal.fieldLabel}
+                              </span>
+                              <span className="text-ink3">
+                                确认后更新数据库并同步 ~/.ledge/profile.md
+                              </span>
+                            </div>
+                            <p className="mt-1 text-micro text-ink3">{profileProposal.reason}</p>
+                            <div className="mt-2 space-y-1 text-meta">
+                              <div className="flex gap-2 text-ink3">
+                                <span className="w-8 shrink-0">原来</span>
+                                <span className="line-through whitespace-pre-line">
+                                  {profileProposal.before}
+                                </span>
+                              </div>
+                              <div className="flex gap-2 text-ink">
+                                <span className="w-8 shrink-0 text-ink3">改为</span>
+                                <span className="whitespace-pre-line">{profileProposal.after}</span>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => decideProfileProposal('accept')}
+                                className="btn-primary h-7 cursor-pointer rounded-[7px] px-3 text-micro font-medium"
+                              >
+                                采纳更新
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSettingsSection('general')
+                                  setModelModalOpen(true)
+                                }}
+                                className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                              >
+                                查看档案
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => decideProfileProposal('reject')}
+                                className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                              >
+                                忽略
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-meta text-ink3">
+                          <span>
+                            {profileProposal.status === 'accepted'
+                              ? `✓ 已采纳全局档案更新（当前 v${profile.version}，已同步 ~/.ledge/profile.md）`
+                              : '已忽略全局档案修改建议'}
+                          </span>
+                          {profileProposal.status === 'accepted' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSettingsSection('general')
+                                setModelModalOpen(true)
+                              }}
+                              className="cursor-pointer rounded px-1.5 py-0.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                            >
+                              查看 v{profile.version} →
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {/* 旧想法重现折叠卡 */}
                       <div>
@@ -789,76 +1082,16 @@ export function WorkbenchPreview() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-meta text-ink3">
-                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        <span>已添加待办 · 敲定 Q2 网页复查语义差异摘要方案 · 周五前</span>
-                      </div>
-
-                      {/* 1 条知识待入库卡片 */}
-                      {chatDraftKnowledge && chatDraftKnowledge.status === 'pending' ? (
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5 text-meta text-warn">
-                            <span className="h-1.5 w-1.5 rounded-full bg-warn" />
-                            <span>1 条知识待入库</span>
-                            <ChevronDown className="h-3 w-3" strokeWidth={1.65} />
-                          </div>
-                          <div className="rounded-[12px] border border-line bg-side p-3.5">
-                            <div className="flex items-center gap-2 text-micro">
-                              <span className="text-warn">对话沉淀</span>
-                              <span className="text-ink3">审核后可被检索</span>
-                            </div>
-                            <div className="mt-1 text-ui font-medium text-ink">
-                              {chatDraftKnowledge.title}
-                            </div>
-                            <p className="mt-1 text-meta leading-[1.55] text-ink2">
-                              {chatDraftKnowledge.summary}
-                            </p>
-                            <div className="mt-3 flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => decideKnowledge(chatDraftKnowledge.id, 'accept')}
-                                className="btn-primary h-7 cursor-pointer rounded-[7px] px-3 text-micro font-medium"
-                              >
-                                入库
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('knowledge')
-                                  setSelectedKnowledgeId(chatDraftKnowledge.id)
-                                }}
-                                className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                              >
-                                修改
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => decideKnowledge(chatDraftKnowledge.id, 'reject')}
-                                className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                              >
-                                不采纳
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-meta text-ink3">✓ 对话沉淀已审核处理</div>
-                      )}
-
-                      {/* 记忆已更新 + 1 条记忆待确认 */}
+                      {/* 对话边界沉淀产出的待审核记忆对比卡 */}
                       <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center gap-1.5 text-meta text-ink3">
-                          <Layers className="h-3.5 w-3.5" strokeWidth={1.65} />
-                          <span>记忆已更新</span>
-                          <ChevronRight className="h-3 w-3" strokeWidth={1.65} />
-                        </div>
-
                         {chatPendingMemory && chatPendingMemory.status === 'pending' ? (
                           <>
                             <div className="flex items-center gap-1.5 text-meta text-warn">
                               <span className="h-1.5 w-1.5 rounded-full bg-warn" />
                               <span>1 条记忆待确认</span>
-                              <ChevronDown className="h-3 w-3" strokeWidth={1.65} />
+                              <span className="text-micro text-ink3">
+                                边界沉淀 · 14 天未确认自动归档
+                              </span>
                             </div>
                             <div className="rounded-[12px] border border-line bg-side p-3.5">
                               <div className="flex items-center gap-2 text-micro">
@@ -867,11 +1100,11 @@ export function WorkbenchPreview() {
                               </div>
                               <div className="mt-2 space-y-1 text-meta">
                                 <div className="flex gap-2 text-ink3">
-                                  <span className="shrink-0">原来</span>
+                                  <span className="w-8 shrink-0">原来</span>
                                   <span className="line-through">{chatPendingMemory.replacesOld}</span>
                                 </div>
                                 <div className="flex gap-2 text-ink">
-                                  <span className="shrink-0 text-ink3">改为</span>
+                                  <span className="w-8 shrink-0 text-ink3">改为</span>
                                   <span>{chatPendingMemory.content}</span>
                                 </div>
                               </div>
@@ -1207,8 +1440,8 @@ export function WorkbenchPreview() {
                       </div>
                       {chatMode !== 'new' && (
                         <div className="tnum flex items-center justify-between text-micro text-ink3">
-                          <span>缓存命中 {chatMode === 'handoff' ? '78.0%' : '82.1%'}</span>
-                          <span>本轮 {chatMode === 'handoff' ? '15.1k' : '18.1k'}</span>
+                          <span>缓存命中 {chatMode === 'handoff' ? '86.2%' : '89.4%'}</span>
+                          <span>本轮 {chatMode === 'handoff' ? '14.3k' : '16.0k'}</span>
                         </div>
                       )}
                     </button>
@@ -1243,9 +1476,11 @@ export function WorkbenchPreview() {
                         <div className="flex items-center gap-1.5">
                           <SlidersHorizontal className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
                           <span className="min-w-0 flex-1 truncate text-ink2">
-                            评审结论与方案文档坚持结…
+                            全局档案 v{profile.version} · 表达规范
                           </span>
-                          <span className="shrink-0 rounded bg-soft px-1.5 py-0.5 text-ink3">常驻</span>
+                          <span className="shrink-0 rounded bg-soft px-1.5 py-0.5 text-ink3">
+                            固定头 + 尾重申
+                          </span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Signpost className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
@@ -1310,18 +1545,42 @@ export function WorkbenchPreview() {
                         ) : (
                           <>
                             <div className="flex items-center gap-1.5">
-                              <BookOpen className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                              <SlidersHorizontal
+                                className="h-3 w-3 shrink-0 text-ink3"
+                                strokeWidth={1.65}
+                              />
                               <span className="min-w-0 flex-1 truncate text-ink2">
-                                Q2 检索调优与上下文缓…
+                                全局规范修改提案（v{profileProposal.baseVersion}）
                               </span>
-                              <span className="shrink-0 rounded bg-warn-soft px-1.5 py-0.5 text-warn">
-                                待审核
+                              <span
+                                className={`shrink-0 rounded px-1.5 py-0.5 ${
+                                  profileProposal.status === 'pending'
+                                    ? 'bg-warn-soft text-warn'
+                                    : 'bg-soft text-ink3'
+                                }`}
+                              >
+                                {profileProposal.status === 'pending'
+                                  ? '待确认'
+                                  : profileProposal.status === 'accepted'
+                                    ? '已采纳'
+                                    : '已忽略'}
                               </span>
                             </div>
+                            {manualKnowledgeSaved && (
+                              <div className="flex items-center gap-1.5">
+                                <BookOpen className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                                <span className="min-w-0 flex-1 truncate text-ink2">
+                                  固定头部 + 尾部上下文缓存…
+                                </span>
+                                <span className="shrink-0 rounded bg-warn-soft px-1.5 py-0.5 text-warn">
+                                  待入库
+                                </span>
+                              </div>
+                            )}
                             <div className="flex items-center gap-1.5">
                               <Layers className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
                               <span className="min-w-0 flex-1 truncate text-ink2">
-                                正式发布打 tag 前必须…
+                                Ledge 发布打 tag 前必须…
                               </span>
                               <span className="shrink-0 rounded bg-warn-soft px-1.5 py-0.5 text-warn">
                                 待审核
@@ -1425,6 +1684,29 @@ export function WorkbenchPreview() {
                           </span>
                         </span>
                       </button>
+
+                      {profileProposal.status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('chat')
+                            setChatMode('review')
+                          }}
+                          className="-mx-2 flex h-[50px] cursor-pointer items-center gap-3 rounded-[10px] px-2 text-left transition-colors duration-120 hover:bg-hover"
+                        >
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-warn-soft text-warn">
+                            <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-ui text-ink">
+                              1 条全局档案修改建议
+                            </span>
+                            <span className="block truncate text-micro text-ink3">
+                              {profileProposal.fieldLabel} · {profileProposal.reason}
+                            </span>
+                          </span>
+                        </button>
+                      )}
 
                       {pendingMemories.length > 0 && (
                         <button
@@ -1537,13 +1819,19 @@ export function WorkbenchPreview() {
                   <div className="flex items-center gap-2 text-ui font-medium text-ink2">
                     <span>执行记录</span>
                     <span className="rounded bg-soft px-2 py-0.5 text-micro font-normal text-ink3">
-                      今天 {2 + reviewRunCount}
+                      今天 {3 + reviewRunCount}
                     </span>
                   </div>
                   <div className="flex flex-col gap-2 text-meta text-ink2">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate">
-                        ✓ 温故 · 空闲温故完成：提炼 1 条知识草稿、1 条记忆整理建议、1 条想法推进与 1 组联想
+                        ✓ 边界沉淀 · 切走防抖触发，整段扫描 6 轮对话：产出 1 条待审记忆、1 篇知识草稿
+                      </span>
+                      <span className="tnum shrink-0 text-micro text-ink3">13:42</span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate">
+                        ✓ 温故 · 空闲温故完成：兜底 2 段对话、1 条整理建议、14 天衰减归档 1 条待审记忆
                       </span>
                       <span className="tnum shrink-0 text-micro text-ink3">
                         {reviewRunCount > 0 ? '刚刚' : '12:50'}
@@ -1605,8 +1893,8 @@ export function WorkbenchPreview() {
                       <span>6.4k token</span>
                     </div>
                     {[
-                      { label: '回看对话', result: '回看 3 段对话，提炼 1 条草稿' },
-                      { label: '记忆整理', result: '检查 8 条记忆，1 条归纳建议' },
+                      { label: '回看对话', result: '双游标兜底 2 段对话，无遗漏' },
+                      { label: '记忆整理', result: '1 条归纳建议 · 14 天衰减检查' },
                       { label: '想法孵化', result: '挑出 1 条可推进想法' },
                       { label: '联想', result: '发现 1 组关联' },
                     ].map((step) => (
@@ -1877,6 +2165,29 @@ export function WorkbenchPreview() {
                         {selectedMemory.replacesOld ? '保留原记忆' : '忽略'}
                       </button>
                     </div>
+                    {selectedMemory.pendingDaysLeft !== undefined && (
+                      <div className="mt-2.5 text-micro text-ink3">
+                        {selectedMemory.pendingDaysLeft} 天未确认自动归档；恢复后仍回待审核
+                      </div>
+                    )}
+                  </div>
+                ) : selectedMemory.status === 'archived' ? (
+                  <div className="rounded-[12px] bg-soft p-3.5 text-meta">
+                    <div className="font-medium text-ink">
+                      {selectedMemory.archivedFromPending ? '14 天未确认自动归档' : '已归档'}
+                    </div>
+                    <p className="mt-1 text-micro text-ink3">
+                      {selectedMemory.archivedFromPending
+                        ? '恢复后会回到「待审核」并重新计算 14 天，须审核后才生效。'
+                        : '恢复后重新参与按需检索。'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => restoreArchivedMemory(selectedMemory.id)}
+                      className="mt-2.5 h-7 cursor-pointer rounded-[7px] border border-line2 bg-surface px-3 text-micro font-medium text-ink transition-colors duration-120 hover:bg-hover"
+                    >
+                      {selectedMemory.archivedFromPending ? '恢复到待审核' : '恢复记忆'}
+                    </button>
                   </div>
                 ) : (
                   <div className="border-t border-line pt-3.5">
@@ -2190,9 +2501,15 @@ export function WorkbenchPreview() {
           )}
         </div>
 
-        {/* 设置 · 模型与网关弹窗（点击顶栏「模型与网关」、底栏模型或账户入口打开） */}
+        {/* 设置弹窗（支持「通用与全局档案」与「模型与网关」双标签切换） */}
         {modelModalOpen && (
           <ModelSettingsModal
+            section={settingsSection}
+            onChangeSection={setSettingsSection}
+            profile={profile}
+            profileRevisions={profileRevisions}
+            onSaveProfile={saveProfileEdits}
+            onRollbackProfile={rollbackProfileTo}
             defaultModel={defaultModel}
             onChangeModel={(m) => {
               setDirty(true)

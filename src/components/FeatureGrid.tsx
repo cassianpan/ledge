@@ -48,7 +48,7 @@ export function FeatureGrid() {
 
         {/* 6 大功能模块：先放核心的记忆与知识库，再展开对话、控制台、交接与扩展 */}
         <div className="mt-12 grid grid-cols-1 border-t border-line md:grid-cols-2">
-          {/* 1. 记忆管理 */}
+          {/* 1. 全局档案与记忆管理 */}
           <article className="flex flex-col justify-between border-b border-line py-8 md:border-r md:pr-9">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -56,26 +56,33 @@ export function FeatureGrid() {
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-tile text-ink2">
                     <Layers className="h-4 w-4" strokeWidth={1.65} />
                   </span>
-                  <h3 className="text-section font-semibold text-ink">记忆管理</h3>
+                  <h3 className="text-section font-semibold text-ink">全局档案与记忆</h3>
                 </div>
-                <ModuleAction shortcutId="memory" />
+                <div className="flex items-center gap-1">
+                  <ModuleAction shortcutId="profile" label="全局档案" />
+                  <ModuleAction shortcutId="memory" label="记忆" />
+                </div>
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                专门保存关于你自己的<strong className="font-medium text-ink">偏好、决定、想法和背景</strong>。简单信息自动记下且可撤销；会改动旧记忆或比较重要的判断先进入<strong className="font-medium text-ink">待审核</strong>，让你看「原来 → 现在」对比再决定。每条记忆都有完整修改记录，支持导出 Markdown。
+                全局身份背景与表达规范集中在<strong className="font-medium text-ink">唯一全局档案</strong>（双栏编辑、修订回滚、同步写出只读{' '}
+                <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">
+                  ~/.ledge/profile.md
+                </code>
+                ），任何修改提案须经 diff 确认。记忆库专注保存<strong className="font-medium text-ink">具体项目的决策、偏好、想法与背景</strong>：你主动要求时直接记下并可撤销；切走或停聊后在对话边界静默整段沉淀进<strong className="font-medium text-ink">待审核</strong>，14 天未确认自动归档且恢复后仍回待审。
               </p>
             </div>
 
             <div className="mt-6 rounded-lg bg-side p-3.5 shadow-card-ring">
               <div className="flex items-center justify-between text-micro">
-                <span className="font-medium text-ink">生效方式</span>
-                <span className="text-ink3">支持全局、分组或单个对话</span>
+                <span className="font-medium text-ink">分层存放与生效方式</span>
+                <span className="text-ink3">档案双栏 · 记忆三档注入</span>
               </div>
               <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-micro">
                 <div className="rounded-md bg-surface py-1.5 font-medium text-ink shadow-card-ring">
-                  每轮常驻
+                  全局档案固定头
                 </div>
-                <div className="rounded-md bg-soft py-1.5 text-ink2">按需检索</div>
-                <div className="rounded-md bg-soft py-1.5 text-ink3">不参与对话</div>
+                <div className="rounded-md bg-soft py-1.5 text-ink2">按需检索入尾</div>
+                <div className="rounded-md bg-soft py-1.5 text-ink3">14 天自然归档</div>
               </div>
             </div>
           </article>
@@ -93,7 +100,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="knowledge" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                与个人记忆分开，专门存<strong className="font-medium text-ink">外部网页、PDF、Markdown、调研笔记和沉淀结论</strong>。对话整理的笔记以及外部 CLI / MCP 写回的内容先进入<strong className="font-medium text-ink">「待入库」审核</strong>；网页资料保留快照并可定期复查，源内容有变动会标出<strong className="font-medium text-ink">「可能过时」</strong>。
+                与个人记忆分开，专门存<strong className="font-medium text-ink">外部网页、PDF、Markdown、调研笔记和对话沉淀</strong>。对话里可随时点消息下方<strong className="font-medium text-ink">「存为知识」</strong>按轮提炼，切走或停聊后也会整段沉淀为草稿，与外部 CLI / MCP 写回的内容统一进<strong className="font-medium text-ink">「待入库」审核</strong>；网页保留快照并定期复查，内容变动标出<strong className="font-medium text-ink">「可能过时」</strong>。
               </p>
             </div>
 
@@ -127,7 +134,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="chat-review" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                选好模型就能直接聊，随时切换<strong className="font-medium text-ink">思考强度</strong>、按分组管理对话，或从任意一条消息分出<strong className="font-medium text-ink">新思路</strong>。右侧实时列出本轮<strong className="font-medium text-ink">上下文占比、缓存命中</strong>以及带入了哪些记忆和知识；遇到需要确认的记忆变更或知识草稿，直接在消息下方处理。
+                固定头部存放系统提示、全局档案与常驻记忆以稳定命中前缀缓存，按需记忆与长对话协作规范重申挂在本轮尾部且不入历史库。右侧实时展示<strong className="font-medium text-ink">窗口占用、缓存命中与尾部上下文</strong>；档案提案、主动记记忆与手动<strong className="font-medium text-ink">「存为知识」</strong>直接在消息下方处理。
               </p>
             </div>
 
@@ -175,7 +182,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="console" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                待审核的记忆、待入库的知识和待办放在同一页处理，完成待办时可以顺手把结果<strong className="font-medium text-ink">存进记忆或知识库</strong>。空闲时<strong className="font-medium text-ink">「温故」</strong>会按顺序回看近期对话、整理重复记忆、挑出可推进的想法与关联，所有结果都留待你决定是否采纳。
+                全局档案修改提案、待审记忆、待入库知识和待办放在同一页处理，完成待办时可顺手将结果<strong className="font-medium text-ink">存进记忆或知识库</strong>。切走或停聊触发<strong className="font-medium text-ink">边界静默沉淀</strong>，空闲时<strong className="font-medium text-ink">「温故」</strong>按双游标兜底遗漏对话、整理记忆、检查 14 天待审归档并孵化想法与联想。
               </p>
             </div>
 
@@ -251,7 +258,11 @@ export function FeatureGrid() {
                 </code>
                 ）。装上{' '}
                 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code>{' '}
-                命令行和按需 MCP 后，<strong className="font-medium text-ink">其他 AI 工具也能随时读取你的记忆和知识库</strong>。
+                命令行和按需 MCP，或直接引用{' '}
+                <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">
+                  ~/.ledge/profile.md
+                </code>{' '}
+                只读镜像，<strong className="font-medium text-ink">其他 AI 工具也能随时同步你的全局档案、记忆和知识库</strong>。
               </p>
             </div>
 

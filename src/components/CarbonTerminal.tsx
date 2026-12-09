@@ -14,9 +14,19 @@ const PRESETS: readonly [TerminalPreset, ...TerminalPreset[]] = [
     label: 'context',
     command: 'ledge context',
     output: [
-      'profile   测试用户 · 产品与技术负责人',
-      'always    3 条常驻记忆（表达风格 / 角色背景 / 本地代理约定）',
+      'profile   v2 · 测试用户 · 架构设计 / 技术评审（关于我 + 表达与协作规范）',
+      'mirror    ~/.ledge/profile.md (0600, auto-synced read-only)',
       'groups    架构与评审 (1) · 产品规划 (2)',
+    ],
+  },
+  {
+    id: 'mirror',
+    label: 'profile.md',
+    command: 'cat ~/.ledge/profile.md',
+    output: [
+      '<!-- version: v2 | 只读镜像，修改请在 Ledge 设置或提案确认 -->',
+      '## 关于我        带领 5 人以内全栈团队，统筹 AI 工程与架构演进',
+      '## 表达与协作规范  结论先行、短句克制，技术对比末尾给一句明确推荐',
     ],
   },
   {
@@ -35,7 +45,7 @@ const PRESETS: readonly [TerminalPreset, ...TerminalPreset[]] = [
     command: 'ledge mcp',
     output: [
       'stdio MCP server ready (read: profile / memory / knowledge)',
-      'writeback → pending review queue (never auto-overwrite)',
+      'propose_profile_update / memory / knowledge → pending review queue',
       'socket connected: desktop UI sync enabled',
     ],
   },

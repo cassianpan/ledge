@@ -82,7 +82,7 @@ export const PRINCIPLES: readonly {
       { text: '、本机 Ollama / LM Studio 向量、' },
       { text: 'MCP、Skills 和本地命令', strong: true },
       { text: '；也能通过 ' },
-      { text: 'ledge 命令行、按需 MCP 或外部交接', strong: true },
+      { text: '~/.ledge/profile.md 镜像、ledge 命令行、按需 MCP 或外部交接', strong: true },
       { text: '带给 Claude Code、Codex、Antigravity 继续用。' },
     ],
   },
