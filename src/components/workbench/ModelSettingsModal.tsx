@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { SITE_META } from '../../data/site'
 import { CopyButton } from '../CopyButton'
 import type {
   ProfileProposalItem,
@@ -252,7 +253,9 @@ export function ModelSettingsModal({
               </button>
             )
           })}
-          <div className="tnum mt-auto px-2.5 pt-2.5 pb-0.5 text-micro text-ink4">Ledge v0.1.1</div>
+          <div className="tnum mt-auto px-2.5 pt-2.5 pb-0.5 text-micro text-ink4">
+            Ledge {SITE_META.version}
+          </div>
         </nav>
 
         {/* 右内容区（bg-bg 与主工作板同色） */}

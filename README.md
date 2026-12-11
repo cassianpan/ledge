@@ -4,7 +4,7 @@
 
 把自己的偏好、决定、调研资料和外部笔记独立存在本机。随时换模型、接扩展，也能通过命令行、MCP 和外部交接带给 Claude Code、Codex、Antigravity 等工具继续用。
 
-当前版本 `v0.1.1`，仅支持 **Apple Silicon（M 系列芯片）macOS**，目前处于自用阶段。
+当前版本 `v0.2.0`，仅支持 **Apple Silicon（M 系列芯片）macOS**，目前处于自用阶段。
 
 <p align="center">
   <picture>
