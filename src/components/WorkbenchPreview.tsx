@@ -799,12 +799,24 @@ export function WorkbenchPreview() {
         const nextVersion = k.version + 1
         const beforeClean = k.proposal.before.trim()
         const afterClean = k.proposal.after.trim()
-        const nextBody = k.body.includes(beforeClean)
-          ? k.body.replace(beforeClean, afterClean)
+        // 兼容正文含反引号等行内 Markdown 标记的句子替换
+        const escapedPattern = beforeClean
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/([A-Za-z0-9_-]+)/g, '`?$1`?')
+        const beforeRe = new RegExp(escapedPattern)
+        const nextBody = beforeRe.test(k.body)
+          ? k.body.replace(beforeRe, afterClean)
           : `${k.body}\n\n${afterClean}`
-        const nextChunks = k.chunks?.map((c, idx) =>
-          idx === (k.chunks?.length ?? 1) - 1 ? { ...c, text: afterClean } : c,
-        )
+        const nextChunks = k.chunks?.map((c, idx) => {
+          if (idx !== (k.chunks?.length ?? 1) - 1) return c
+          if (beforeRe.test(c.text)) return { ...c, text: c.text.replace(beforeRe, afterClean) }
+          // 保留同一分块中未受影响的句子（如分号前的 RRF 说明）
+          const semiIdx = c.text.indexOf('；')
+          if (semiIdx >= 0) {
+            return { ...c, text: `${c.text.slice(0, semiIdx + 1)}${afterClean}` }
+          }
+          return { ...c, text: afterClean }
+        })
         const nextVersions = [
           {
             version: nextVersion,
