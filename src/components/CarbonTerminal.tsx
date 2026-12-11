@@ -1,5 +1,5 @@
+import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-import { CopyButton } from './CopyButton'
 
 interface TerminalPreset {
   id: string
@@ -53,19 +53,41 @@ const PRESETS: readonly [TerminalPreset, ...TerminalPreset[]] = [
 
 export function CarbonTerminal({ compact = false }: { compact?: boolean }) {
   const [activeId, setActiveId] = useState<string>(PRESETS[0].id)
+  const [copied, setCopied] = useState(false)
   const active = PRESETS.find((p) => p.id === activeId) ?? PRESETS[0]
 
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(active.command)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = active.command
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1600)
+  }
+
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-side shadow-card-ring">
-      {/* Carbon 风格极简窗口顶栏 */}
-      <div className="flex items-center justify-between gap-2 border-b border-line bg-soft px-3 py-2">
+    <div className="overflow-hidden rounded-[10px] border border-rc-line bg-rc-well">
+      {/* 单底色轻标题行（1px --rc-line 分隔 + 右上角 24×24 纯图标复制） */}
+      <div className="flex items-center justify-between gap-2 border-b border-rc-line px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-dot-close" />
             <span className="h-2.5 w-2.5 rounded-full bg-dot-min" />
             <span className="h-2.5 w-2.5 rounded-full bg-dot-max" />
           </div>
-          <div role="tablist" aria-label="ledge 命令行示例" className="flex items-center gap-0.5 overflow-x-auto">
+          <div
+            role="tablist"
+            aria-label="ledge 命令行示例"
+            className="flex items-center gap-0.5 overflow-x-auto"
+          >
             {PRESETS.map((preset) => {
               const selected = preset.id === active.id
               return (
@@ -75,8 +97,10 @@ export function CarbonTerminal({ compact = false }: { compact?: boolean }) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveId(preset.id)}
-                  className={`h-6 shrink-0 cursor-pointer rounded px-2 font-mono text-micro transition-colors duration-120 ${
-                    selected ? 'bg-surface font-medium text-ink shadow-seg' : 'text-ink3 hover:bg-sel'
+                  className={`h-6 shrink-0 cursor-pointer rounded-[5px] px-2 font-mono text-micro transition-colors duration-120 ${
+                    selected
+                      ? 'bg-surface font-medium text-ink shadow-seg'
+                      : 'text-ink3 hover:bg-hover'
                   }`}
                 >
                   {preset.label}
@@ -85,9 +109,19 @@ export function CarbonTerminal({ compact = false }: { compact?: boolean }) {
             })}
           </div>
         </div>
-        <div className="shrink-0">
-          <CopyButton text={active.command} label="复制" copiedLabel="已复制" size="sm" />
-        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copied ? '已复制命令' : '复制命令'}
+          title={copied ? '已复制' : '复制命令'}
+          className="ui-pressable inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5 text-ok" strokeWidth={1.8} />
+          ) : (
+            <Copy className="h-3.5 w-3.5" strokeWidth={1.65} />
+          )}
+        </button>
       </div>
 
       {/* 终端正文 */}
@@ -95,7 +129,7 @@ export function CarbonTerminal({ compact = false }: { compact?: boolean }) {
         className={`font-mono leading-[1.7] ${compact ? 'px-3.5 py-3 text-micro' : 'px-4 py-3.5 text-meta'}`}
       >
         <div className="flex items-center gap-2 text-ink">
-          <span className="select-none text-ink3">$</span>
+          <span className="select-none text-ink4">$</span>
           <span>{active.command}</span>
         </div>
         <div className="mt-2 space-y-0.5 text-ink2">

@@ -5,16 +5,32 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 
 const TOC = [
   { href: '#install', label: '运行环境与升级' },
+  { href: '#interface', label: '工作台与双风格外观' },
   { href: '#models', label: '模型与本地向量' },
   { href: '#handoff', label: '外部交接配置' },
   { href: '#cli-mcp', label: '档案镜像与 CLI / MCP' },
   { href: '#storage', label: '数据目录与备份' },
 ] as const
+
+const STYLE_COMBOS = [
+  {
+    style: 'satin' as const,
+    name: '净灰 Satin',
+    tag: '默认',
+    summary: '冷净灰外层壳配纯白工作板，待关注提示采用中性墨点，专注低噪阅读。',
+  },
+  {
+    style: 'warm' as const,
+    name: '暖纸 Warm',
+    tag: '经典',
+    summary: '暖米色外层壳配柔纸白工作板，表头与待关注提示同步切为暖赭色调。',
+  },
+] as const
 ---
 
 <BaseLayout
   title="使用文档 — Ledge"
-  description="Ledge 安装、模型与本地向量配置、外部交接目标设置、对外 CLI 与按需 MCP 使用指南。"
+  description="Ledge 运行环境、三层工作台与双风格外观、模型与本地向量配置、外部交接、对外 CLI 与按需 MCP 使用指南。"
   activeNav="docs"
 >
   <main class="py-12 sm:py-16">
@@ -32,18 +48,18 @@ const TOC = [
             </a>
           ))}
         </nav>
-        <div class="mt-6 hidden border-t border-line pt-4 px-2.5 text-micro text-ink3 lg:block">
+        <div class="mt-6 hidden border-t border-line px-2.5 pt-4 text-micro text-ink3 lg:block">
           <div>当前版本：{SITE_META.version}</div>
           <a
             href={withBase('')}
-            class="mt-2 inline-block rounded px-1.5 py-1 -mx-1.5 text-ink2 hover:bg-hover"
+            class="-mx-1.5 mt-2 inline-block rounded px-1.5 py-1 text-ink2 hover:bg-hover"
           >
             返回首页 →
           </a>
         </div>
       </aside>
 
-      <!-- 右侧文档正文（纯静态零 JS 排版，仅复制按钮按需水合） -->
+      <!-- 右侧文档正文（纯静态零 JS 排版，仅终端复制与标签按需水合） -->
       <article class="min-w-0 max-w-3xl divide-y divide-line">
         <header class="pb-8">
           <div class="font-mono text-meta text-ink3">快速上手</div>
@@ -51,7 +67,7 @@ const TOC = [
             Ledge 使用文档
           </h1>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            面向 Apple Silicon macOS 的本地安装、模型配置、外部 Agent 交接及对外 CLI / MCP 接入说明。
+            面向 Apple Silicon macOS 的本地安装、三层工作台与双风格外观、模型配置、外部 Agent 交接及对外 CLI / MCP 接入说明。
           </p>
         </header>
 
@@ -72,25 +88,83 @@ const TOC = [
           </ul>
         </section>
 
+        <section id="interface" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">2. 工作台结构与双风格外观</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            Ledge 采用<strong class="font-medium text-ink">三层工作台外壳</strong>：统一外层壳承接 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">42px</code> 全局顶栏与可调宽左侧栏（顶部半透明白卡「新对话 ⌘N」、4 项主导航、开闭文件夹分组与底栏内核呼吸灯），右侧由单个 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">10px</code> 圆角工作板承载全部内容。
+          </p>
+
+          <!-- 双风格四组合实时预览（使用局部令牌作用域，随页面浅深色联动） -->
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {STYLE_COMBOS.map((item) => (
+              <div class="rounded-[10px] border border-line bg-bg p-3.5">
+                <div
+                  class="style-preview flex h-[64px] w-full gap-[5px] overflow-hidden rounded-[7px] border border-line bg-side p-1.5"
+                  data-style={item.style}
+                  aria-hidden="true"
+                >
+                  <div class="flex w-[36px] shrink-0 flex-col gap-[3px] rounded-[4px] bg-side p-1">
+                    <div class="h-[5px] w-full rounded-[2px] bg-side-active" />
+                    <div class="h-[5px] w-[72%] rounded-[2px] bg-line2" />
+                    <div class="h-[5px] w-[60%] rounded-[2px] bg-attn-soft" />
+                    <div class="mt-auto flex items-center justify-between">
+                      <span class="h-[4px] w-[14px] rounded-[2px] bg-line2" />
+                      <span class="h-[4px] w-[4px] rounded-full bg-ok" />
+                    </div>
+                  </div>
+                  <div class="flex flex-1 flex-col gap-1 rounded-[5px] border border-line bg-bg px-2 py-1.5">
+                    <div class="flex items-center gap-1">
+                      <span class="h-[5px] w-[5px] shrink-0 rounded-full bg-attn" />
+                      <span class="h-[4px] w-[48%] rounded-[2px] bg-attn" />
+                    </div>
+                    <div class="h-[4px] w-[82%] rounded-[2px] bg-soft" />
+                    <div class="mt-auto flex items-center justify-between">
+                      <span class="h-[7px] w-[22px] rounded-[3px] bg-btn-primary-bg" />
+                      <span class="h-[5px] w-[5px] rounded-full bg-danger" />
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5">
+                  <span class="text-ui font-semibold text-ink">{item.name}</span>
+                  <span class="text-micro text-ink3">· {item.tag}</span>
+                </div>
+                <p class="mt-1 text-meta leading-[1.6] text-ink2">{item.summary}</p>
+              </div>
+            ))}
+          </div>
+
+          <ul class="mt-5 space-y-2.5 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">双风格四组合</strong>：在「设置 → 通用 → 外观与界面风格」或侧栏底栏账户菜单切换明暗模式（浅色 / 深色 / 跟随系统）与净灰 / 暖纸风格，并实时同步至独立开发者窗口；两套风格下主按钮统一黑白高对比，删除与付费确认保持克制红，在线状态保持柔绿。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">对话上下文与富内容凹槽</strong>：同底色右侧上下文栏以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 细线分隔，点击条目或「窗口占用 / 已连接能力」在面板内原地下钻；提问卡、权限确认卡与外部交接卡停靠在常驻输入框上方的附着顶盖外托架中；终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「偏好与记忆」。
+            </li>
+          </ul>
+        </section>
+
         <section id="models" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">2. 模型与本地向量</h2>
+          <h2 class="text-page font-semibold text-ink">3. 模型与本地向量</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             首次启动会通过三步引导完成供应商接入。Ledge 支持任意 OpenAI 兼容接口（云端服务或本机代理），API Key 统一存入 macOS 系统钥匙串，不落数据库与日志。
           </p>
-          <div class="mt-4 rounded-lg bg-side p-4 shadow-card-ring">
+          <div class="mt-4 rounded-[10px] border border-rc-line bg-rc-well p-4">
             <div class="text-ui font-medium text-ink">本地向量混合检索（可选）</div>
             <p class="mt-1.5 text-ui leading-[1.65] text-ink2">
               在「设置 → 模型与网关」中可直接选用 <strong class="font-medium text-ink">Ollama</strong> 或{' '}
               <strong class="font-medium text-ink">LM Studio</strong> 本地向量预设，结合内置的{' '}
-              <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 全文检索对记忆、知识库与对话片段建立混合索引；记忆详情页可实时查看索引状态（已创建 / 未创建 / 失败）。
+              <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 全文检索对记忆、知识库与对话片段建立混合索引。未配置向量服务时，记忆与知识库筛选行右侧以轻量胶囊（<strong class="font-medium text-ink">关键词检索 · 配置向量</strong>）提示，记忆详情页实时展示索引状态。
             </p>
           </div>
         </section>
 
         <section id="handoff" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">3. 外部交接配置</h2>
+          <h2 class="text-page font-semibold text-ink">4. 外部交接配置</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            需要改代码或交付外部工具继续处理时，Ledge 通过内置插件「外部交接」生成带上下文的交接卡片。默认内置三个目标，同时支持自定义命令行模板：
+            需要改代码或交付外部工具继续处理时，内置插件「外部交接」会在附着顶盖外托架中生成带上下文的<strong class="font-medium text-ink">交接指令</strong>卡片。默认内置三个目标，同时支持自定义命令行模板：
           </p>
           <div class="mt-4 divide-y divide-line border-y border-line text-ui">
             {[
@@ -116,9 +190,9 @@ const TOC = [
         </section>
 
         <section id="cli-mcp" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">4. 全局档案镜像、对外 CLI 与按需 MCP</h2>
+          <h2 class="text-page font-semibold text-ink">5. 全局档案镜像、对外 CLI 与按需 MCP</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            个人身份背景与表达协作规范统一保存在唯一全局档案中，每次修改或采纳提案后都会异步刷新本机只读镜像{' '}
+            个人身份背景与表达协作规范保存在唯一全局档案中（「设置 → 偏好与记忆 → 个人档案与表达规范」），每次修改或采纳提案后都会异步刷新本机只读镜像{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">~/.ledge/profile.md</code>（权限{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">0600</code>），可直接引用、复制或软链到其他工具。在桌面端「设置 → 通用」安装{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具也可以通过 CLI 或按需 MCP 读取档案、记忆与知识库，写回的档案建议和内容均进入待审核队列：
@@ -129,10 +203,10 @@ const TOC = [
         </section>
 
         <section id="storage" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">5. 数据目录与备份</h2>
+          <h2 class="text-page font-semibold text-ink">6. 数据目录与备份</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            所有对话、记忆修订表、知识快照与运行记录均保存在本机 SQLite 数据库中。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
-            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免数据结构升级造成不可逆损失。
+            所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在本机 SQLite 数据库中，工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免升级造成不可逆损失。
           </p>
         </section>
       </article>

@@ -7,9 +7,15 @@
   --color-bg: var(--bg);
   --color-side: var(--side);
   --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-side-active: var(--side-active);
+  --color-new-chat-bg: var(--new-chat-bg);
   --color-ink: var(--ink);
   --color-ink2: var(--ink2);
   --color-ink3: var(--ink3);
+  --color-ink4: var(--ink4);
+  --color-btn-primary-bg: var(--btn-primary-bg);
+  --color-btn-primary-fg: var(--btn-primary-fg);
   --color-line: var(--line);
   --color-line2: var(--line2);
   --color-hover: var(--hover);
@@ -18,16 +24,35 @@
   --color-user: var(--user);
   --color-code: var(--code);
   --color-tile: var(--tile);
+  --color-cradle: var(--cradle);
+  --color-rc-well: var(--rc-well);
+  --color-rc-head: var(--rc-head);
+  --color-rc-line: var(--rc-line);
+  --color-split-line: var(--split-line);
+  --color-split-hover: var(--split-hover);
+  --color-split-grip: var(--split-grip);
+  --color-attn: var(--attn);
+  --color-attn-soft: var(--attn-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
   --color-danger-fill: var(--danger-fill);
   --color-danger-fill-hover: var(--danger-fill-hover);
   --color-danger-on: var(--danger-on);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-live: var(--live);
+  --color-live-halo: var(--live-halo);
   --color-hl: var(--hl);
+  --color-syn-kw: var(--syn-kw);
+  --color-syn-str: var(--syn-str);
+  --color-syn-fn: var(--syn-fn);
+  --color-syn-num: var(--syn-num);
+  --color-syn-com: var(--syn-com);
+  --color-diff-del-bg: var(--diff-del-bg);
+  --color-diff-add-bg: var(--diff-add-bg);
   --color-knob: var(--knob);
   --color-check: var(--check);
   --color-avatar: var(--avatar);
@@ -47,6 +72,8 @@
   --shadow-input: var(--shadow);
   --shadow-pop: var(--pop);
   --shadow-card-ring: var(--card-ring);
+  --shadow-side-active: var(--side-active-shadow);
+  --shadow-workspace: var(--workspace-shadow);
   --shadow-knob: var(--knob-shadow);
   --shadow-seg: var(--seg-shadow);
   --font-mono: "Geist Mono", ui-monospace, monospace;
@@ -99,7 +126,7 @@ select:focus-visible,
   outline: none;
 }
 
-button:not(.btn-primary):focus-visible,
+button:not(.btn-primary):not(.btn-danger-fill):not(.bg-danger):focus-visible,
 a:not(.btn-primary):focus-visible,
 input:focus-visible,
 textarea:focus-visible,
@@ -109,15 +136,19 @@ select:focus-visible,
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
+button.bg-danger:not(:disabled):focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
 /* 等宽数字 */
 .tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* Satin 主按钮：hover 沉稳变底不上浮，按下轻缩 0.97 */
+/* Satin 主按钮：两套风格统一黑白高对比，hover 沉稳变底不上浮，按下轻缩 0.97 */
 .btn-primary {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
   transition:
     background-color var(--dur-fast) ease,
     transform 90ms ease;
@@ -130,6 +161,25 @@ select:focus-visible,
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .btn-primary:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 破坏性确认实底按钮 */
+.btn-danger-fill {
+  background: var(--danger-fill);
+  color: var(--danger-on);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform 90ms ease;
+}
+.btn-danger-fill:not(:disabled):hover {
+  background: var(--danger-fill-hover);
+}
+.btn-danger-fill:not(:disabled):focus-visible {
+  background: var(--danger-fill-hover);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.btn-danger-fill:not(:disabled):active {
   transform: scale(0.97);
 }
 
@@ -168,6 +218,31 @@ select:focus-visible,
   animation-timing-function: var(--ease-enter);
 }
 
+@keyframes deskSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.desk-spin {
+  animation: deskSpin 0.9s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes syncBreathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+.sync-breathe {
+  animation: syncBreathe 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes panelFadeIn {
     from {
@@ -179,8 +254,21 @@ select:focus-visible,
       translate: 0 0;
     }
   }
+  @keyframes floatCardIn {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
   .panel-fade-in {
     animation: panelFadeIn var(--dur-panel) var(--ease-enter);
+  }
+  .float-card-enter {
+    animation: floatCardIn var(--dur-base) var(--ease-enter);
   }
 }
 
@@ -189,11 +277,21 @@ select:focus-visible,
     scroll-behavior: auto;
   }
   .btn-primary,
+  .btn-danger-fill,
   .ui-pressable {
     transition: background-color var(--dur-fast) ease;
   }
   .btn-primary:not(:disabled):active,
+  .btn-danger-fill:not(:disabled):active,
   .ui-pressable:not(:disabled):active {
+    transform: none;
+  }
+  .desk-spin {
+    animation-duration: 3s;
+  }
+  .sync-breathe {
+    animation: none;
+    opacity: 0.75;
     transform: none;
   }
   ::view-transition-old(root),

@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  ChevronRight,
   Cpu,
   Layers,
   Minus,
@@ -20,6 +21,8 @@ import type {
   SettingsSection,
   SettingsSubview,
 } from './data'
+import { AttentionDot, DiffBox, ToggleSwitch } from './primitives'
+import { type SiteStyle, type SiteTheme, useSiteAppearance } from './theme'
 
 export type EffortLevel = '关' | '低' | '中' | '高'
 export type PermissionLevel = '逐项确认' | '低风险自动' | '全部放行'
@@ -39,6 +42,27 @@ export const INITIAL_MODELS: readonly ModelConfigItem[] = [
 
 const FOCUS_PRESETS = ['架构设计', '技术评审', '产品规划', '调研整理', '思路碰撞', '创意发散']
 const DEFAULT_RULES = '结论先行、短句克制，重点概念用加粗标出。'
+
+const THEME_OPTIONS: { value: SiteTheme; label: string }[] = [
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' },
+  { value: 'auto', label: '跟随系统' },
+]
+
+const UI_STYLES: { value: SiteStyle; name: string; tag: string; desc: string }[] = [
+  {
+    value: 'satin',
+    name: '净灰 Satin',
+    tag: '默认',
+    desc: '冷净灰壳 · 纯白工作板 · 黑白中性提示',
+  },
+  {
+    value: 'warm',
+    name: '暖纸 Warm',
+    tag: '经典',
+    desc: '暖米侧栏 · 柔纸白底 · 暖赭提示与加载态',
+  },
+]
 
 type EditorMode = 'preview' | 'edit' | 'history'
 
@@ -65,6 +89,8 @@ interface ModelSettingsModalProps {
   onClose: () => void
 }
 
+// 860×620 双层同色设置弹窗（纯 shadow-pop 无 border-line2）：
+// 左 204px bg-side 导航轨 + 白底选中胶囊，右 bg-bg 内容区；双风格预览卡实时切换 html[data-style] 并持久化
 export function ModelSettingsModal({
   section,
   subview,
@@ -87,17 +113,15 @@ export function ModelSettingsModal({
   onChangeEmbeddingPreset,
   onClose,
 }: ModelSettingsModalProps) {
+  const { theme, style, setTheme, setStyle } = useSiteAppearance()
   const [pulling, setPulling] = useState(false)
   const [pulledAt, setPulledAt] = useState<string | null>(null)
-  const [themePref, setThemePref] = useState<'浅色' | '深色' | '跟随系统'>('跟随系统')
   const [devMode, setDevMode] = useState(true)
+  const [runsDisclosureOpen, setRunsDisclosureOpen] = useState(false)
   const [reviewAuto, setReviewAuto] = useState(true)
 
-  // 通用页：个人资料（称呼 + 偏好方向）
   const [draftName, setDraftName] = useState(profile.name)
   const [draftRole, setDraftRole] = useState(profile.role)
-
-  // 偏好与记忆 → 全局档案与偏好子视图（1:1 复刻 StylePreferenceEditor.tsx）
   const [editorMode, setEditorMode] = useState<EditorMode>('preview')
   const [draftBackground, setDraftBackground] = useState(profile.background)
   const [draftRules, setDraftRules] = useState(profile.rules)
@@ -186,18 +210,19 @@ export function ModelSettingsModal({
         if (subview) onChangeSection(section, null)
         else onClose()
       }}
-      className="absolute inset-0 z-20 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]"
+      className="absolute inset-0 z-30 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]"
     >
+      {/* 860×620 双层同色弹窗：纯 shadow-pop 无外层 border-line2 */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="panel-fade-in flex h-[580px] max-h-full w-[820px] max-w-full overflow-hidden rounded-[14px] bg-surface shadow-pop"
+        className="panel-fade-in flex h-[620px] max-h-full w-[860px] max-w-full overflow-hidden rounded-[14px] bg-bg shadow-pop"
       >
-        {/* 左侧三标签导航（1:1 复刻 apps/desktop/src/settings/SettingsDialog.tsx） */}
+        {/* 左 204px 外壳色导航轨（bg-side）+ 白底漂浮选中胶囊 */}
         <nav
           aria-label="设置分类"
-          className="hidden w-[200px] shrink-0 flex-col gap-0.5 border-r border-line bg-side px-2.5 py-4 sm:flex"
+          className="hidden w-[204px] shrink-0 flex-col gap-[3px] border-r border-line bg-side px-3 py-[18px] sm:flex"
         >
-          <div className="px-2.5 pb-3 text-body font-semibold text-ink">设置</div>
+          <div className="px-2.5 pt-1 pb-3 text-ui font-semibold text-ink3">设置</div>
           {(
             [
               { id: 'general' as const, label: '通用', icon: Settings },
@@ -213,8 +238,10 @@ export function ModelSettingsModal({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onChangeSection(item.id, null)}
-                className={`flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-left text-ui transition-colors duration-120 ${
-                  active ? 'bg-sel font-medium text-ink' : 'text-ink2 hover:bg-hover'
+                className={`flex h-[34px] w-full cursor-pointer items-center gap-[9px] rounded-[8px] px-2.5 text-left text-ui transition-colors duration-120 ${
+                  active
+                    ? 'bg-side-active font-medium text-ink shadow-side-active'
+                    : 'text-ink2 hover:bg-hover'
                 }`}
               >
                 <Icon
@@ -225,12 +252,15 @@ export function ModelSettingsModal({
               </button>
             )
           })}
+          <div className="tnum mt-auto px-2.5 pt-2.5 pb-0.5 text-micro text-ink4">Ledge v0.1.1</div>
         </nav>
 
-        {/* 右侧主体 */}
-        <div className="flex min-w-0 flex-1 flex-col bg-surface">
-          <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-line pr-3.5 pl-7">
-            <h4 className="text-title font-semibold tracking-[-0.01em] text-ink">{headerTitle}</h4>
+        {/* 右内容区（bg-bg 与主工作板同色） */}
+        <div className="flex min-w-0 flex-1 flex-col bg-bg">
+          <div className="flex h-[54px] shrink-0 items-center justify-between pr-[18px] pl-7">
+            <h4 className="m-0 flex-1 text-section font-semibold tracking-[-0.01em] text-ink">
+              {headerTitle}
+            </h4>
             <div className="flex items-center gap-1.5">
               {/* 窄屏兜底标签切换 */}
               <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro sm:hidden">
@@ -266,8 +296,8 @@ export function ModelSettingsModal({
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-7 pt-6 pb-8 text-ui">
-            {/* 1. 通用页（1:1 复刻 GeneralTab.tsx：个人资料 + 外观 + 命令行与外部接入） */}
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui">
+            {/* 1. 通用页：个人资料 → 外观与界面风格 → 数据与调试 → 命令行与外部接入 → 关于 */}
             {section === 'general' && (
               <>
                 <section className="flex flex-col">
@@ -291,7 +321,7 @@ export function ModelSettingsModal({
                         type="text"
                         value={draftName}
                         onChange={(e) => setDraftName(e.target.value)}
-                        className="h-8 w-[240px] max-w-full rounded-[8px] border border-line2 bg-bg px-2.5 text-ui text-ink"
+                        className="h-8 w-[240px] max-w-full rounded-[8px] border border-line2 bg-soft px-2.5 text-ui text-ink"
                       />
                     </div>
                     <div className="flex flex-col gap-2.5 py-3">
@@ -305,7 +335,7 @@ export function ModelSettingsModal({
                           type="text"
                           value={draftRole}
                           onChange={(e) => setDraftRole(e.target.value)}
-                          className="h-8 w-[240px] max-w-full rounded-[8px] border border-line2 bg-bg px-2.5 text-ui text-ink"
+                          className="h-8 w-[240px] max-w-full rounded-[8px] border border-line2 bg-soft px-2.5 text-ui text-ink"
                         />
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -317,10 +347,10 @@ export function ModelSettingsModal({
                               type="button"
                               aria-pressed={active}
                               onClick={() => toggleFocusPreset(preset)}
-                              className={`h-[26px] cursor-pointer rounded-[6px] border border-line2 px-2.5 text-meta transition-colors duration-120 ${
+                              className={`h-6 cursor-pointer rounded-[6px] px-2.5 text-meta transition-colors duration-120 ${
                                 active
-                                  ? 'bg-sel font-medium text-ink'
-                                  : 'bg-transparent text-ink3 hover:bg-hover'
+                                  ? 'bg-sel font-medium text-ink ring-1 ring-inset ring-line2'
+                                  : 'bg-soft text-ink3 hover:bg-sel'
                               }`}
                             >
                               {preset}
@@ -332,37 +362,115 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
+                {/* 外观与界面风格（明暗三态 + 净灰 Satin / 暖纸 Warm 双微缩窗口预览卡） */}
                 <section className="flex flex-col">
-                  <div className="pb-2 text-ui font-semibold text-ink">外观</div>
-                  <div className="border-t border-line">
+                  <div className="pb-2 text-ui font-semibold text-ink">外观与界面风格</div>
+                  <div className="divide-y divide-line border-t border-line">
                     <div className="flex items-center justify-between gap-4 py-3">
-                      <span className="font-medium text-ink">主题</span>
+                      <span className="font-medium text-ink">明暗模式</span>
                       <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
-                        {(['浅色', '深色', '跟随系统'] as const).map((t) => (
+                        {THEME_OPTIONS.map((t) => (
                           <button
-                            key={t}
+                            key={t.value}
                             type="button"
-                            onClick={() => setThemePref(t)}
+                            aria-pressed={theme === t.value}
+                            onClick={() => setTheme(t.value)}
                             className={`h-6 cursor-pointer rounded px-2.5 transition-colors duration-120 ${
-                              themePref === t
+                              theme === t.value
                                 ? 'bg-surface font-medium text-ink shadow-seg'
                                 : 'text-ink3 hover:bg-sel'
                             }`}
                           >
-                            {t}
+                            {t.label}
                           </button>
                         ))}
                       </div>
                     </div>
+
+                    <div className="flex flex-col gap-2.5 py-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-medium text-ink">界面风格</span>
+                        <span className="text-meta text-ink3">
+                          切换侧栏、工作区底色、表头与提示色；主按钮固定黑白，删除提示固定红色
+                        </span>
+                      </div>
+
+                      {/* 双微缩窗口预览卡：局部 .style-preview[data-style] 零硬编码色值 */}
+                      <fieldset
+                        aria-label="界面风格"
+                        className="m-0 grid grid-cols-1 gap-2.5 border-0 p-0 sm:grid-cols-2"
+                      >
+                        {UI_STYLES.map((option) => {
+                          const active = style === option.value
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setStyle(option.value)}
+                              className={`flex cursor-pointer flex-col gap-2 rounded-[10px] border bg-bg p-2.5 text-left transition-colors duration-120 ${
+                                active ? 'border-ink ring-1 ring-ink' : 'border-line2 hover:bg-hover'
+                              }`}
+                            >
+                              <div
+                                className="style-preview flex h-[62px] w-full gap-[5px] overflow-hidden rounded-[7px] border border-line bg-side p-1.5"
+                                data-style={option.value}
+                                aria-hidden="true"
+                              >
+                                <div className="flex w-[34px] shrink-0 flex-col gap-[3px] rounded-[4px] bg-side p-1">
+                                  <div className="h-[5px] w-full rounded-[2px] bg-side-active" />
+                                  <div className="h-[5px] w-[72%] rounded-[2px] bg-line2" />
+                                  <div className="h-[5px] w-[62%] rounded-[2px] bg-attn-soft" />
+                                  <div className="mt-auto flex items-center justify-between">
+                                    <span className="h-[4px] w-[14px] rounded-[2px] bg-line2" />
+                                    <span className="size-[4px] rounded-full bg-ok" />
+                                  </div>
+                                </div>
+                                <div className="flex flex-1 flex-col gap-1 rounded-[5px] border border-line bg-bg px-[7px] py-1.5">
+                                  <div className="flex items-center gap-1">
+                                    <span className="size-[5px] shrink-0 rounded-full bg-attn" />
+                                    <span className="h-[4px] w-[48%] rounded-[2px] bg-attn" />
+                                  </div>
+                                  <div className="h-[4px] w-[82%] rounded-[2px] bg-soft" />
+                                  <div className="mt-auto flex items-center justify-between">
+                                    <span className="h-[7px] w-[22px] rounded-[3px] bg-btn-primary-bg" />
+                                    <span className="size-[5px] rounded-full bg-danger" />
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 text-ui font-medium text-ink">
+                                    <span>{option.name}</span>
+                                    <span className="text-micro font-normal text-ink3">
+                                      · {option.tag}
+                                    </span>
+                                  </div>
+                                  <div className="mt-0.5 truncate text-micro text-ink3">
+                                    {option.desc}
+                                  </div>
+                                </div>
+                                {active && (
+                                  <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-fg">
+                                    <Check className="h-2.5 w-2.5" strokeWidth={2.4} />
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </fieldset>
+                    </div>
                   </div>
                 </section>
 
+                {/* 数据与调试 */}
                 <section className="flex flex-col">
                   <div className="pb-2 text-ui font-semibold text-ink">数据与调试</div>
                   <div className="divide-y divide-line border-t border-line">
                     <div className="flex items-center justify-between gap-4 py-3">
                       <div className="min-w-0">
-                        <div className="font-medium text-ink">数据位置</div>
+                        <div className="font-medium text-ink">数据目录</div>
                         <div className="truncate font-mono text-meta text-ink3">
                           ~/Library/Application Support/dev.ledge.workbench
                         </div>
@@ -374,26 +482,48 @@ export function ModelSettingsModal({
                         <div className="font-medium text-ink">开发者模式</div>
                         <div className="text-meta text-ink3">消息下显示「查看这一轮」</div>
                       </div>
+                      <ToggleSwitch
+                        checked={devMode}
+                        size="md"
+                        label="开发者模式"
+                        onChange={() => setDevMode((v) => !v)}
+                      />
+                    </div>
+                    <div className="py-2">
                       <button
                         type="button"
-                        role="switch"
-                        aria-checked={devMode}
-                        aria-label="开发者模式"
-                        onClick={() => setDevMode((v) => !v)}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-160 ${
-                          devMode ? 'bg-ink' : 'bg-line2'
-                        }`}
+                        aria-expanded={runsDisclosureOpen}
+                        onClick={() => setRunsDisclosureOpen((v) => !v)}
+                        className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[7px] px-1 text-left transition-colors duration-120 hover:bg-hover"
                       >
-                        <span
-                          className={`h-4 w-4 rounded-full bg-knob shadow-knob transition-transform duration-160 ${
-                            devMode ? 'translate-x-[18px]' : 'translate-x-[2px]'
-                          }`}
-                        />
+                        <span className="font-medium text-ink">运行记录管理</span>
+                        <span className="inline-flex items-center gap-1.5 text-meta text-ink3">
+                          <span className="tnum">保留 30 天</span>
+                          {runsDisclosureOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          )}
+                        </span>
                       </button>
+                      {runsDisclosureOpen && (
+                        <div className="mt-1 ml-2 flex flex-col divide-y divide-line border-l border-line pl-4">
+                          <div className="flex items-center justify-between py-2.5 text-meta">
+                            <span className="text-ink2">清空运行记录（不影响对话、记忆与知识库）</span>
+                            <button
+                              type="button"
+                              className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:opacity-85"
+                            >
+                              清空…
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>
 
+                {/* 命令行与外部接入 */}
                 <section className="flex flex-col">
                   <div className="pb-2 text-ui font-semibold text-ink">命令行与外部接入</div>
                   <div className="divide-y divide-line border-t border-line">
@@ -405,8 +535,8 @@ export function ModelSettingsModal({
                         </div>
                       </div>
                       <span className="inline-flex items-center gap-1.5 text-micro text-ok">
-                        <span className="h-1.5 w-1.5 rounded-full bg-live" />
-                        已就绪
+                        <AttentionDot tone="ok" />
+                        <span>已就绪</span>
                       </span>
                     </div>
                   </div>
@@ -414,13 +544,13 @@ export function ModelSettingsModal({
               </>
             )}
 
-            {/* 2. 模型与网关页（1:1 复刻 ModelTab.tsx） */}
+            {/* 2. 模型与网关页 */}
             {section === 'model' && (
               <>
-                <section className="flex flex-col gap-2">
-                  <div className="text-micro font-medium text-ink3">接入点</div>
-                  <div className="divide-y divide-line rounded-[10px] border border-line bg-bg">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">接入点</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div className="min-w-0">
                         <div className="font-medium text-ink">模型供应商</div>
                         <div className="truncate font-mono text-micro text-ink3">
@@ -429,14 +559,14 @@ export function ModelSettingsModal({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 text-micro text-ok">
-                          <span className="h-1.5 w-1.5 rounded-full bg-live" />
-                          已连接 · {INITIAL_MODELS.length} 个模型
+                          <AttentionDot tone="ok" />
+                          <span>已连接 · {INITIAL_MODELS.length} 个模型</span>
                         </span>
                         <PencilLine className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div className="min-w-0">
                         <div className="font-medium text-ink">本地向量服务</div>
                         <div className="truncate font-mono text-micro text-ink3">
@@ -470,10 +600,10 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
-                <section className="flex flex-col gap-2">
-                  <div className="text-micro font-medium text-ink3">默认</div>
-                  <div className="divide-y divide-line rounded-[10px] border border-line bg-bg">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">默认配置</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">默认模型</div>
                         <div className="text-micro text-ink3">新对话默认使用，单对话内可随时切换</div>
@@ -482,7 +612,7 @@ export function ModelSettingsModal({
                         aria-label="默认模型"
                         value={defaultModel}
                         onChange={(e) => onChangeModel(e.target.value)}
-                        className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-surface px-2.5 font-mono text-micro text-ink"
+                        className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 font-mono text-micro text-ink"
                       >
                         {INITIAL_MODELS.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -492,7 +622,7 @@ export function ModelSettingsModal({
                       </select>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">默认思考强度</div>
                         <div className="text-micro text-ink3">实时联动对话底栏思考档位</div>
@@ -515,7 +645,7 @@ export function ModelSettingsModal({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">默认工具权限</div>
                         <div className="text-micro text-ink3">删除与付费操作在任何档位均需确认</div>
@@ -538,7 +668,7 @@ export function ModelSettingsModal({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">只读子任务并发上限</div>
                         <div className="text-micro text-ink3">复杂调研时并行拆分的子任务数量</div>
@@ -568,11 +698,9 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
-                <section className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-micro font-medium text-ink3">
-                      模型与单价（每百万 token）
-                    </span>
+                <section className="flex flex-col">
+                  <div className="flex items-center justify-between gap-2 pb-2">
+                    <span className="text-ui font-semibold text-ink">模型与单价（每百万 token）</span>
                     <div className="flex items-center gap-2">
                       {pulledAt && (
                         <span className="inline-flex items-center gap-1 text-micro text-ink2">
@@ -595,14 +723,14 @@ export function ModelSettingsModal({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-line rounded-[10px] border border-line bg-bg text-micro">
+                  <div className="divide-y divide-line border-t border-line text-micro">
                     {INITIAL_MODELS.map((m) => {
                       const isDef = m.id === defaultModel
                       return (
                         <div
                           key={m.id}
                           onClick={() => onChangeModel(m.id)}
-                          className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors duration-120 hover:bg-hover"
+                          className="flex cursor-pointer items-center justify-between gap-3 rounded-[7px] px-2 py-2.5 transition-colors duration-120 hover:bg-hover"
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <span className="truncate font-mono font-medium text-ink">{m.id}</span>
@@ -624,7 +752,7 @@ export function ModelSettingsModal({
               </>
             )}
 
-            {/* 3a. 偏好与记忆主页（1:1 复刻 MemoryTab.tsx） */}
+            {/* 3a. 偏好与记忆主页 */}
             {section === 'memory' && subview === null && (
               <>
                 <section className="flex flex-col">
@@ -662,22 +790,12 @@ export function ModelSettingsModal({
                           双游标兜底遗漏对话、整理记忆、检查 14 天待审衰减
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={reviewAuto}
-                        aria-label="空闲自动温故"
-                        onClick={() => setReviewAuto((v) => !v)}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-160 ${
-                          reviewAuto ? 'bg-ink' : 'bg-line2'
-                        }`}
-                      >
-                        <span
-                          className={`h-4 w-4 rounded-full bg-knob shadow-knob transition-transform duration-160 ${
-                            reviewAuto ? 'translate-x-[18px]' : 'translate-x-[2px]'
-                          }`}
-                        />
-                      </button>
+                      <ToggleSwitch
+                        checked={reviewAuto}
+                        size="md"
+                        label="空闲自动温故"
+                        onChange={() => setReviewAuto((v) => !v)}
+                      />
                     </div>
                     <div className="flex items-center justify-between gap-4 py-3 text-meta">
                       <span className="font-medium text-ink">温故四步</span>
@@ -708,10 +826,9 @@ export function ModelSettingsModal({
               </>
             )}
 
-            {/* 3b. 个人档案与表达规范子视图（1:1 复刻 StylePreferenceEditor.tsx） */}
+            {/* 3b. 个人档案与表达规范子视图 */}
             {section === 'memory' && subview === 'style' && (
               <div className="flex flex-col gap-5">
-                {/* 顶部返回栏：← 偏好与记忆 + 右侧版本号 */}
                 <div className="-mt-1 -ml-2 flex items-center gap-1">
                   <button
                     type="button"
@@ -727,41 +844,41 @@ export function ModelSettingsModal({
                   </span>
                 </div>
 
-                {/* 若有待确认档案修改建议，顶部呈现（按钮降级为 secondary 避免与底部「保存」撞双主按钮） */}
                 {profileProposal.status === 'pending' && (
                   <section className="flex flex-col gap-2">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-ui font-semibold text-ink">档案修改建议</span>
+                      <span className="inline-flex items-center gap-1.5 text-ui font-semibold text-ink">
+                        <AttentionDot tone="attn" />
+                        <span>档案修改建议</span>
+                      </span>
                       <span className="text-meta text-ink3">确认后写入全局档案并留存修订</span>
                     </div>
-                    <div className="flex flex-col gap-2 rounded-[8px] border border-line bg-side px-3.5 py-3 text-meta">
+                    <div className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-3.5 text-meta">
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="font-medium text-warn">全局档案建议</span>
+                        <span className="font-medium text-ink">{profileProposal.fieldLabel}</span>
                         <span className="tnum font-mono text-ink3">
                           基于 v{profileProposal.baseVersion}
                         </span>
-                        <span className="text-ink2">{profileProposal.reason}</span>
+                        <span className="text-ink3">{profileProposal.reason}</span>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <div className="rounded-[6px] bg-soft px-2 py-1 text-ink3 line-through whitespace-pre-line">
-                          {profileProposal.before}
-                        </div>
-                        <div className="rounded-[6px] bg-bg px-2 py-1 text-ink whitespace-pre-line">
-                          {profileProposal.after}
-                        </div>
-                      </div>
+                      <DiffBox
+                        before={profileProposal.before}
+                        after={profileProposal.after}
+                        beforeLabel="原来"
+                        afterLabel="改为"
+                      />
                       <div className="flex items-center gap-1.5 pt-0.5">
                         <button
                           type="button"
                           onClick={() => onDecideProfileProposal('accept')}
-                          className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-surface px-3 text-micro font-medium text-ink transition-colors duration-120 hover:bg-hover"
+                          className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-3 text-micro font-medium text-ink transition-colors duration-120 hover:bg-hover"
                         >
                           采纳更新
                         </button>
                         <button
                           type="button"
                           onClick={() => onDecideProfileProposal('reject')}
-                          className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                          className="h-7 cursor-pointer rounded-[7px] px-2.5 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
                         >
                           忽略
                         </button>
@@ -770,7 +887,6 @@ export function ModelSettingsModal({
                   </section>
                 )}
 
-                {/* 主编辑框（boxed）：顶栏 预览 / 编辑 / 历史 三态切换 + 上下 divide-y 分栏 */}
                 <section className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2">
@@ -809,7 +925,7 @@ export function ModelSettingsModal({
 
                   <div className="overflow-hidden rounded-[10px] border border-line bg-bg">
                     {editorMode === 'history' ? (
-                      <div className="max-h-[300px] divide-y divide-line overflow-y-auto">
+                      <div className="max-h-[280px] divide-y divide-line overflow-y-auto">
                         {profileRevisions.map((rev) => {
                           const isLatest = rev.version === profile.version
                           const preview = (rev.snapshot.rules || rev.snapshot.background)
@@ -840,7 +956,7 @@ export function ModelSettingsModal({
                                     onRollbackProfile(rev.id)
                                     setEditorMode('preview')
                                   }}
-                                  className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-surface px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                                  className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
                                 >
                                   恢复此版
                                 </button>
@@ -852,7 +968,6 @@ export function ModelSettingsModal({
                     ) : (
                       <>
                         <div className="divide-y divide-line">
-                          {/* 上栏：关于我 */}
                           <div className="flex flex-col">
                             <div className="flex items-center justify-between px-4 pt-3 pb-1">
                               <span className="text-ui font-medium text-ink">关于我</span>
@@ -861,7 +976,7 @@ export function ModelSettingsModal({
                               </span>
                             </div>
                             {editorMode === 'preview' ? (
-                              <div className="max-h-[120px] overflow-y-auto px-4 py-2.5 text-ui leading-[1.65] text-ink">
+                              <div className="max-h-[110px] overflow-y-auto px-4 py-2.5 text-ui leading-[1.65] text-ink">
                                 {draftBackground.trim() || (
                                   <span className="text-ink3">
                                     未填写，切换「编辑」补充背景信息
@@ -874,19 +989,17 @@ export function ModelSettingsModal({
                                 rows={3}
                                 value={draftBackground}
                                 onChange={(e) => setDraftBackground(e.target.value)}
-                                placeholder="写下你的角色、团队背景与长期关注方向，支持 Markdown"
-                                className="block w-full resize-none border-0 bg-transparent px-4 py-2.5 text-ui leading-[1.65] text-ink placeholder:text-ink3"
+                                className="block w-full resize-none border-0 bg-transparent px-4 py-2.5 text-ui leading-[1.65] text-ink outline-none placeholder:text-ink3"
                               />
                             )}
                           </div>
 
-                          {/* 下栏：表达与协作规范 */}
                           <div className="flex flex-col">
                             <div className="flex items-center justify-between px-4 pt-3 pb-1">
                               <span className="text-ui font-medium text-ink">表达与协作规范</span>
                               <span
                                 className={`tnum text-meta ${
-                                  overRecommendedRules ? 'text-warn' : 'text-ink3'
+                                  overRecommendedRules ? 'text-attn' : 'text-ink3'
                                 }`}
                               >
                                 {overRecommendedRules
@@ -895,7 +1008,7 @@ export function ModelSettingsModal({
                               </span>
                             </div>
                             {editorMode === 'preview' ? (
-                              <div className="max-h-[148px] overflow-y-auto px-4 py-2.5 text-ui leading-[1.65] whitespace-pre-line text-ink">
+                              <div className="max-h-[140px] overflow-y-auto px-4 py-2.5 text-ui leading-[1.65] whitespace-pre-line text-ink">
                                 {draftRules.trim() || (
                                   <span className="text-ink3">
                                     未设置，留空表示关闭全局表达规范
@@ -908,16 +1021,14 @@ export function ModelSettingsModal({
                                 rows={4}
                                 value={draftRules}
                                 onChange={(e) => setDraftRules(e.target.value)}
-                                placeholder="写下沟通风格、输出格式与协作规则，支持 Markdown；留空即关闭"
-                                className="block w-full resize-none border-0 bg-transparent px-4 py-2.5 text-ui leading-[1.65] text-ink placeholder:text-ink3"
+                                className="block w-full resize-none border-0 bg-transparent px-4 py-2.5 text-ui leading-[1.65] text-ink outline-none placeholder:text-ink3"
                               />
                             )}
                           </div>
                         </div>
 
-                        {/* 底部计数条 */}
                         <div className="flex min-h-[34px] items-center justify-between gap-3 border-t border-line px-4 py-1.5 text-meta text-ink3">
-                          <span className={overRecommendedTotal ? 'text-warn' : 'text-ink3'}>
+                          <span className={overRecommendedTotal ? 'text-attn' : 'text-ink3'}>
                             {overRecommendedTotal
                               ? '总量超过建议 2000 字，仍可保存'
                               : editorMode === 'preview'
@@ -931,7 +1042,6 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
-                {/* 本机只读镜像（1:1 复刻 StylePreferenceEditor.tsx 底部单行分区） */}
                 <section className="flex flex-col">
                   <div className="flex items-baseline justify-between gap-2 pb-1.5">
                     <span className="text-ui font-semibold text-ink">本机只读镜像</span>
@@ -958,7 +1068,6 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
-                {/* 底部操作栏：恢复默认规范 / 取消 / 保存 */}
                 {editorMode !== 'history' && (
                   <div className="flex items-center gap-2">
                     <button

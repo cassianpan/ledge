@@ -40,9 +40,16 @@ const navItems = [
     <link rel="icon" type="image/png" href={withBase('icon-32.png')} />
     <script is:inline>
       (() => {
-        const stored = localStorage.getItem('ledge-site-theme')
-        if (stored === 'light' || stored === 'dark') {
-          document.documentElement.dataset.theme = stored
+        try {
+          const theme = localStorage.getItem('ledge-site-theme')
+          if (theme === 'light' || theme === 'dark') {
+            document.documentElement.dataset.theme = theme
+          }
+          const style =
+            localStorage.getItem('ledge-style') || localStorage.getItem('ledge-site-style')
+          document.documentElement.dataset.style = style === 'warm' ? 'warm' : 'satin'
+        } catch {
+          document.documentElement.dataset.style = 'satin'
         }
       })()
     </script>

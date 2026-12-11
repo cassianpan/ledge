@@ -5,6 +5,7 @@ export type SettingsSection = 'general' | 'model' | 'memory'
 export type SettingsSubview = 'style' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
+export type McpServerPermission = '按风险' | '自动执行' | '需确认'
 
 export interface ProfileState {
   name: string
@@ -64,20 +65,56 @@ export interface TodoItem {
   savedToMemory: boolean
 }
 
+export interface ActivityItem {
+  id: string
+  label: string
+  title: string
+  status: 'done' | 'failed'
+  statusText?: string
+  detail: string
+}
+
+export interface MemoryRevisionEntry {
+  version: number
+  action: string
+  time: string
+  origin: string
+  content: string
+}
+
 export interface MemoryItem {
   id: string
   content: string
   type: '偏好' | '决策' | '想法' | '背景'
   status: 'pending' | 'active' | 'archived'
   inject: InjectionMode
+  scope: string
   source: string
+  sourceChatMode?: ChatViewMode
   time: string
   usedTimes: number
   reviewNote?: string
   replacesOld?: string
   sourceSnippet?: string
+  sourceExchange?: { role: 'user' | 'assistant'; text: string; highlight?: boolean }[]
   pendingDaysLeft?: number
   archivedFromPending?: boolean
+  usedIn?: { title: string; via: string; time: string; chatMode?: ChatViewMode }[]
+  revisions?: MemoryRevisionEntry[]
+}
+
+export interface KnowledgeChunkItem {
+  seq: number
+  heading: string
+  tokens: number
+  text: string
+}
+
+export interface KnowledgeVersionItem {
+  version: number
+  action: string
+  time: string
+  note: string
 }
 
 export interface KnowledgeItem {
@@ -86,15 +123,50 @@ export interface KnowledgeItem {
   kind: '调研笔记' | '对话沉淀' | '工作记录' | '导入' | '网页'
   workSubKind?: 'pr' | 'deploy'
   status: 'pending' | 'active' | 'archived'
+  version: number
   stale?: boolean
   staleReason?: string
   summary: string
+  body: string
   meta: string
   time: string
   sourceType: 'external-mcp' | 'chat' | 'url' | 'file' | 'paste'
   sourceLabel: string
-  sources?: { title: string; status: string }[]
-  usedIn?: string
+  sources?: { title: string; url?: string; status: string }[]
+  chunks?: KnowledgeChunkItem[]
+  usedIn?: { title: string; via: string; time: string; chatMode?: ChatViewMode }[]
+  versions?: KnowledgeVersionItem[]
+  proposal?: {
+    reason: string
+    before: string
+    after: string
+    status: 'pending' | 'accepted' | 'rejected'
+  }
+}
+
+export interface McpToolItem {
+  id: string
+  name: string
+  desc: string
+  risk: '读' | '写' | '删除'
+}
+
+export interface McpServerItem {
+  id: string
+  name: string
+  transport: 'local' | 'remote'
+  status: 'connected' | 'offline' | 'disabled'
+  enabled: boolean
+  description: string
+  command?: string
+  args?: string[]
+  url?: string
+  cwd?: string
+  envNames?: string[]
+  checkedAt: string
+  error?: string
+  permission: McpServerPermission
+  tools: McpToolItem[]
 }
 
 export interface LocalCommandItem {
@@ -129,9 +201,25 @@ export interface SkillItem {
   id: string
   name: string
   desc: string
+  source: 'desk' | 'claude' | 'codex'
+  dir: string
   path: string
   body: string
   enabled: boolean
+}
+
+export interface SidebarConversationItem {
+  id: string
+  title: string
+  groupName?: string
+  mode: ChatViewMode
+  indicator?: 'confirm' | 'unread' | 'idle'
+}
+
+export interface SidebarGroupItem {
+  id: string
+  name: string
+  items: SidebarConversationItem[]
 }
 
 export interface PreviewShortcut {
@@ -142,55 +230,67 @@ export interface PreviewShortcut {
   chatMode?: ChatViewMode
   extTab?: ExtSubTab
   extPluginId?: string
+  settingsSection?: SettingsSection
+  settingsSubview?: SettingsSubview
 }
 
 export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
-    label: '对话与上下文',
-    hint: '档案修改 diff 提案、显式记记忆、手动「存为知识」与高缓存命中布局',
+    label: '对话与富内容',
+    hint: '三层工作台外壳、单底色富内容凹槽、顶盖交互卡与同底色上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },
   {
     id: 'console',
     label: '控制台与温故',
-    hint: '档案提案、待办、对话边界静默沉淀记录与右侧温故四步',
+    hint: '单列纵向节奏流、4 步温故弹层、4 列无框 KPI 与全宽执行记录',
     tab: 'console',
   },
   {
     id: 'memory',
     label: '记忆管理',
-    hint: '项目决策与偏好记忆、温故整理建议、14 天自然归档与安全恢复',
+    hint: '全宽列表 + 点击条目整页四段式下钻（DiffBox、三列无框属性条与 1 / N 步进）',
     tab: 'memory',
   },
   {
     id: 'knowledge',
     label: '知识库',
-    hint: '手动存为知识与外部 MCP 待入库审核、调研来源快照与可能过时',
+    hint: '全宽列表 + 轻量向量提示胶囊，点击进入五标签整页阅读与 1 / N 步进',
     tab: 'knowledge',
   },
   {
     id: 'chat-handoff',
     label: '外部交接',
-    hint: '在对话内切换 Claude Code / Codex / Antigravity 并确认打开',
+    hint: '附着外托架内的交接指令卡，切换 Claude Code / Codex / Antigravity 拉起执行',
     tab: 'chat',
     chatMode: 'handoff',
   },
   {
     id: 'extensions',
-    label: '扩展与权限',
-    hint: 'MCP、Skills、本地命令读/写/删白名单、内置工具与插件',
+    label: '扩展 5 分类',
+    hint: 'MCP、Skills 目录分组、本地命令、内置工具与插件全宽直控与整页详情',
     tab: 'extensions',
-    extTab: 'plugins',
-    extPluginId: 'handoff',
+    extTab: 'mcp',
+  },
+  {
+    id: 'appearance',
+    label: '双风格设置',
+    hint: '860×620 双层同色设置弹窗，实时切换净灰 Satin / 暖纸 Warm 与明暗模式',
+    tab: 'chat',
+    chatMode: 'review',
+    settingsSection: 'general',
+    settingsSubview: null,
   },
   {
     id: 'profile',
     label: '全局档案',
-    hint: '双栏「关于我 / 表达与协作规范」、版本历史回滚与 ~/.ledge/profile.md 只读镜像',
+    hint: '双栏「关于我 / 表达与协作规范」、修订回滚与 ~/.ledge/profile.md 只读镜像',
     tab: 'chat',
     chatMode: 'review',
+    settingsSection: 'memory',
+    settingsSubview: 'style',
   },
   {
     id: 'models',
@@ -198,6 +298,76 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
     hint: 'OpenAI 兼容接入点、Ollama / LM Studio 本地向量、默认模型与定价',
     tab: 'chat',
     chatMode: 'review',
+    settingsSection: 'model',
+    settingsSubview: null,
+  },
+]
+
+export const SIDEBAR_PINNED: readonly SidebarConversationItem[] = [
+  {
+    id: 'conv-review',
+    title: 'Q2 本地检索方案与发布节奏评审',
+    groupName: '产品规划',
+    mode: 'review',
+    indicator: 'confirm',
+  },
+  {
+    id: 'conv-handoff',
+    title: 'PR #148 外部交接架构审查',
+    groupName: '架构与评审',
+    mode: 'handoff',
+    indicator: 'idle',
+  },
+]
+
+export const SIDEBAR_GROUPS: readonly SidebarGroupItem[] = [
+  {
+    id: 'grp-arch',
+    name: '架构与评审',
+    items: [
+      {
+        id: 'conv-sync',
+        title: 'SQLite 同步触发器与软删除边界',
+        groupName: '架构与评审',
+        mode: 'handoff',
+        indicator: 'unread',
+      },
+    ],
+  },
+  {
+    id: 'grp-plan',
+    name: '产品规划',
+    items: [
+      {
+        id: 'conv-budget',
+        title: 'v0.2 温故节奏与 Token 预算评估',
+        groupName: '产品规划',
+        mode: 'review',
+        indicator: 'idle',
+      },
+      {
+        id: 'conv-recall',
+        title: '本地向量检索中文召回对比',
+        groupName: '产品规划',
+        mode: 'review',
+        indicator: 'idle',
+      },
+    ],
+  },
+]
+
+export const SIDEBAR_UNGROUPED: readonly SidebarConversationItem[] = [
+  {
+    id: 'conv-weekly',
+    title: '本周架构变更与发布说明整理',
+    mode: 'review',
+    indicator: 'idle',
+  },
+  {
+    id: 'conv-feishu',
+    title: '飞书 MCP 离线重连排查记录',
+    mode: 'review',
+    indicator: 'idle',
   },
 ]
 
@@ -329,21 +499,84 @@ export const INITIAL_TODOS: TodoItem[] = [
   },
 ]
 
+export const INITIAL_ACTIVITIES: ActivityItem[] = [
+  {
+    id: 'act-1',
+    label: '边界沉淀',
+    title: '整段扫描 6 轮对话：产出 1 条待审记忆、1 篇知识草稿',
+    status: 'done',
+    detail: '13:42',
+  },
+  {
+    id: 'act-2',
+    label: 'MCP 连接',
+    title: 'feishu-docs 进程握手超时（已标记离线）',
+    status: 'failed',
+    statusText: '失败',
+    detail: '13:18',
+  },
+  {
+    id: 'act-3',
+    label: '温故',
+    title: '空闲温故完成：回看 2 段对话、1 条整理建议、归档 1 条过期记忆',
+    status: 'done',
+    detail: '12:50',
+  },
+  {
+    id: 'act-4',
+    label: '知识复查',
+    title: '复查 2 条到期网页来源，发现 1 条正文变化（已标可能过时）',
+    status: 'done',
+    detail: '12:10',
+  },
+]
+
 export const INITIAL_MEMORIES: MemoryItem[] = [
   {
     id: 'm-pending-1',
-    content: 'Ledge 发布打 tag 前必须通过 Apple Silicon 离线 sqlite-vec 冒烟验证与全量检查，未通过不得发布。',
+    content:
+      'Ledge 发布打 tag 前必须通过 Apple Silicon 离线 sqlite-vec 冒烟验证与全量检查，未通过不得发布。',
     type: '决策',
     status: 'pending',
     inject: '按需检索',
+    scope: '全局可用',
     source: '边界沉淀 · Q2 本地检索方案与发布节奏评审',
+    sourceChatMode: 'review',
     time: '13:42',
     usedTimes: 0,
-    reviewNote: '边界沉淀 · 变更已有记忆',
+    reviewNote: '变更已有记忆',
     pendingDaysLeft: 14,
     replacesOld: '发布前跑完单元测试与 lint 检查即可打 tag 构建安装包。',
     sourceSnippet:
       '切走对话后静默整段扫描 6 轮结论：发布门禁变更与既有决策冲突，已提交为待审核记忆，14 天未确认自动归档。',
+    sourceExchange: [
+      {
+        role: 'user',
+        text: '以后打 tag 前别光看单测了，必须把离线 sqlite-vec 冒烟和全量检查都跑通再发包。',
+        highlight: true,
+      },
+      {
+        role: 'assistant',
+        text: '明白，已将「离线 sqlite-vec 冒烟 + 全量检查」纳入发布前置门禁。',
+      },
+    ],
+    revisions: [
+      {
+        version: 2,
+        action: '待审核变更',
+        time: '今天 13:42',
+        origin: '边界沉淀 · Q2 本地检索方案与发布节奏评审',
+        content:
+          'Ledge 发布打 tag 前必须通过 Apple Silicon 离线 sqlite-vec 冒烟验证与全量检查，未通过不得发布。',
+      },
+      {
+        version: 1,
+        action: '初始记录',
+        time: '11 月 29 日',
+        origin: '手动添加',
+        content: '发布前跑完单元测试与 lint 检查即可打 tag 构建安装包。',
+      },
+    ],
   },
   {
     id: 'm-pending-2',
@@ -351,12 +584,23 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     type: '想法',
     status: 'pending',
     inject: '按需检索',
+    scope: '产品规划',
     source: '边界沉淀 · v0.2 温故节奏与 Token 预算评估',
+    sourceChatMode: 'review',
     time: '10:49',
     usedTimes: 0,
-    reviewNote: '边界沉淀 · 想法',
+    reviewNote: '新识别想法',
     pendingDaysLeft: 11,
     sourceSnippet: '把每周 PR 审查结论集中沉淀到控制台草稿，减少重复整理周报的时间。',
+    revisions: [
+      {
+        version: 1,
+        action: '待审核草稿',
+        time: '今天 10:49',
+        origin: '边界沉淀 · v0.2 温故节奏与 Token 预算评估',
+        content: '每周五下午自动汇总当周 PR 审查记录，生成团队架构周报草稿留在控制台待审。',
+      },
+    ],
   },
   {
     id: 'm-active-0',
@@ -364,46 +608,90 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     type: '偏好',
     status: 'active',
     inject: '每轮常驻',
+    scope: '全局可用',
     source: '主动记录 · Q2 本地检索方案与发布节奏评审',
+    sourceChatMode: 'review',
     time: '13:41',
     usedTimes: 3,
+    sourceSnippet: '日常联调走本地代理验证真实模型流式输出，CI 与冒烟走本地假模型避免波动。',
+    usedIn: [
+      { title: 'Q2 本地检索方案与发布节奏评审', via: '每轮常驻 · 4 轮', time: '今天 13:41', chatMode: 'review' },
+      { title: 'PR #148 外部交接架构审查', via: '每轮常驻 · 2 轮', time: '今天 10:49', chatMode: 'handoff' },
+    ],
+    revisions: [
+      {
+        version: 1,
+        action: '主动记录',
+        time: '今天 13:41',
+        origin: '对话 · Q2 本地检索方案与发布节奏评审',
+        content: 'Ledge 本地联调优先使用本机 OpenAI 兼容代理，自动化测试与冒烟验证只用内置假模型。',
+      },
+    ],
   },
   {
     id: 'm-active-2',
-    content: '数据持久层坚持 SQLite 单库真源 + sqlite-vec 混合检索，免额外常驻进程；同步表统一使用 UUIDv7 与软删除。',
+    content:
+      '数据持久层坚持 SQLite 单库真源 + sqlite-vec 混合检索，免额外常驻进程；同步表统一使用 UUIDv7 与软删除。',
     type: '决策',
     status: 'active',
     inject: '按需检索',
+    scope: '全局可用',
     source: '来自待办「评估 Ollama + sqlite-vec 中文召回方案」',
+    sourceChatMode: 'review',
     time: '12 月 5 日',
     usedTimes: 5,
+    usedIn: [
+      { title: 'Q2 本地检索方案与发布节奏评审', via: '检索命中 · 0.91 · 2 轮', time: '今天 13:40', chatMode: 'review' },
+      { title: '本地向量检索中文召回对比', via: '检索命中 · 0.88 · 3 轮', time: '12 月 5 日', chatMode: 'review' },
+    ],
+    revisions: [
+      {
+        version: 1,
+        action: '待办转入',
+        time: '12 月 5 日',
+        origin: '控制台待办完成收进',
+        content:
+          '数据持久层坚持 SQLite 单库真源 + sqlite-vec 混合检索，免额外常驻进程；同步表统一使用 UUIDv7 与软删除。',
+      },
+    ],
   },
   {
     id: 'm-active-3',
-    content: '外部交接一律通过命令模板参数化渲染，由用户在卡片确认目录与指令后再在 Terminal 拉起，不静默后台执行。',
+    content:
+      '外部交接一律通过命令模板参数化渲染，由用户在卡片确认目录与指令后再在 Terminal 拉起，不静默后台执行。',
     type: '决策',
     status: 'active',
     inject: '按需检索',
+    scope: '架构与评审',
     source: 'PR #148 外部交接架构审查',
+    sourceChatMode: 'handoff',
     time: '12 月 3 日',
     usedTimes: 2,
+    usedIn: [
+      { title: 'PR #148 外部交接架构审查', via: '检索命中 · 0.94 · 2 轮', time: '今天 10:48', chatMode: 'handoff' },
+    ],
   },
   {
     id: 'm-active-4',
-    content: '知识库网页复查命中变化时，先生成一句语义变动摘要再标「可能过时」，减少页脚或时间戳变化带来的误报。',
+    content:
+      '知识库网页复查命中变化时，先生成一句语义变动摘要再标「可能过时」，减少页脚或时间戳变化带来的误报。',
     type: '想法',
     status: 'active',
     inject: '按需检索',
+    scope: '产品规划',
     source: '本地向量检索中文召回对比',
+    sourceChatMode: 'review',
     time: '12 月 2 日',
     usedTimes: 1,
   },
   {
     id: 'm-active-bg',
-    content: 'Ledge 仓库采用 Tauri 2 外壳 + Bun/Hono TypeScript sidecar 架构，Agent 逻辑与持久化全部留在内核层。',
+    content:
+      'Ledge 仓库采用 Tauri 2 外壳 + Bun/Hono TypeScript sidecar 架构，Agent 逻辑与持久化全部留在内核层。',
     type: '背景',
     status: 'active',
     inject: '按需检索',
+    scope: '全局可用',
     source: '记忆页 · 手动添加',
     time: '11 月 23 日',
     usedTimes: 9,
@@ -414,21 +702,12 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
     type: '想法',
     status: 'archived',
     inject: '不参与对话',
+    scope: '全局可用',
     source: '边界沉淀 · 14 天未确认自动归档',
     time: '11 月 22 日',
     usedTimes: 0,
     archivedFromPending: true,
     sourceSnippet: '超过 14 天未审核已自动归档；点「恢复到待审核」后会重新进入待审并重置 14 天计时。',
-  },
-  {
-    id: 'm-archived-1',
-    content: '早期验证阶段曾考虑将向量索引拆到独立本地 Qdrant 容器进程。',
-    type: '决策',
-    status: 'archived',
-    inject: '不参与对话',
-    source: '记忆页 · 手动添加',
-    time: '11 月 19 日',
-    usedTimes: 0,
   },
 ]
 
@@ -438,24 +717,99 @@ export const INITIAL_KNOWLEDGE: KnowledgeItem[] = [
     title: 'SQLite WAL 并发锁与 CLI 离线直连排查笔记',
     kind: '调研笔记',
     status: 'pending',
+    version: 1,
     summary:
       '在 Claude Code 中通过 ledge CLI 并发读取本地 SQLite 时，偶发 SQLITE_BUSY 的根因是只读连接未设置 busy_timeout，与主内核 WAL checkpoint 撞车。',
+    body: '### 现象复现\n当桌面端后台正在执行温故写入且外部 CLI 并发执行 `ledge search` 时，约 3% 的读请求在 0ms 内立即抛出 `SQLITE_BUSY`。\n\n### 根因与解决\n1. 只读连接初始化后显式执行 `PRAGMA busy_timeout = 3000`；\n2. 仅主内核持有写锁，外部 CLI 全部走 `mode=ro` 或 Unix Socket RPC；\n3. 压测 200 次并发读写零报错。',
     meta: '来自外部 MCP（Claude Code）',
     time: '13:46',
     sourceType: 'external-mcp',
     sourceLabel: '来自外部 MCP（Claude Code） · 287 字',
+    chunks: [
+      {
+        seq: 0,
+        heading: '现象复现与根因',
+        tokens: 148,
+        text: '当桌面端后台正在执行温故写入且外部 CLI 并发执行 ledge search 时，偶发 SQLITE_BUSY；根因是只读连接未设置 busy_timeout。',
+      },
+      {
+        seq: 1,
+        heading: '修复方案与压测',
+        tokens: 139,
+        text: '初始化后显式设置 PRAGMA busy_timeout = 3000，外部 CLI 统一走只读连接或本机 Socket，200 次并发读写零报错。',
+      },
+    ],
+    versions: [{ version: 1, action: '外部写入', time: '今天 13:46', note: '来自外部 MCP（Claude Code）草稿' }],
   },
   {
     id: 'k-chat-pending',
     title: 'Q2 检索调优与上下文缓存命中率复盘',
     kind: '对话沉淀',
     status: 'pending',
+    version: 1,
     summary:
-      '系统提示词与常驻记忆保持稳定前缀后，本轮缓存命中率提升至 82%；合并前强制跑通全量检查与离线安装包向量冒烟。',
+      '系统提示词与常驻记忆保持稳定前缀后，本轮缓存命中率提升至 89.4%；合并前强制跑通全量检查与离线安装包向量冒烟。',
+    body: '### 上下文分层结论\n- **固定前缀头部**：系统提示词、全局档案与常驻记忆严格稳定，不混入每轮变动时间戳；\n- **尾部动态挂接**：按需召回记忆、知识摘录与长对话协作规范重申统一挂在本轮用户消息尾部且不落历史库。\n\n### 收益\n相同长对话 12 轮连续交互下，前缀缓存命中率稳定在 86%–91%，单轮成本下降约 64%。',
     meta: '来自「Q2 本地检索方案与发布节奏评审」',
     time: '13:43',
     sourceType: 'chat',
     sourceLabel: 'Q2 本地检索方案与发布节奏评审',
+    chunks: [
+      {
+        seq: 0,
+        heading: '上下文分层结论',
+        tokens: 186,
+        text: '系统提示词、全局档案与常驻记忆留在稳定头部，按需召回记忆与知识摘录挂在本轮尾部，缓存命中率稳定在 86%–91%。',
+      },
+    ],
+    versions: [{ version: 1, action: '对话沉淀', time: '今天 13:43', note: '从对话边界静默沉淀生成' }],
+  },
+  {
+    id: 'k-vector',
+    title: '本地向量检索方案对比（sqlite-vec vs Qdrant）',
+    kind: '调研笔记',
+    status: 'active',
+    version: 2,
+    summary:
+      '单人桌面工作台场景下，SQLite + sqlite-vec + FTS5 混合检索在部署复杂度、中文召回和离线可用性上全面优于独立向量库。',
+    body: '### 核心结论\n单人桌面端（< 50 万片段）不需要引入独立向量数据库常驻进程。采用 **SQLite + FTS5 + sqlite-vec** 同库事务写入，兼顾零运维与离线可用。\n\n### 混合排序参数\n使用 RRF（k = 60）融合 FTS5 BM25 与余弦相似度得分；中文查询在引入 `bge-m3` 或 `nomic-embed-text` 后 Top-5 召回率从 68% 提升至 91%。',
+    meta: '第 2 版 · 2 块 · 被引用 2 次',
+    time: '11 月 28 日',
+    sourceType: 'chat',
+    sourceLabel: '本地向量检索中文召回对比',
+    proposal: {
+      reason: '最新冒烟测试补充了 nomic-embed-text 与 bge-m3 在 Apple Silicon 下的量化延迟数据',
+      before: '中文查询在引入 bge-m3 或 nomic-embed-text 后 Top-5 召回率从 68% 提升至 91%。',
+      after:
+        '中文查询在引入 bge-m3（Q8 量化，单次编码 19ms）后 Top-5 召回率由 68% 提升至 92%，完整满足本地交互预算。',
+      status: 'pending',
+    },
+    sources: [
+      { title: 'sqlite-vec: A vector search SQLite extension', url: 'https://alexgarcia.xyz/sqlite-vec/', status: '无变化' },
+      { title: 'SQLite FTS5 Extension Documentation', url: 'https://sqlite.org/fts5.html', status: '无变化' },
+    ],
+    chunks: [
+      {
+        seq: 0,
+        heading: '核心结论与部署取舍',
+        tokens: 174,
+        text: '单人桌面端（< 50 万片段）不需要引入独立向量数据库常驻进程。SQLite + FTS5 + sqlite-vec 同库事务写入，兼顾零运维与离线可用。',
+      },
+      {
+        seq: 1,
+        heading: 'RRF 混合排序与中文召回',
+        tokens: 162,
+        text: '使用 RRF (k=60) 融合 FTS5 BM25 与余弦相似度；中文查询引入本地向量模型后 Top-5 召回率由 68% 提升至 91%。',
+      },
+    ],
+    usedIn: [
+      { title: 'Q2 本地检索方案与发布节奏评审', via: '检索命中 2 段 · 0.92', time: '今天 13:40', chatMode: 'review' },
+      { title: '本地向量检索中文召回对比', via: '读取全文', time: '12 月 5 日', chatMode: 'review' },
+    ],
+    versions: [
+      { version: 2, action: '编辑', time: '12 月 5 日', note: '补充 RRF 融合权重与中文实测召回率' },
+      { version: 1, action: '入库', time: '11 月 28 日', note: '初始调研对比入库' },
+    ],
   },
   {
     id: 'k-pr148',
@@ -463,70 +817,116 @@ export const INITIAL_KNOWLEDGE: KnowledgeItem[] = [
     kind: '工作记录',
     workSubKind: 'pr',
     status: 'active',
+    version: 2,
     summary:
       '整体架构清晰，交接目标管理与插件隔离边界合理；补齐迁移回滚说明、复合索引与 retiredNames 快照后即可合入。',
+    body: '### 审查结论（待合并）\n1. 交接目标表 `handoff_targets` 补充 `(conversation_id, created_at)` 复合索引；\n2. 自定义目标删除时记录 `retiredNames` 防止历史记录退化为原始 ID；\n3. 命令渲染统一使用参数化替换，杜绝 shell 拼接注入。',
     meta: '审查记录 · 待合并 · 第 2 版',
     time: '10:49',
     sourceType: 'chat',
     sourceLabel: 'PR #148 外部交接架构审查',
-    usedIn: 'PR #148 外部交接架构审查',
-  },
-  {
-    id: 'k-release',
-    title: 'v0.1.1 macOS 正式版发布与校验记录',
-    kind: '工作记录',
-    workSubKind: 'deploy',
-    status: 'active',
-    summary:
-      '构建目标 aarch64-apple-darwin（Apple Silicon macOS），安装包内置 libsqlite3.dylib 与 vec0.dylib 离线冒烟通过。',
-    meta: '部署计划 · 已完成 · 第 1 版',
-    time: '12 月 3 日',
-    sourceType: 'chat',
-    sourceLabel: '本周架构变更与发布说明整理',
-  },
-  {
-    id: 'k-vector',
-    title: '本地向量检索方案对比（sqlite-vec vs Qdrant）',
-    kind: '调研笔记',
-    status: 'active',
-    summary:
-      '单人桌面工作台场景下，SQLite + sqlite-vec + FTS5 混合检索在部署复杂度、中文召回和离线可用性上全面优于独立向量库。',
-    meta: '第 2 版 · 1 块 · 被引用 1 次',
-    time: '11 月 28 日',
-    sourceType: 'chat',
-    sourceLabel: '本地向量检索中文召回对比',
-    sources: [
-      { title: 'sqlite-vec: A vector search SQLite extension', status: '无变化' },
-      { title: 'SQLite FTS5 Extension Documentation', status: '无变化' },
+    chunks: [
+      {
+        seq: 0,
+        heading: '审查结论',
+        tokens: 155,
+        text: '补充复合索引、retiredNames 快照与参数化命令模板校验后即可合入主分支。',
+      },
     ],
-    usedIn: 'Q2 本地检索方案与发布节奏评审',
+    usedIn: [{ title: 'PR #148 外部交接架构审查', via: '读取全文', time: '今天 10:49', chatMode: 'handoff' }],
+    versions: [
+      { version: 2, action: '更新状态', time: '今天 10:49', note: '补充 2 项收口清单，待合并' },
+      { version: 1, action: '自动记录', time: '12 月 6 日', note: '初轮 PR 架构审查记录' },
+    ],
   },
   {
     id: 'k-adr',
     title: 'ADR-004 外部交接与命令模板安全边界',
     kind: '导入',
     status: 'active',
+    version: 1,
     summary:
       '在 Ledge 中沉淀个人记忆与决策结论，需要改代码时再交给本机外部 Agent（如 Claude Code、Codex、Antigravity）继续执行。',
+    body: '### 决策背景\nLedge 定位为非编程个人工作台与记忆中枢，不内置重量级代码编辑器。\n\n### 安全边界\n所有外部拉起均需在对话顶盖卡片中明文展示目标目录与交接指令，由用户点击确认后才调用 Terminal。',
     meta: '第 1 版 · 1 块 · 被引用 1 次',
     time: '11 月 26 日',
     sourceType: 'file',
     sourceLabel: 'ADR-004-外部交接安全边界.md',
-    usedIn: 'PR #148 外部交接架构审查',
+    chunks: [
+      {
+        seq: 0,
+        heading: '外部交接安全边界',
+        tokens: 142,
+        text: '所有外部 Agent 拉起均须经卡片明文核对目录与交接指令，由用户点击确认后才启动终端。',
+      },
+    ],
+    usedIn: [{ title: 'PR #148 外部交接架构审查', via: '检索命中 1 段 · 0.95', time: '今天 10:48', chatMode: 'handoff' }],
+    versions: [{ version: 1, action: '导入', time: '11 月 26 日', note: '从 Markdown 文档导入' }],
   },
   {
     id: 'k-tauri-stale',
     title: 'Tauri 2 Sidecar 打包与签名实践指南',
     kind: '网页',
     status: 'active',
+    version: 1,
     stale: true,
-    staleReason: '来源网页正文较上次抓取发生变化（新增 macOS 公证章节）',
+    staleReason: '来源网页正文较上次抓取发生变化（新增 macOS 公证与 entitlements 章节）',
     summary:
       '将编译后的 desk-core-aarch64-apple-darwin 放置于 src-tauri/binaries/ 并在 tauri.conf.json 注册 externalBin。',
+    body: '### 打包步骤\n1. 使用 `bun build --compile` 输出带目标三元组的单文件二进制；\n2. 在 `tauri.conf.json` 的 `bundle.externalBin` 注册路径；\n3. 附带本地原生动态库并在构建脚本内校验 `install_name_tool` 路径。',
     meta: '可能过时 · 第 1 版 · 1 块',
     time: '11 月 21 日',
     sourceType: 'url',
     sourceLabel: 'https://v2.tauri.app/develop/sidecar/',
+    sources: [{ title: 'Tauri v2 External Binaries (Sidecar)', url: 'https://v2.tauri.app/develop/sidecar/', status: '正文有变化' }],
+    chunks: [
+      {
+        seq: 0,
+        heading: 'externalBin 配置',
+        tokens: 128,
+        text: '将编译后的二进制放入 src-tauri/binaries/ 并在 tauri.conf.json 中注册 externalBin。',
+      },
+    ],
+    versions: [{ version: 1, action: '网页导入', time: '11 月 21 日', note: '抓取自 v2.tauri.app' }],
+  },
+]
+
+export const INITIAL_MCP_SERVERS: McpServerItem[] = [
+  {
+    id: 'github-mcp',
+    name: 'github-mcp',
+    transport: 'local',
+    status: 'connected',
+    enabled: true,
+    description: '读取仓库 Issue、PR 差异与提交历史，并在确认后发表评审评论。',
+    command: 'npx',
+    args: ['-y', '@modelcontextprotocol/server-github', '--read-only=false'],
+    cwd: '~/project/workspace/private/ledge',
+    envNames: ['GITHUB_PERSONAL_ACCESS_TOKEN（钥匙串）'],
+    checkedAt: '2 分钟前检查',
+    permission: '按风险',
+    tools: [
+      { id: 'get_pr', name: 'get_pull_request', desc: '读取 PR 描述与变更文件列表', risk: '读' },
+      { id: 'list_issues', name: 'list_issues', desc: '按标签与里程碑列出 Issue', risk: '读' },
+      { id: 'create_comment', name: 'create_issue_comment', desc: '在指定 PR 或 Issue 下发表评论', risk: '写' },
+      { id: 'delete_release', name: 'delete_release_tag', desc: '删除远端草稿发布标签', risk: '删除' },
+    ],
+  },
+  {
+    id: 'feishu-docs',
+    name: 'feishu-docs',
+    transport: 'remote',
+    status: 'offline',
+    enabled: true,
+    description: '读取飞书云文档与研发排期多维表格，将需求结论同步回工作台知识库。',
+    url: 'https://mcp.internal.example/feishu/sse',
+    checkedAt: '刚刚检查',
+    error: '连接超时：未在 5 秒内收到远端 SSE 握手响应',
+    permission: '按风险',
+    tools: [
+      { id: 'read_doc', name: 'read_feishu_doc', desc: '读取飞书云文档正文与评论', risk: '读' },
+      { id: 'update_doc', name: 'update_feishu_doc', desc: '向指定文档追加评审结论', risk: '写' },
+    ],
   },
 ]
 
@@ -618,12 +1018,12 @@ export const INITIAL_PLUGINS: PluginItem[] = [
     id: 'review',
     name: '温故',
     core: true,
-    shortDesc: '空闲时回看对话、整理记忆、孵…',
+    shortDesc: '空闲时回看对话、整理记忆、孵化想法与联想',
     desc: '空闲时按顺序执行回看对话、记忆整理、想法孵化与联想四步。所有记忆改动、知识草稿、整理建议和推进提示都保留来源，由你确认后才生效。',
     enabled: true,
     provides: [
-      { area: '控制台', detail: '温故状态卡片、可以推进与整理建议计数' },
-      { area: '记忆页', detail: '整理建议卡片，采纳才改记忆且支持撤销' },
+      { area: '控制台', detail: '顶行温故 4 步状态弹层、可以推进与整理建议计数' },
+      { area: '记忆页', detail: '单行整理建议条，采纳才改记忆且支持撤销' },
       { area: '对话与新对话', detail: '旧想法重现与「接着推进」卡片' },
       { area: '设置', detail: '偏好与记忆页的温故总开关、步骤与预算配置' },
     ],
@@ -631,7 +1031,7 @@ export const INITIAL_PLUGINS: PluginItem[] = [
   {
     id: 'work-records',
     name: '工作记录',
-    shortDesc: 'PR 审查和部署计划的记录',
+    shortDesc: 'PR 审查和部署计划的事实记录',
     desc: 'PR 审查和部署计划在对话完成时自动记入知识库，按同一 PR 或版本持续追加状态变化。',
     enabled: true,
     provides: [
@@ -642,18 +1042,18 @@ export const INITIAL_PLUGINS: PluginItem[] = [
   {
     id: 'handoff',
     name: '外部交接',
-    shortDesc: '生成交接卡片并在终端启动外部…',
-    desc: '将任务整理成带上下文的指令，确认后在 Terminal 启动 Claude Code、Codex、Antigravity 或自定义外部 Agent。',
+    shortDesc: '生成交接指令卡片并在终端启动外部 Agent',
+    desc: '将任务整理成带上下文的交接指令，确认后在 Terminal 启动 Claude Code、Codex、Antigravity 或自定义外部 Agent。',
     enabled: true,
     provides: [
       { area: '工具', detail: 'handoff_task' },
-      { area: '对话', detail: '交接卡片' },
+      { area: '对话', detail: '外托架交接指令卡片' },
     ],
   },
   {
     id: 'todos',
     name: '待办',
-    shortDesc: '控制台的待办和对话里记待办',
+    shortDesc: '控制台的待办清单和对话里记待办',
     desc: '控制台待办列表与对话中提取待办，完成时可写清结果并一键收进记忆或知识库。',
     enabled: true,
     provides: [
@@ -668,7 +1068,9 @@ export const INITIAL_SKILLS: SkillItem[] = [
     id: 'pr-review-checklist',
     name: 'pr-review-checklist',
     desc: '审查 PR 时按数据迁移、权限边界与回归风险逐项核对，输出结论先行清单。',
-    path: '~/Library/Application Support/dev.ledge.workbench/skills/pr-review-checklist/SKILL.md',
+    source: 'desk',
+    dir: '~/.ledge/skills',
+    path: '~/.ledge/skills/pr-review-checklist/SKILL.md',
     body: '# PR 审查清单\n1. 数据库迁移是否具备回滚路径与复合索引。\n2. 外部命令与写操作是否经过参数化渲染与二次确认。\n3. 核心路径是否具备最小回归测试。',
     enabled: true,
   },
@@ -676,8 +1078,20 @@ export const INITIAL_SKILLS: SkillItem[] = [
     id: 'release-notes-draft',
     name: 'release-notes-draft',
     desc: '按里程碑提交与决策记录生成面向用户的版本更新说明。',
-    path: '~/Library/Application Support/dev.ledge.workbench/skills/release-notes-draft/SKILL.md',
+    source: 'desk',
+    dir: '~/.ledge/skills',
+    path: '~/.ledge/skills/release-notes-draft/SKILL.md',
     body: '# 发布说明起草\n将改动分为「新能力」「体验改进」「问题修复」，避免暴露内部表名或字段名。',
+    enabled: true,
+  },
+  {
+    id: 'feishu-prd-sync',
+    name: 'feishu-prd-sync',
+    desc: '从外部工具目录引用：解析飞书需求文档并按团队术语规范提炼关键决策。',
+    source: 'claude',
+    dir: '~/.claude/skills',
+    path: '~/.claude/skills/feishu-prd-sync/SKILL.md',
+    body: '# 飞书需求同步\n提取背景、非目标与关键约束，写入本地知识库待入库草稿供复核。',
     enabled: true,
   },
 ]
