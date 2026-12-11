@@ -157,9 +157,11 @@ export function WorkbenchPreview() {
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
 
-  // 整页下钻状态（记忆 / 知识库 / 扩展）
+  // 整页下钻状态（记忆 / 知识库 / 扩展）与列表搜索词（与顶栏步进器共享有序列表）
   const [memoryDetailId, setMemoryDetailId] = useState<string | null>(null)
   const [knowledgeDetailId, setKnowledgeDetailId] = useState<string | null>(null)
+  const [memoryQuery, setMemoryQuery] = useState('')
+  const [knowledgeQuery, setKnowledgeQuery] = useState('')
   const [extSubTab, setExtSubTab] = useState<ExtSubTab>('mcp')
   const [extDetailId, setExtDetailId] = useState<string | null>(null)
 
@@ -243,26 +245,31 @@ export function WorkbenchPreview() {
   ]
   const currentConv = allConvs.find((c) => c.id === activeConvId) ?? SIDEBAR_PINNED[0]
 
-  // 有序 ID 列表供整页详情顶栏「1 / N ‹ ›」步进器使用（与各列表页可见筛选顺序严格一致）
+  // 有序 ID 列表供整页详情顶栏「1 / N ‹ ›」步进器使用（与各列表页可见筛选及搜索词严格一致）
+  const memQ = memoryQuery.trim().toLowerCase()
   const visibleMemories = memories.filter((m) => {
-    if (memoryFilter === 'pending') return m.status === 'pending'
-    if (memoryFilter === 'archived') return m.status === 'archived'
-    if (memoryFilter === 'always') return m.status === 'active' && m.inject === '每轮常驻'
-    if (
-      memoryFilter === '偏好' ||
-      memoryFilter === '决策' ||
-      memoryFilter === '想法' ||
-      memoryFilter === '背景'
-    ) {
-      return m.status !== 'archived' && m.type === memoryFilter
-    }
-    return m.status !== 'archived'
+    const tabOk =
+      memoryFilter === 'pending'
+        ? m.status === 'pending'
+        : memoryFilter === 'archived'
+          ? m.status === 'archived'
+          : memoryFilter === 'always'
+            ? m.status === 'active' && m.inject === '每轮常驻'
+            : memoryFilter === '偏好' ||
+                memoryFilter === '决策' ||
+                memoryFilter === '想法' ||
+                memoryFilter === '背景'
+              ? m.status !== 'archived' && m.type === memoryFilter
+              : m.status !== 'archived'
+    const queryOk = !memQ || m.content.toLowerCase().includes(memQ) || m.source.toLowerCase().includes(memQ)
+    return tabOk && queryOk
   })
   const orderedMemoryIds = [
     ...visibleMemories.filter((m) => m.status === 'pending'),
     ...visibleMemories.filter((m) => m.status !== 'pending'),
   ].map((m) => m.id)
 
+  const knowQ = knowledgeQuery.trim().toLowerCase()
   const visibleKnowledge = knowledge.filter((k) => {
     const statusOk =
       knowledgeStatus === 'all'
@@ -273,7 +280,8 @@ export function WorkbenchPreview() {
             ? Boolean(k.stale)
             : k.status === 'archived'
     const kindOk = knowledgeKind === null || k.kind === knowledgeKind
-    return statusOk && kindOk
+    const queryOk = !knowQ || k.title.toLowerCase().includes(knowQ) || k.summary.toLowerCase().includes(knowQ)
+    return statusOk && kindOk && queryOk
   })
   const orderedKnowledgeIds = [
     ...visibleKnowledge.filter((k) => k.status === 'pending'),
@@ -544,6 +552,8 @@ export function WorkbenchPreview() {
     setKnowledgeDetailId(null)
     setExtDetailId(null)
     setDemoVersion((v) => v + 1)
+    setMemoryQuery('')
+    setKnowledgeQuery('')
     setDirty(false)
   }
 
@@ -780,10 +790,39 @@ export function WorkbenchPreview() {
     setKnowledge((prev) =>
       prev.map((k) => {
         if (k.id !== id || !k.proposal) return k
+        if (action === 'reject') {
+          return {
+            ...k,
+            proposal: { ...k.proposal, status: 'rejected' },
+          }
+        }
+        const nextVersion = k.version + 1
+        const beforeClean = k.proposal.before.trim()
+        const afterClean = k.proposal.after.trim()
+        const nextBody = k.body.includes(beforeClean)
+          ? k.body.replace(beforeClean, afterClean)
+          : `${k.body}\n\n${afterClean}`
+        const nextChunks = k.chunks?.map((c, idx) =>
+          idx === (k.chunks?.length ?? 1) - 1 ? { ...c, text: afterClean } : c,
+        )
+        const nextVersions = [
+          {
+            version: nextVersion,
+            action: '采纳更新提案',
+            time: '刚刚',
+            note: k.proposal.reason,
+            current: true,
+          },
+          ...(k.versions ?? []).map((v) => ({ ...v, current: false })),
+        ]
         return {
           ...k,
-          version: action === 'accept' ? k.version + 1 : k.version,
-          proposal: { ...k.proposal, status: action === 'accept' ? 'accepted' : 'rejected' },
+          version: nextVersion,
+          body: nextBody,
+          chunks: nextChunks,
+          versions: nextVersions,
+          meta: k.meta.replace(/第 \d+ 版/, `第 ${nextVersion} 版`),
+          proposal: { ...k.proposal, status: 'accepted' },
         }
       }),
     )
@@ -1765,6 +1804,8 @@ export function WorkbenchPreview() {
                   setChatMode(mode)
                 }}
                 onOpenEmbeddingSettings={() => openSettings('model', null)}
+                query={memoryQuery}
+                onQueryChange={setMemoryQuery}
               />
             )}
 
@@ -1786,6 +1827,8 @@ export function WorkbenchPreview() {
                   setChatMode(mode)
                 }}
                 onOpenEmbeddingSettings={() => openSettings('model', null)}
+                query={knowledgeQuery}
+                onQueryChange={setKnowledgeQuery}
               />
             )}
 

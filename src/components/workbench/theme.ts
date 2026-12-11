@@ -6,9 +6,36 @@ export type SiteStyle = 'satin' | 'warm'
 const THEME_KEY = 'ledge-site-theme'
 const STYLE_KEY = 'ledge-style'
 
+function safeStorageGet(key: string): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function safeStorageSet(key: string, value: string) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // 浏览器禁用本地存储时降级为仅会话内生效
+  }
+}
+
+function safeStorageRemove(key: string) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // 忽略受限存储环境下的删除异常
+  }
+}
+
 export function readSiteTheme(): SiteTheme {
   if (typeof window === 'undefined') return 'auto'
-  const stored = window.localStorage.getItem(THEME_KEY)
+  const stored = safeStorageGet(THEME_KEY)
   if (stored === 'light' || stored === 'dark') return stored
   const attr = document.documentElement.dataset.theme
   if (attr === 'light' || attr === 'dark') return attr
@@ -20,7 +47,7 @@ export function readSiteStyle(): SiteStyle {
   const attr = document.documentElement.dataset.style
   if (attr === 'warm') return 'warm'
   if (attr === 'satin') return 'satin'
-  const stored = window.localStorage.getItem(STYLE_KEY)
+  const stored = safeStorageGet(STYLE_KEY)
   return stored === 'warm' ? 'warm' : 'satin'
 }
 
@@ -49,10 +76,10 @@ export function applySiteTheme(next: SiteTheme) {
     const root = document.documentElement
     if (next === 'auto') {
       delete root.dataset.theme
-      window.localStorage.removeItem(THEME_KEY)
+      safeStorageRemove(THEME_KEY)
     } else {
       root.dataset.theme = next
-      window.localStorage.setItem(THEME_KEY, next)
+      safeStorageSet(THEME_KEY, next)
     }
     window.dispatchEvent(new CustomEvent('ledge:theme-change', { detail: next }))
   })
@@ -61,7 +88,7 @@ export function applySiteTheme(next: SiteTheme) {
 export function applySiteStyle(next: SiteStyle) {
   runWithTransition(() => {
     document.documentElement.dataset.style = next
-    window.localStorage.setItem(STYLE_KEY, next)
+    safeStorageSet(STYLE_KEY, next)
     window.dispatchEvent(new CustomEvent('ledge:style-change', { detail: next }))
   })
 }

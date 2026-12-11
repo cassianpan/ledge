@@ -78,6 +78,8 @@ interface MemoryWorkspaceViewProps {
   onUpdateType: (id: string, type: MemoryItem['type']) => void
   onOpenChat: (mode: ChatViewMode) => void
   onOpenEmbeddingSettings: () => void
+  query: string
+  onQueryChange: (q: string) => void
 }
 
 // 记忆全宽列表 + 740px 四段式整页下钻详情
@@ -97,10 +99,12 @@ export function MemoryWorkspaceView({
   onUpdateType,
   onOpenChat,
   onOpenEmbeddingSettings,
+  query,
+  onQueryChange: setQuery,
 }: MemoryWorkspaceViewProps) {
-  const [query, setQuery] = useState('')
   const [tidyExpanded, setTidyExpanded] = useState(false)
-  const [editingContent, setEditingContent] = useState(false)
+  // 按条目 ID 绑定编辑态，切条步进时自动失效，避免把上一条草稿误存到新条目
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [draftContent, setDraftContent] = useState('')
   const [extraOpen, setExtraOpen] = useState(false)
 
@@ -128,6 +132,7 @@ export function MemoryWorkspaceView({
   if (detailId) {
     const m = memories.find((item) => item.id === detailId) ?? memories[0]
     if (!m) return null
+    const editingContent = editingId === m.id
     const INJECT_OPTIONS: InjectionMode[] = ['每轮常驻', '按需检索', '不参与对话']
     const TYPE_OPTIONS: MemoryItem['type'][] = ['偏好', '决策', '想法', '背景']
 
@@ -168,7 +173,7 @@ export function MemoryWorkspaceView({
                         onClick={() => {
                           const next = draftContent.trim()
                           if (next) onDecideMemory(m.id, 'approve', next)
-                          setEditingContent(false)
+                          setEditingId(null)
                         }}
                         className="btn-primary h-8 cursor-pointer rounded-[8px] px-3.5 text-meta font-medium"
                       >
@@ -176,7 +181,7 @@ export function MemoryWorkspaceView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditingContent(false)}
+                        onClick={() => setEditingId(null)}
                         className="h-8 cursor-pointer rounded-[8px] px-3 text-meta text-ink2 transition-colors duration-120 hover:bg-hover"
                       >
                         取消
@@ -195,7 +200,7 @@ export function MemoryWorkspaceView({
                         type="button"
                         onClick={() => {
                           setDraftContent(m.content)
-                          setEditingContent(true)
+                          setEditingId(m.id)
                         }}
                         className="h-8 cursor-pointer rounded-[8px] border border-line2 bg-bg px-3 text-meta text-ink transition-colors duration-120 hover:bg-hover"
                       >
@@ -670,6 +675,8 @@ interface KnowledgeWorkspaceViewProps {
   onDecideProposal: (id: string, action: 'accept' | 'reject') => void
   onOpenChat: (mode: ChatViewMode) => void
   onOpenEmbeddingSettings: () => void
+  query: string
+  onQueryChange: (q: string) => void
 }
 
 type KnowledgeDetailTab = 'body' | 'source' | 'chunks' | 'uses' | 'versions'
@@ -688,8 +695,9 @@ export function KnowledgeWorkspaceView({
   onDecideProposal,
   onOpenChat,
   onOpenEmbeddingSettings,
+  query,
+  onQueryChange: setQuery,
 }: KnowledgeWorkspaceViewProps) {
-  const [query, setQuery] = useState('')
   const [detailTab, setDetailTab] = useState<KnowledgeDetailTab>('body')
 
   const pendingItems = knowledge.filter((k) => k.status === 'pending')

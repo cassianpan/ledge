@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Terminal,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CopyButton } from '../CopyButton'
 import type { ChatViewMode, HandoffTargetItem } from './data'
 import { type EffortLevel, INITIAL_MODELS, type PermissionLevel } from './ModelSettingsModal'
@@ -125,6 +125,19 @@ export function ChatCradleComposer({
 }: ChatCradleComposerProps) {
   const [composerMenu, setComposerMenu] = useState<'model' | 'permission' | null>(null)
   const [queueIndex, setQueueIndex] = useState(0)
+
+  // 打开模型或权限弹层时优先响应 Esc 关闭，避免事件落到底层上下文下钻或顶栏返回
+  useEffect(() => {
+    if (!composerMenu) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      setComposerMenu(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [composerMenu])
   const [resolvedMap, setResolvedMap] = useState<Record<string, string>>({})
   const [activeAskOption, setActiveAskOption] = useState(0)
   const [showPermParams, setShowPermParams] = useState(false)
