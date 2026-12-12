@@ -9,6 +9,7 @@ const TOC = [
   { href: '#models', label: '模型与本地向量' },
   { href: '#handoff', label: '外部交接配置' },
   { href: '#cli-mcp', label: '档案镜像与 CLI / MCP' },
+  { href: '#sync', label: '多设备同步' },
   { href: '#storage', label: '数据目录与备份' },
 ] as const
 
@@ -141,7 +142,7 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">对话上下文与富内容凹槽</strong>：同底色右侧上下文栏以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 细线分隔，点击条目或「窗口占用 / 已连接能力」在面板内原地下钻；提问卡、权限确认卡与外部交接卡停靠在常驻输入框上方的附着顶盖外托架中；终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
             </li>
             <li>
-              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「偏好与记忆」。
+              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
             </li>
           </ul>
         </section>
@@ -202,8 +203,96 @@ const STYLE_COMBOS = [
           </div>
         </section>
 
+        <section id="sync" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">6. 多设备同步（可选）</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            单人多台 macOS 设备间可通过「设置 → 同步」开启本地优先的多设备同步，自动同步对话、记忆、个人档案与表达规范、知识库（含 PDF 原件与网页快照按需下载）、工作记录、待办以及模型与向量服务配置。默认采用<strong class="font-medium text-ink">端到端加密（E2EE）</strong>：数据离开本机前先经 gzip 压缩与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">AES-256-GCM</code> 加密，远端仅保存密文批次与内容寻址密文块，不感知客户端业务表结构。
+          </p>
+
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-ui font-semibold text-ink">方式一：对象存储 S3 直连</span>
+                <span class="rounded bg-soft px-1.5 py-0.5 text-micro text-ink2">零运维推荐</span>
+              </div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                直接接入 Cloudflare R2、阿里云 OSS、AWS S3 或自建 MinIO。客户端通过 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">fetch</code> + AWS SigV4 直连读写，无需部署服务器。写入后 3 秒防抖自动推送，后台每 60 秒静默拉取，切回窗口立即拉取。
+              </p>
+              <ul class="mt-2.5 space-y-1 text-meta text-ink2">
+                <li>· 准备一个私有 Bucket 与读写 Access Key（R2 建议 Region 填 <code class="rounded bg-code px-1 font-mono text-micro">auto</code>）</li>
+                <li>· 在「设置 → 同步 → 配置同步」填入 Endpoint、Bucket 与凭据，先点「测试连接」再保存</li>
+              </ul>
+            </div>
+
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-ui font-semibold text-ink">方式二：自建轻量 Sync Server</span>
+                <span class="rounded bg-soft px-1.5 py-0.5 text-micro text-ink2">SSE 秒级推送</span>
+              </div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                单容器部署（Bun + Hono + 单库 SQLite + 本地 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">blobs/</code> 目录），客户端升级无需做服务端数据库迁移。支持 SSE 实时通知秒级同步，并内置 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">/vault</code> 密码管理器辅助页。
+              </p>
+              <ul class="mt-2.5 space-y-1 text-meta text-ink2">
+                <li>· 仅需配置一个高熵 <code class="rounded bg-code px-1 font-mono text-micro">SYNC_AUTH_TOKEN</code> 与持久化卷 <code class="rounded bg-code px-1 font-mono text-micro">/data</code></li>
+                <li>· 公网部署前置 Caddy 或 Nginx 终结 HTTPS，并关闭 <code class="rounded bg-code px-1 font-mono text-micro">/v1/events</code> 响应缓冲</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded-[10px] border border-rc-line bg-rc-well p-4">
+            <div class="text-ui font-medium text-ink">自建 Sync Server 最小部署参考（Docker Compose + Caddy）</div>
+            <p class="mt-1 text-meta leading-[1.6] text-ink3">
+              在 VPS 或 NAS 上准备 <code class="rounded bg-code px-1 font-mono text-micro">docker-compose.yml</code> 与 <code class="rounded bg-code px-1 font-mono text-micro">Caddyfile</code>，替换令牌和域名后执行 <code class="rounded bg-code px-1 font-mono text-micro">docker compose up -d</code> 即可：
+            </p>
+            <pre class="mt-2.5 overflow-x-auto rounded-[8px] border border-line bg-bg p-3 font-mono text-micro leading-[1.6] text-ink2"><code>{`# docker-compose.yml
+services:
+  ledge-sync:
+    image: ledge-sync-server:latest
+    restart: unless-stopped
+    environment:
+      SYNC_AUTH_TOKEN: "替换为 openssl rand -hex 32 生成的随机令牌"
+      SYNC_DATA_DIR: /data
+    volumes:
+      - ledge_sync_data:/data
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  ledge_sync_data:
+  caddy_data:`}</code></pre>
+            <pre class="mt-2.5 overflow-x-auto rounded-[8px] border border-line bg-bg p-3 font-mono text-micro leading-[1.6] text-ink2"><code>{`# Caddyfile（自动申请 HTTPS 证书并直通 SSE）
+sync.example.com {
+  reverse_proxy ledge-sync:8787 {
+    flush_interval -1
+  }
+}`}</code></pre>
+          </div>
+
+          <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">新设备免手抄接入</strong>：在首台设备「设置 → 同步 → 查看凭据」复制单串<strong class="font-medium text-ink">同步配置码</strong>（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">LGSYNC1:...</code>），或点击「存入密码管理器」通过浏览器 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">/vault</code> 页保存至苹果密码 / 1Password；新设备粘贴一串或自动填充即可恢复。双端均有数据时，首次合并前会自动备份本机 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">desk.db</code> 至 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥（模型 / 向量 API Key、同步恢复密钥与 Token）、MCP / Skills / 本地命令 / 外部插件路径、工具权限与允许站点、运行记录及派生索引绝不上传远端；新设备拉取模型与向量配置后只需补填本机 API Key。
+            </li>
+          </ul>
+        </section>
+
         <section id="storage" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">6. 数据目录与备份</h2>
+          <h2 class="text-page font-semibold text-ink">7. 数据目录与备份</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在本机 SQLite 数据库中，工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免升级造成不可逆损失。

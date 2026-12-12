@@ -1187,8 +1187,8 @@ export function WorkbenchPreview() {
                 </div>
               </div>
 
-              {/* 底栏：左账户下拉菜单 + 右 6px 绿色内核连接呼吸灯 */}
-              <div className="relative hidden shrink-0 items-center justify-between gap-1 border-t border-line px-2.5 pt-2 pb-2.5 md:flex">
+              {/* 底栏：左账户下拉菜单 + 底边与工作板齐平（完全同步态不显示常驻绿点） */}
+              <div className="relative hidden shrink-0 items-center justify-between gap-1 border-t border-line px-2.5 pt-2 pb-0 md:flex">
                 <button
                   type="button"
                   aria-expanded={accountMenuOpen}
@@ -1208,16 +1208,6 @@ export function WorkbenchPreview() {
                     strokeWidth={1.65}
                   />
                 </button>
-
-                {/* 右侧绿色呼吸灯 */}
-                <span
-                  role="status"
-                  aria-label="本地内核连接正常"
-                  title="本地内核连接正常"
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px]"
-                >
-                  <AttentionDot tone="ok" pulse />
-                </span>
 
                 {/* 账户下拉浮层（纯 shadow-pop bg-bg，支持原地快捷切换明暗与双风格） */}
                 {accountMenuOpen && (

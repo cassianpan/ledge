@@ -43,6 +43,7 @@
   --attn-soft: rgb(29 29 31 / 0.07);
   --warn: #a6600f;
   --warn-soft: #fbf0e2;
+  --sync-pending: #e5940c;
   --danger: #d92d20;
   --danger-soft: rgb(217 45 32 / 0.08);
   --danger-ink: #b42318;
@@ -51,6 +52,7 @@
   --danger-on: #ffffff;
   --ok: #248a3d;
   --ok-soft: rgb(36 138 61 / 0.1);
+  --info: #3d6fd6;
   --live: #248a3d;
   --live-halo: rgb(36 138 61 / 0.22);
   --hl: #e8ecf5;
@@ -157,6 +159,7 @@
   --attn-soft: rgb(166 96 15 / 0.1);
   --warn: #a6600f;
   --warn-soft: #fbf0e2;
+  --sync-pending: #e5940c;
   --danger: #d92d20;
   --danger-soft: rgb(217 45 32 / 0.08);
   --danger-ink: #b42318;
@@ -165,6 +168,7 @@
   --danger-on: #ffffff;
   --ok: #3fa36b;
   --ok-soft: rgb(63 163 107 / 0.12);
+  --info: #3d6fd6;
   --live: #3fa36b;
   --live-halo: rgb(63 163 107 / 0.22);
   --hl: #f6e7c8;
@@ -246,6 +250,7 @@
     --attn-soft: rgb(245 245 247 / 0.1);
     --warn: #e8a85e;
     --warn-soft: #3a2d1c;
+    --sync-pending: #f5b841;
     --danger: #ff6961;
     --danger-soft: rgb(255 105 97 / 0.12);
     --danger-ink: #ff6961;
@@ -254,6 +259,7 @@
     --danger-on: #ffffff;
     --ok: #30d158;
     --ok-soft: rgb(48 209 88 / 0.14);
+    --info: #6d97ec;
     --live: #30d158;
     --live-halo: rgb(48 209 88 / 0.26);
     --hl: rgb(109 151 236 / 0.22);
@@ -333,6 +339,7 @@
   --attn-soft: rgb(245 245 247 / 0.1);
   --warn: #e8a85e;
   --warn-soft: #3a2d1c;
+  --sync-pending: #f5b841;
   --danger: #ff6961;
   --danger-soft: rgb(255 105 97 / 0.12);
   --danger-ink: #ff6961;
@@ -341,6 +348,7 @@
   --danger-on: #ffffff;
   --ok: #30d158;
   --ok-soft: rgb(48 209 88 / 0.14);
+  --info: #6d97ec;
   --live: #30d158;
   --live-halo: rgb(48 209 88 / 0.26);
   --hl: rgb(109 151 236 / 0.22);
@@ -420,6 +428,7 @@
     --attn-soft: rgb(232 168 94 / 0.14);
     --warn: #e8a85e;
     --warn-soft: #3a2d1c;
+    --sync-pending: #f5b841;
     --danger: #ff6961;
     --danger-soft: rgb(255 105 97 / 0.12);
     --danger-ink: #ff6961;
@@ -428,6 +437,7 @@
     --danger-on: #ffffff;
     --ok: #30d158;
     --ok-soft: rgb(48 209 88 / 0.14);
+    --info: #6d97ec;
     --live: #30d158;
     --live-halo: rgb(48 209 88 / 0.26);
     --hl: rgb(232 168 94 / 0.22);
@@ -507,6 +517,7 @@
   --attn-soft: rgb(232 168 94 / 0.14);
   --warn: #e8a85e;
   --warn-soft: #3a2d1c;
+  --sync-pending: #f5b841;
   --danger: #ff6961;
   --danger-soft: rgb(255 105 97 / 0.12);
   --danger-ink: #ff6961;
@@ -515,6 +526,7 @@
   --danger-on: #ffffff;
   --ok: #30d158;
   --ok-soft: rgb(48 209 88 / 0.14);
+  --info: #6d97ec;
   --live: #30d158;
   --live-halo: rgb(48 209 88 / 0.26);
   --hl: rgb(232 168 94 / 0.22);

@@ -1,38 +1,35 @@
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-// 6px 语义圆点（Satin 为中性墨点，Warm 随 --attn 切换暖赭；ok/pulse 用于底栏在线呼吸灯）
+// 6px 语义圆点（Satin 为中性墨点，Warm 随 --attn 切换暖赭；可选极简纯点缩放呼吸）
 export function AttentionDot({
   tone = 'attn',
   pulse = false,
+  speed = 'calm',
   className = '',
 }: {
-  tone?: 'attn' | 'ok' | 'danger'
+  tone?: 'attn' | 'ok' | 'pending' | 'info' | 'danger'
   pulse?: boolean
+  speed?: 'calm' | 'active'
   className?: string
 }) {
-  const core = tone === 'ok' ? 'bg-ok' : tone === 'danger' ? 'bg-danger' : 'bg-attn'
-  const halo = tone === 'ok' ? 'bg-ok/25' : tone === 'danger' ? 'bg-danger/25' : 'bg-attn/25'
-
-  if (!pulse) {
-    return (
-      <span
-        aria-hidden="true"
-        className={`inline-block h-[6px] w-[6px] shrink-0 rounded-full ${core} ${className}`}
-      />
-    )
-  }
+  const core =
+    tone === 'ok'
+      ? 'bg-ok'
+      : tone === 'pending'
+        ? 'bg-sync-pending'
+        : tone === 'info'
+          ? 'bg-info'
+          : tone === 'danger'
+            ? 'bg-danger'
+            : 'bg-attn'
+  const pulseClass = pulse ? (speed === 'active' ? 'sync-dot-syncing' : 'sync-dot-pending') : ''
 
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex h-[6px] w-[6px] shrink-0 items-center justify-center rounded-full ${className}`}
-    >
-      <span
-        className={`sync-breathe pointer-events-none absolute -inset-[3px] rounded-full ${halo}`}
-      />
-      <span className={`relative block h-[6px] w-[6px] rounded-full ${core}`} />
-    </span>
+      className={`sync-dot inline-block h-[6px] w-[6px] shrink-0 rounded-full ${core} ${pulseClass} ${className}`}
+    />
   )
 }
 

@@ -95,11 +95,13 @@ export const ARCHITECTURE_GUARANTEES: readonly {
 }[] = [
   {
     label: '本地存储',
-    value: '单库 SQLite，独立保存',
+    value: '单库 SQLite，可选端到端同步',
     parts: [
-      { text: '对话、记忆修订记录、知识快照与工作记录都存在本机。升级遇到表结构变动时，旧库自动备份到 ' },
+      { text: '对话、记忆修订记录、知识快照与工作记录均本地优先保存在 SQLite，升级自动备份至 ' },
       { text: 'backups/', code: true },
-      { text: ' 目录。' },
+      { text: '；需要多台 Mac 协作时，可选接入自有 S3 或自建 Sync Server，默认' },
+      { text: '端到端加密', strong: true },
+      { text: '。' },
     ],
   },
   {

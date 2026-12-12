@@ -3,7 +3,9 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Cloud,
   Cpu,
+  ExternalLink,
   Layers,
   Minus,
   PencilLine,
@@ -13,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { SITE_META } from '../../data/site'
+import { SITE_META, withBase } from '../../data/site'
 import { CopyButton } from '../CopyButton'
 import type {
   ProfileProposalItem,
@@ -118,6 +120,8 @@ export function ModelSettingsModal({
   const [pulling, setPulling] = useState(false)
   const [pulledAt, setPulledAt] = useState<string | null>(null)
   const [devMode, setDevMode] = useState(true)
+  const [syncDemoState, setSyncDemoState] = useState<'synced' | 'pending' | 'syncing'>('synced')
+  const [syncDemoBackend, setSyncDemoBackend] = useState<'s3' | 'server'>('s3')
   const [runsDisclosureOpen, setRunsDisclosureOpen] = useState(false)
   const [reviewAuto, setReviewAuto] = useState(true)
 
@@ -191,7 +195,13 @@ export function ModelSettingsModal({
   }
 
   const headerTitle =
-    section === 'general' ? '通用' : section === 'model' ? '模型与网关' : '偏好与记忆'
+    section === 'general'
+      ? '通用'
+      : section === 'model'
+        ? '模型与网关'
+        : section === 'memory'
+          ? '偏好与记忆'
+          : '同步'
 
   const styleSummaryLine =
     profile.rules
@@ -229,6 +239,7 @@ export function ModelSettingsModal({
               { id: 'general' as const, label: '通用', icon: Settings },
               { id: 'model' as const, label: '模型与网关', icon: Cpu },
               { id: 'memory' as const, label: '偏好与记忆', icon: Layers },
+              { id: 'sync' as const, label: '同步', icon: Cloud },
             ] as const
           ).map((item) => {
             const Icon = item.icon
@@ -1102,6 +1113,139 @@ export function ModelSettingsModal({
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+
+            {section === 'sync' && (
+              <div className="flex flex-col gap-6">
+                <section className="flex flex-col">
+                  <div className="flex items-center justify-between gap-2 pb-1.5">
+                    <span className="text-ui font-semibold text-ink">同步状态</span>
+                    <button
+                      type="button"
+                      disabled={syncDemoState !== 'synced'}
+                      onClick={() => {
+                        setSyncDemoState('pending')
+                        window.setTimeout(() => setSyncDemoState('syncing'), 750)
+                        window.setTimeout(() => setSyncDemoState('synced'), 1900)
+                      }}
+                      className="btn-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-meta font-medium disabled:cursor-default disabled:opacity-45"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${syncDemoState === 'syncing' ? 'desk-spin' : ''}`}
+                        strokeWidth={1.65}
+                      />
+                      {syncDemoState === 'syncing'
+                        ? '同步中…'
+                        : syncDemoState === 'pending'
+                          ? '待同步…'
+                          : '立即同步'}
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t border-line py-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-ui font-medium text-ink">当前状态</span>
+                      <span className="text-meta text-ink3">
+                        上次同步：刚刚 · 同步完成后底栏呼吸灯自动隐藏
+                      </span>
+                    </div>
+                    {syncDemoState === 'pending' ? (
+                      <span className="tnum inline-flex shrink-0 items-center gap-1.5 text-meta text-warn">
+                        <AttentionDot tone="pending" pulse />
+                        待同步
+                      </span>
+                    ) : syncDemoState === 'syncing' ? (
+                      <span className="tnum inline-flex shrink-0 items-center gap-1.5 text-meta text-ink2">
+                        <AttentionDot tone="info" pulse speed="active" />
+                        同步中
+                      </span>
+                    ) : (
+                      <span className="tnum inline-flex shrink-0 items-center gap-1.5 text-meta text-ink2">
+                        <AttentionDot tone="ok" />
+                        已同步
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t border-line py-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-ui font-medium text-ink">设备与版本</span>
+                      <span className="font-mono text-meta text-ink3">MacBook Pro · 版本 v1</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="flex flex-col">
+                  <div className="flex items-center justify-between gap-2 pb-1.5">
+                    <span className="text-ui font-semibold text-ink">连接与加密</span>
+                    <a
+                      href={withBase('docs/#sync')}
+                      className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-meta text-ink2 transition-colors duration-120 hover:bg-hover"
+                    >
+                      同步教程
+                      <ExternalLink className="h-3 w-3 text-ink3" strokeWidth={1.65} />
+                    </a>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-ui font-medium text-ink">
+                        {syncDemoBackend === 's3' ? '对象存储 S3' : '自建 Sync Server'}
+                      </span>
+                      <span className="font-mono text-meta text-ink3">
+                        {syncDemoBackend === 's3'
+                          ? 'https://r2.example.com · ledge-personal/sync/'
+                          : 'https://sync.example.com（SSE 秒级实时推送）'}
+                      </span>
+                    </div>
+                    <div className="flex gap-0.5 rounded-[7px] bg-soft p-0.5 text-meta">
+                      <button
+                        type="button"
+                        onClick={() => setSyncDemoBackend('s3')}
+                        className={`h-[22px] cursor-pointer rounded-[5px] px-2 transition-colors duration-120 ${
+                          syncDemoBackend === 's3'
+                            ? 'bg-surface font-medium text-ink shadow-seg'
+                            : 'text-ink3 hover:bg-hover'
+                        }`}
+                      >
+                        S3 直连
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSyncDemoBackend('server')}
+                        className={`h-[22px] cursor-pointer rounded-[5px] px-2 transition-colors duration-120 ${
+                          syncDemoBackend === 'server'
+                            ? 'bg-surface font-medium text-ink shadow-seg'
+                            : 'text-ink3 hover:bg-hover'
+                        }`}
+                      >
+                        Sync Server
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t border-line py-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-ui font-medium text-ink">加密模式</span>
+                      <span className="text-meta text-ink3">
+                        端到端加密 · 离开本机前以 LGRK1 恢复密钥经 AES-256-GCM 加密
+                      </span>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-meta text-ink2">
+                      <AttentionDot tone="ok" />
+                      端到端加密
+                    </span>
+                  </div>
+                </section>
+
+                <section className="flex flex-col">
+                  <div className="pb-1.5 text-ui font-semibold text-ink">新设备接入</div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-ui font-medium text-ink">单串配置码与密码管理器</span>
+                      <span className="text-meta text-ink3">
+                        支持导出 LGSYNC1 配置码一键粘贴，或通过 /vault 存入苹果密码与 1Password
+                      </span>
+                    </div>
+                  </div>
+                </section>
               </div>
             )}
           </div>

@@ -35,6 +35,7 @@
   --color-attn-soft: var(--attn-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-sync-pending: var(--sync-pending);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-ink: var(--danger-ink);
@@ -43,6 +44,7 @@
   --color-danger-on: var(--danger-on);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
+  --color-info: var(--info);
   --color-live: var(--live);
   --color-live-halo: var(--live-halo);
   --color-hl: var(--hl);
@@ -228,19 +230,42 @@ button.bg-danger:not(:disabled):focus-visible {
   transform-origin: 50% 50%;
 }
 
-@keyframes syncBreathe {
+@keyframes syncDotBreath {
   0%,
   100% {
-    opacity: 0.45;
-    transform: scale(0.85);
+    transform: scale(1);
+    opacity: 1;
   }
   50% {
-    opacity: 1;
-    transform: scale(1.15);
+    transform: scale(0.68);
+    opacity: 0.32;
   }
 }
-.sync-breathe {
-  animation: syncBreathe 2.6s ease-in-out infinite;
+
+.sync-beacon {
+  transition:
+    opacity 240ms var(--ease-enter),
+    transform 240ms var(--ease-enter);
+  will-change: opacity, transform;
+}
+.sync-beacon[data-sync-visible="false"] {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.sync-beacon[data-sync-visible="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sync-dot {
+  transition: background-color 140ms ease;
+  will-change: transform, opacity;
+}
+.sync-dot-pending {
+  animation: syncDotBreath 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.sync-dot-syncing {
+  animation: syncDotBreath 0.95s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -289,10 +314,16 @@ button.bg-danger:not(:disabled):focus-visible {
   .desk-spin {
     animation-duration: 3s;
   }
-  .sync-breathe {
-    animation: none;
-    opacity: 0.75;
+  .sync-beacon {
+    transition: opacity 160ms ease;
     transform: none;
+  }
+  .sync-beacon[data-sync-visible="false"] {
+    transform: none;
+  }
+  .sync-dot-pending,
+  .sync-dot-syncing {
+    animation: none;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {
