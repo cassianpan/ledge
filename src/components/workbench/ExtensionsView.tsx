@@ -16,6 +16,7 @@ import {
   RotateCw,
   Terminal,
   Trash2,
+  UserRoundPen,
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import type {
@@ -57,6 +58,8 @@ function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
   switch (icon) {
     case 'memory':
       return <Layers className="h-4 w-4" strokeWidth={1.65} />
+    case 'profile':
+      return <UserRoundPen className="h-4 w-4" strokeWidth={1.65} />
     case 'knowledge':
       return <BookOpen className="h-4 w-4" strokeWidth={1.65} />
     case 'web':

@@ -183,7 +183,7 @@ export interface BuiltinToolGroup {
   id: string
   name: string
   desc: string
-  icon: 'memory' | 'knowledge' | 'web' | 'clock' | 'ask' | 'subtask'
+  icon: 'memory' | 'profile' | 'knowledge' | 'web' | 'clock' | 'ask' | 'subtask'
   tools: { id: string; name: string; risk: '读' | '写'; permission: BuiltinPermission }[]
 }
 
@@ -964,13 +964,21 @@ export const INITIAL_COMMANDS: LocalCommandItem[] = [
 export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
   {
     id: 'memory',
-    name: '记忆读取',
-    desc: '搜索和读取记忆',
+    name: '记忆',
+    desc: '搜索、读取与记录记忆',
     icon: 'memory',
     tools: [
       { id: 'search_memory', name: '搜索记忆', risk: '读', permission: '自动执行' },
       { id: 'read_memory', name: '读取记忆', risk: '读', permission: '自动执行' },
+      { id: 'save_memory', name: '记录记忆', risk: '写', permission: '自动执行' },
     ],
+  },
+  {
+    id: 'profile',
+    name: '个人档案',
+    desc: '提议更新个人背景与协作习惯',
+    icon: 'profile',
+    tools: [{ id: 'propose_profile_update', name: '提议更新档案', risk: '写', permission: '自动执行' }],
   },
   {
     id: 'knowledge',
