@@ -6,12 +6,14 @@ import {
   Cloud,
   Cpu,
   ExternalLink,
+  Globe,
   Layers,
   Minus,
   PencilLine,
   Plus,
   RefreshCw,
   Settings,
+  Trash2,
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -68,6 +70,29 @@ const UI_STYLES: { value: SiteStyle; name: string; tag: string; desc: string }[]
 ]
 
 type EditorMode = 'preview' | 'edit' | 'history'
+export type WebSearchPresetId = 'tavily' | 'exa' | 'firecrawl' | 'jina' | 'bocha' | 'searxng'
+export type WebExtractMode = 'off' | 'reuse_search' | 'custom'
+
+export const INITIAL_ALLOWED_SITES = ['docs.electronjs.org', 'alexgarcia.xyz'] as const
+
+const WEB_SEARCH_PRESETS: readonly {
+  id: WebSearchPresetId
+  label: string
+  endpoint: string
+  supportsExtract: boolean
+}[] = [
+  { id: 'tavily', label: 'Tavily', endpoint: 'https://api.tavily.com', supportsExtract: true },
+  { id: 'exa', label: 'Exa', endpoint: 'https://api.exa.ai', supportsExtract: true },
+  {
+    id: 'firecrawl',
+    label: 'Firecrawl',
+    endpoint: 'https://api.firecrawl.dev',
+    supportsExtract: true,
+  },
+  { id: 'jina', label: 'Jina', endpoint: 'https://s.jina.ai', supportsExtract: true },
+  { id: 'bocha', label: '博查', endpoint: 'https://api.bochaai.com', supportsExtract: false },
+  { id: 'searxng', label: 'SearXNG', endpoint: 'http://127.0.0.1:8080', supportsExtract: false },
+]
 
 interface ModelSettingsModalProps {
   section: SettingsSection
@@ -89,6 +114,17 @@ interface ModelSettingsModalProps {
   onChangeConcurrency: (n: number) => void
   embeddingPreset: 'ollama' | 'lmstudio'
   onChangeEmbeddingPreset: (preset: 'ollama' | 'lmstudio') => void
+  webSearchPreset: WebSearchPresetId
+  onChangeWebSearchPreset: (preset: WebSearchPresetId) => void
+  webSearchEnabled: boolean
+  onToggleWebSearch: () => void
+  webExtractMode: WebExtractMode
+  onChangeWebExtractMode: (mode: WebExtractMode) => void
+  allowedSites: string[]
+  onRemoveAllowedSite: (site: string) => void
+  onRestoreAllowedSites: () => void
+  cookiesCleared: boolean
+  onClearCookies: () => void
   onClose: () => void
 }
 
@@ -114,6 +150,17 @@ export function ModelSettingsModal({
   onChangeConcurrency,
   embeddingPreset,
   onChangeEmbeddingPreset,
+  webSearchPreset,
+  onChangeWebSearchPreset,
+  webSearchEnabled,
+  onToggleWebSearch,
+  webExtractMode,
+  onChangeWebExtractMode,
+  allowedSites,
+  onRemoveAllowedSite,
+  onRestoreAllowedSites,
+  cookiesCleared,
+  onClearCookies,
   onClose,
 }: ModelSettingsModalProps) {
   const { theme, style, setTheme, setStyle } = useSiteAppearance()
@@ -194,14 +241,19 @@ export function ModelSettingsModal({
     }, 550)
   }
 
+  const activeSearchPreset =
+    WEB_SEARCH_PRESETS.find((p) => p.id === webSearchPreset) ?? WEB_SEARCH_PRESETS[0]!
+
   const headerTitle =
     section === 'general'
       ? '通用'
       : section === 'model'
         ? '模型与网关'
-        : section === 'memory'
-          ? '偏好与记忆'
-          : '同步'
+        : section === 'web'
+          ? '联网与网页'
+          : section === 'memory'
+            ? '偏好与记忆'
+            : '同步'
 
   const styleSummaryLine =
     profile.rules
@@ -238,6 +290,7 @@ export function ModelSettingsModal({
             [
               { id: 'general' as const, label: '通用', icon: Settings },
               { id: 'model' as const, label: '模型与网关', icon: Cpu },
+              { id: 'web' as const, label: '联网与网页', icon: Globe },
               { id: 'memory' as const, label: '偏好与记忆', icon: Layers },
               { id: 'sync' as const, label: '同步', icon: Cloud },
             ] as const
@@ -282,7 +335,9 @@ export function ModelSettingsModal({
                   [
                     { id: 'general' as const, label: '通用' },
                     { id: 'model' as const, label: '模型' },
+                    { id: 'web' as const, label: '联网' },
                     { id: 'memory' as const, label: '偏好' },
+                    { id: 'sync' as const, label: '同步' },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -685,7 +740,9 @@ export function ModelSettingsModal({
                     <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">只读子任务并发上限</div>
-                        <div className="text-micro text-ink3">复杂调研时并行拆分的子任务数量</div>
+                        <div className="text-micro text-ink3">
+                          复杂调研时并行拆分的子任务数量 · 主对话上限 100 步 / 子任务默认 15 步（连续报错或停滞自动熔断）
+                        </div>
                       </div>
                       <div className="inline-flex items-center gap-1 rounded-[7px] border border-line2 px-1 py-0.5">
                         <button
@@ -761,6 +818,165 @@ export function ModelSettingsModal({
                         </div>
                       )
                     })}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* 2.5 联网与网页页（M31、M32） */}
+            {section === 'web' && (
+              <>
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">联网服务</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div className="flex flex-col gap-2.5 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-ink">搜索服务</div>
+                          <div className="truncate font-mono text-micro text-ink3">
+                            {activeSearchPreset.label} · {activeSearchPreset.endpoint} · 密钥存系统钥匙串
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-micro ${
+                              webSearchEnabled ? 'text-ok' : 'text-ink3'
+                            }`}
+                          >
+                            {webSearchEnabled && <AttentionDot tone="ok" />}
+                            <span>{webSearchEnabled ? '已就绪' : '已停用'}</span>
+                          </span>
+                          <ToggleSwitch
+                            checked={webSearchEnabled}
+                            size="md"
+                            label="启用搜索服务"
+                            onChange={onToggleWebSearch}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {WEB_SEARCH_PRESETS.map((preset) => {
+                          const active = preset.id === webSearchPreset
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => onChangeWebSearchPreset(preset.id)}
+                              className={`h-6 cursor-pointer rounded-[6px] px-2.5 text-micro transition-colors duration-120 ${
+                                active
+                                  ? 'bg-sel font-medium text-ink ring-1 ring-inset ring-line2'
+                                  : 'bg-soft text-ink3 hover:bg-sel'
+                              }`}
+                            >
+                              {preset.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-ink">网页提取服务</div>
+                        <div className="text-micro text-ink3">
+                          {webExtractMode === 'off'
+                            ? '默认优先走本机直连与隐藏侧边浏览器，不外发第三方提取'
+                            : webExtractMode === 'reuse_search'
+                              ? activeSearchPreset.supportsExtract && webSearchEnabled
+                                ? `复用搜索服务（${activeSearchPreset.label}）· 仅在本机受阻且经你授权后调用`
+                                : '当前搜索服务不支持网页提取或尚未启用'
+                              : 'Firecrawl / Jina Reader · 仅在本机受阻且经你授权后调用，后台复查绝不自动扣费'}
+                        </div>
+                      </div>
+                      <div className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
+                        {(
+                          [
+                            { id: 'off' as const, label: '关闭' },
+                            { id: 'reuse_search' as const, label: '复用搜索' },
+                            { id: 'custom' as const, label: '独立服务' },
+                          ] as const
+                        ).map((mode) => (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => onChangeWebExtractMode(mode.id)}
+                            className={`h-6 cursor-pointer rounded px-2 transition-colors duration-120 ${
+                              webExtractMode === mode.id
+                                ? 'bg-surface font-medium text-ink shadow-seg'
+                                : 'text-ink3 hover:bg-sel'
+                            }`}
+                          >
+                            {mode.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="flex flex-col">
+                  <div className="flex items-center justify-between pb-2">
+                    <span className="text-ui font-semibold text-ink">永久允许站点</span>
+                    <span className="tnum text-micro text-ink3">{allowedSites.length} 个站点</span>
+                  </div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <p className="m-0 py-2.5 text-meta text-ink3">
+                      对话读取下列站点时免弹窗确认，仅存于本机；本机和内网地址按主机名加端口区分。
+                    </p>
+                    {allowedSites.length === 0 ? (
+                      <div className="flex items-center justify-between py-2.5 text-meta text-ink3">
+                        <span>暂无永久允许站点</span>
+                        <button
+                          type="button"
+                          onClick={onRestoreAllowedSites}
+                          className="h-6 cursor-pointer rounded-[6px] border border-line2 px-2 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                        >
+                          恢复示例
+                        </button>
+                      </div>
+                    ) : (
+                      allowedSites.map((site) => (
+                        <div
+                          key={site}
+                          className="flex items-center justify-between gap-3 py-2.5 font-mono text-meta text-ink"
+                        >
+                          <span className="truncate">{site}</span>
+                          <button
+                            type="button"
+                            aria-label={`移除 ${site}`}
+                            onClick={() => onRemoveAllowedSite(site)}
+                            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-danger-soft"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">侧边浏览器</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-ink">独立登录态与 Cookie</div>
+                        <div className="text-micro text-ink3">
+                          侧边浏览器使用独立本地容器（persist:side-browser）保存站点登录态，不参与多设备同步
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        {cookiesCleared && <span className="text-micro text-ink2">已清除</span>}
+                        <button
+                          type="button"
+                          onClick={onClearCookies}
+                          className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:bg-sel"
+                        >
+                          清除登录态
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </section>
               </>

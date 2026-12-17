@@ -7,6 +7,7 @@ const TOC = [
   { href: '#install', label: '运行环境与升级' },
   { href: '#interface', label: '工作台与双风格外观' },
   { href: '#models', label: '模型与本地向量' },
+  { href: '#web-browser', label: '联网与侧边浏览器' },
   { href: '#handoff', label: '外部交接配置' },
   { href: '#cli-mcp', label: '档案镜像与 CLI / MCP' },
   { href: '#sync', label: '多设备同步' },
@@ -31,7 +32,7 @@ const STYLE_COMBOS = [
 
 <BaseLayout
   title="使用文档 — Ledge"
-  description="Ledge 运行环境、三层工作台与双风格外观、模型与本地向量配置、外部交接、对外 CLI 与按需 MCP 使用指南。"
+  description="Ledge 运行环境、三层工作台与双风格外观、模型与本地向量、联网研究与 Electron 侧边浏览器、外部交接、多设备同步及对外 CLI / MCP 使用指南。"
   activeNav="docs"
 >
   <main class="py-12 sm:py-16">
@@ -68,7 +69,7 @@ const STYLE_COMBOS = [
             Ledge 使用文档
           </h1>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            面向 Apple Silicon macOS 的本地安装、三层工作台与双风格外观、模型配置、外部 Agent 交接及对外 CLI / MCP 接入说明。
+            面向 Apple Silicon macOS 的本地安装、三层工作台与双风格外观、模型配置、联网研究与侧边浏览器、外部交接、多设备同步及对外 CLI / MCP 接入说明。
           </p>
         </header>
 
@@ -139,10 +140,10 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">双风格四组合</strong>：在「设置 → 通用 → 外观与界面风格」或侧栏底栏账户菜单切换明暗模式（浅色 / 深色 / 跟随系统）与净灰 / 暖纸风格，并实时同步至独立开发者窗口；两套风格下主按钮统一黑白高对比，删除与付费确认保持克制红，在线状态保持柔绿。
             </li>
             <li>
-              <strong class="font-medium text-ink">对话上下文与富内容凹槽</strong>：同底色右侧上下文栏以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 细线分隔，点击条目或「窗口占用 / 已连接能力」在面板内原地下钻；提问卡、权限确认卡与外部交接卡停靠在常驻输入框上方的附着顶盖外托架中；终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
+              <strong class="font-medium text-ink">统一右侧工作区与富内容凹槽</strong>：同底色右侧工作区以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 可拖动分割线隔开，统一承接上下文栏、侧边浏览器多标签及知识/记忆详情，并支持在顶栏一键最大化全宽展开与还原分栏；提问卡、权限确认卡与外部交接卡停靠在常驻输入框上方的附着顶盖外托架中；终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
             </li>
             <li>
-              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
+              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「联网与网页」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
             </li>
           </ul>
         </section>
@@ -162,8 +163,42 @@ const STYLE_COMBOS = [
           </div>
         </section>
 
+        <section id="web-browser" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">4. 联网研究与侧边浏览器</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            在「设置 → 联网与网页」中可按需配置搜索服务与网页提取服务，并配合主窗口右侧基于 Electron <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的<strong class="font-medium text-ink">侧边浏览器</strong>完成深度资料查阅与知识沉淀。
+          </p>
+
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="text-ui font-semibold text-ink">联网搜索与四层网页读取</div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                搜索服务内置 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong> 预设（API Key 仅存系统钥匙串，未配置时不向模型暴露搜索工具）。网页提取支持复用搜索服务商或单独配置，对话读取与知识库抓取降级顺序固定为：插件 URL 转换器 → 本机直连 → 隐藏侧边浏览器 → 经你弹窗授权的云端提取，后台到期复查绝不自动扣费。
+              </p>
+            </div>
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="text-ui font-semibold text-ink">独立登录分区与隐私边界</div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                侧边浏览器使用独立持久化分区（<code class="rounded bg-code px-1 py-0.5 font-mono text-micro">persist:side-browser</code>）保存站点登录态与 Cookie，不参与多设备同步，可随时在「设置 → 联网与网页」一键清除。全部请求经过网络层导航门禁，摄像头、麦克风、地理位置与蓝牙设备权限默认静默拒绝。
+              </p>
+            </div>
+          </div>
+
+          <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">多标签与资源控制</strong>：顶栏右侧统一承接最多 8 个网页标签、新建网页与通用「最大化 / 还原分栏」；非活跃后台标签自动降频，关闭最后一个标签即释放全部网页视图实例。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">浏览与研究增强</strong>：支持 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 右上角悬浮页内查找、每标签独立页面缩放（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘+</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘-</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘0</code>）、<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 原生菜单与缩放校准的「检查元素」；工具栏提供划词/块级标注引用到对话、一键抓取存入知识库及 Markdown 预览。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">长链路调研熔断</strong>：复杂研究场景放宽推理步数上限（主对话 100 步、子任务默认 15 步），并配备连续报错与停滞熔断机制，遇登录墙或验证码时自动挂起并在侧边浏览器交由你手动完成登录后续跑。
+            </li>
+          </ul>
+        </section>
+
         <section id="handoff" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">4. 外部交接配置</h2>
+          <h2 class="text-page font-semibold text-ink">5. 外部交接配置</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             需要改代码或交付外部工具继续处理时，内置插件「外部交接」会在附着顶盖外托架中生成带上下文的<strong class="font-medium text-ink">交接指令</strong>卡片。默认内置三个目标，同时支持自定义命令行模板：
           </p>
@@ -191,7 +226,7 @@ const STYLE_COMBOS = [
         </section>
 
         <section id="cli-mcp" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">5. 全局档案镜像、对外 CLI 与按需 MCP</h2>
+          <h2 class="text-page font-semibold text-ink">6. 全局档案镜像、对外 CLI 与按需 MCP</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             个人身份背景与表达协作规范保存在唯一全局档案中（「设置 → 偏好与记忆 → 个人档案与表达规范」），每次修改或采纳提案后都会异步刷新本机只读镜像{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">~/.ledge/profile.md</code>（权限{' '}
@@ -204,7 +239,7 @@ const STYLE_COMBOS = [
         </section>
 
         <section id="sync" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">6. 多设备同步（可选）</h2>
+          <h2 class="text-page font-semibold text-ink">7. 多设备同步（可选）</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             单人多台 macOS 设备间可通过「设置 → 同步」开启本地优先的多设备同步，自动同步对话、记忆、个人档案与表达规范、知识库（含 PDF 原件与网页快照按需下载）、工作记录、待办以及模型与向量服务配置。默认采用<strong class="font-medium text-ink">端到端加密（E2EE）</strong>：数据离开本机前先经 gzip 压缩与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">AES-256-GCM</code> 加密，远端仅保存密文批次与内容寻址密文块，不感知客户端业务表结构。
           </p>
@@ -286,13 +321,13 @@ sync.example.com {
               <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。
             </li>
             <li>
-              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥（模型 / 向量 API Key、同步恢复密钥与 Token）、MCP / Skills / 本地命令 / 外部插件路径、工具权限与允许站点、运行记录及派生索引绝不上传远端；新设备拉取模型与向量配置后只需补填本机 API Key。
+              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥（模型 / 向量 / 联网 API Key、同步恢复密钥与 Token）、MCP / Skills / 本地命令 / 本地自定义插件路径、工具权限、永久允许站点、侧边浏览器登录态与 Cookie、运行记录及派生索引绝不上传远端；新设备拉取服务配置后只需补填本机 API Key。
             </li>
           </ul>
         </section>
 
         <section id="storage" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">7. 数据目录与备份</h2>
+          <h2 class="text-page font-semibold text-ink">8. 数据目录与备份</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
             所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在本机 SQLite 数据库中，工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免升级造成不可逆损失。

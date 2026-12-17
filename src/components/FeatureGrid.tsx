@@ -3,8 +3,10 @@ import {
   Blocks,
   BookOpen,
   Check,
+  Cloud,
   Cpu,
   GitPullRequest,
+  Globe,
   Layers,
   LayoutDashboard,
   MessageSquare,
@@ -116,11 +118,11 @@ export function FeatureGrid() {
             按模块了解 Ledge
           </h2>
           <p className="mt-3 text-body leading-[1.65] text-ink2">
-            核心是<strong className="font-medium text-ink">本地独立的个人记忆与知识库</strong>，外围围绕它展开对话、温故整理、外部交接、扩展接入与双风格工作台。
+            核心是<strong className="font-medium text-ink">本地独立的个人记忆与知识库</strong>，外围围绕它展开对话、联网研究与侧边浏览器、温故整理、外部交接、多设备加密同步与双风格工作台。
           </p>
         </div>
 
-        {/* 8 大核心能力：4×2 对称排版 */}
+        {/* 10 大核心能力：5×2 对称排版 */}
         <div className="mt-12 grid grid-cols-1 border-t border-line md:grid-cols-2">
           {/* 1. 全局档案与记忆 */}
           <article className="flex flex-col justify-between border-b border-line py-8 md:border-r md:pr-9">
@@ -456,6 +458,76 @@ export function FeatureGrid() {
                   </button>
                 )
               })}
+            </div>
+          </article>
+          {/* 9. 联网研究与侧边浏览器 */}
+          <article className="flex flex-col justify-between border-b border-line py-8 md:border-r md:pr-9">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-tile text-ink2">
+                    <Globe className="h-4 w-4" strokeWidth={1.65} />
+                  </span>
+                  <h3 className="text-section font-semibold text-ink">联网研究与侧边浏览器</h3>
+                </div>
+                <div className="flex items-center gap-1">
+                  <ModuleAction shortcutId="side-browser" label="侧边浏览器" />
+                  <ModuleAction shortcutId="web-research" label="联网设置" />
+                </div>
+              </div>
+              <p className="mt-3 text-body leading-[1.65] text-ink2">
+                支持配置 <strong className="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong> 搜索及网页提取服务，并统一四层网页读取链路（插件 URL 转换器 → 本机直连 → 隐藏侧边浏览器 → 授权云端提取）。右侧内嵌基于 Electron <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的<strong className="font-medium text-ink">侧边浏览器</strong>，使用独立持久化登录分区，支持多标签、后台降频、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 悬浮查找、每标签缩放、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 检查元素、块级标注引用与一键存为知识库。
+              </p>
+            </div>
+
+            <div className="mt-6 rounded-[10px] border border-rc-line bg-rc-well p-3.5">
+              <div className="flex items-center justify-between text-micro">
+                <span className="font-medium text-ink">独立登录分区与四层读取链路</span>
+                <span className="text-ink3">最多 8 标签 · 后台降频</span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-micro text-ink2">
+                {['⌘F 悬浮查找', '每标签独立缩放', '⇧+右键检查元素', '划词 / 块级标注', '一键存知识库'].map(
+                  (tag) => (
+                    <span key={tag} className="rounded border border-line bg-bg px-2 py-0.5">
+                      {tag}
+                    </span>
+                  ),
+                )}
+              </div>
+            </div>
+          </article>
+
+          {/* 10. 多设备端到端同步 */}
+          <article className="flex flex-col justify-between border-b border-line py-8 md:pl-9">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-tile text-ink2">
+                    <Cloud className="h-4 w-4" strokeWidth={1.65} />
+                  </span>
+                  <h3 className="text-section font-semibold text-ink">多设备端到端同步</h3>
+                </div>
+                <ModuleAction shortcutId="sync" label="打开同步设置" />
+              </div>
+              <p className="mt-3 text-body leading-[1.65] text-ink2">
+                单人多台 Mac 可选开启本地优先同步，支持<strong className="font-medium text-ink">对象存储 S3 直连</strong>（R2 / OSS / S3 / MinIO）或<strong className="font-medium text-ink">自建轻量 Sync Server</strong>（SSE 秒级推送）。数据离开本机前默认经 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">AES-256-GCM</code> 端到端加密，支持单串配置码与密码管理器接入；钥匙串密钥、本机扩展与侧边浏览器登录态严格留在本地。
+              </p>
+            </div>
+
+            <div className="mt-6 rounded-[10px] border border-rc-line bg-rc-well p-3.5">
+              <div className="flex items-center justify-between text-micro">
+                <span className="font-medium text-ink">本地优先 · 远端只存密文</span>
+                <span className="text-ink3">AES-256-GCM</span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-micro text-ink2">
+                {['S3 / R2 / OSS 直连', '自建 Sync Server', '单串配置码', '长文本三方合并'].map(
+                  (tag) => (
+                    <span key={tag} className="rounded border border-line bg-bg px-2 py-0.5">
+                      {tag}
+                    </span>
+                  ),
+                )}
+              </div>
             </div>
           </article>
         </div>

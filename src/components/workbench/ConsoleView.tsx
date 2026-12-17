@@ -475,7 +475,7 @@ export function ConsoleView({
                   给网页快照补语义变动摘要
                 </div>
                 <p className="m-0 mt-0.5 line-clamp-2 text-meta text-ink3">
-                  刚有 1 条 Tauri 文档因正文变化被标「可能过时」，正好可以拿它做最小验证。
+                  刚有 1 条 Electron 侧边浏览器文档因正文变化被标「可能过时」，正好可以拿它做最小验证。
                 </p>
               </div>
             </button>

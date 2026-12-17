@@ -10,6 +10,7 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
+  Globe,
   HelpCircle,
   Layers,
   LayoutDashboard,
@@ -22,6 +23,7 @@ import {
   Sprout,
   SquarePen,
   Sun,
+  X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ChatContextPanel, type ContextDrillView } from './workbench/ChatContextPanel'
@@ -68,8 +70,11 @@ import {
 } from './workbench/MemoryAndKnowledgeViews'
 import {
   type EffortLevel,
+  INITIAL_ALLOWED_SITES,
   ModelSettingsModal,
   type PermissionLevel,
+  type WebExtractMode,
+  type WebSearchPresetId,
 } from './workbench/ModelSettingsModal'
 import { AttentionDot, DiffBox } from './workbench/primitives'
 import {
@@ -84,6 +89,11 @@ import {
   RichTablePreview,
   RichTerminalPreview,
 } from './workbench/RichPreviewBlocks'
+import {
+  type BrowserDemoTab,
+  INITIAL_BROWSER_TABS,
+  SideBrowserPreview,
+} from './workbench/SideBrowserPreview'
 import { type SiteStyle, type SiteTheme, useSiteAppearance } from './workbench/theme'
 
 const DEMO_CODE_LINES: readonly (readonly CodeLineToken[])[] = [
@@ -165,9 +175,22 @@ export function WorkbenchPreview() {
   const [extSubTab, setExtSubTab] = useState<ExtSubTab>('mcp')
   const [extDetailId, setExtDetailId] = useState<string | null>(null)
 
-  // 对话右侧上下文面板与面板内下钻
+  // 对话右侧工作区：上下文面板与侧边浏览器多标签
   const [showContext, setShowContext] = useState(true)
   const [contextDrill, setContextDrill] = useState<ContextDrillView | null>(null)
+  const [browserOpen, setBrowserOpen] = useState(false)
+  const [browserExpanded, setBrowserExpanded] = useState(false)
+  const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
+  const [browserQuotesByChat, setBrowserQuotesByChat] = useState<
+    Record<string, { id: string; title: string; host: string; excerpt: string }[]>
+  >({})
+
+  // 联网与网页设置状态（统一纳入持久化与重置演示）
+  const [webSearchPreset, setWebSearchPreset] = useState<WebSearchPresetId>('tavily')
+  const [webSearchEnabled, setWebSearchEnabled] = useState(true)
+  const [webExtractMode, setWebExtractMode] = useState<WebExtractMode>('reuse_search')
+  const [allowedSites, setAllowedSites] = useState<string[]>([...INITIAL_ALLOWED_SITES])
+  const [cookiesCleared, setCookiesCleared] = useState(false)
 
   // 设置弹窗
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -400,6 +423,12 @@ export function WorkbenchPreview() {
           onNewChat: () => {
             setChatMode('new')
             setContextDrill(null)
+            setBrowserQuotesByChat((prev) => {
+              if (!prev.new) return prev
+              const next = { ...prev }
+              delete next.new
+              return next
+            })
           },
         }
       : null
@@ -410,11 +439,17 @@ export function WorkbenchPreview() {
       ? 'appearance'
       : settingsSection === 'model'
         ? 'models'
-        : 'profile'
+        : settingsSection === 'web'
+          ? 'web-research'
+          : settingsSection === 'sync'
+            ? 'sync'
+            : 'profile'
     : activeTab === 'chat'
-      ? chatMode === 'handoff'
-        ? 'chat-handoff'
-        : 'chat-review'
+      ? browserOpen
+        ? 'side-browser'
+        : chatMode === 'handoff'
+          ? 'chat-handoff'
+          : 'chat-review'
       : activeTab
 
   function openSettings(section: SettingsSection, subview: SettingsSubview = null) {
@@ -430,6 +465,24 @@ export function WorkbenchPreview() {
     setKnowledgeDetailId(null)
     setExtDetailId(null)
     setContextDrill(null)
+    if (tab !== 'chat') {
+      setBrowserExpanded(false)
+    }
+  }
+
+  function openChatByMode(mode: ChatViewMode) {
+    switchTab('chat')
+    setChatMode(mode)
+    if (mode === 'new') {
+      setBrowserQuotesByChat((prev) => {
+        if (!prev.new) return prev
+        const next = { ...prev }
+        delete next.new
+        return next
+      })
+    } else {
+      setActiveConvId(mode === 'handoff' ? 'conv-handoff' : 'conv-review')
+    }
   }
 
   function applyShortcut(shortcut: PreviewShortcut) {
@@ -442,6 +495,15 @@ export function WorkbenchPreview() {
     if (shortcut.chatMode) {
       setChatMode(shortcut.chatMode)
       setActiveConvId(shortcut.chatMode === 'handoff' ? 'conv-handoff' : 'conv-review')
+    }
+    if (shortcut.openBrowser) {
+      setBrowserOpen(true)
+      setBrowserExpanded(false)
+      setShowContext(false)
+    } else if (shortcut.tab === 'chat') {
+      setBrowserOpen(false)
+      setBrowserExpanded(false)
+      setShowContext(true)
     }
     if (shortcut.extTab) setExtSubTab(shortcut.extTab)
     if (shortcut.extPluginId) setExtDetailId(shortcut.extPluginId)
@@ -474,12 +536,15 @@ export function WorkbenchPreview() {
       }
 
       if (event.key === 'Escape') {
+        if (event.defaultPrevented) return
         if (accountMenuOpen) {
           setAccountMenuOpen(false)
         } else if (settingsOpen && settingsSubview) {
           setSettingsSubview(null)
         } else if (settingsOpen) {
           setSettingsOpen(false)
+        } else if (activeTab === 'chat' && browserOpen && browserExpanded) {
+          setBrowserExpanded(false)
         } else if (activeTab === 'chat' && contextDrill) {
           setContextDrill(null)
         } else if (activeTab === 'memory' && memoryDetailId) {
@@ -512,6 +577,8 @@ export function WorkbenchPreview() {
     settingsOpen,
     settingsSubview,
     activeTab,
+    browserOpen,
+    browserExpanded,
     contextDrill,
     memoryDetailId,
     knowledgeDetailId,
@@ -548,6 +615,16 @@ export function WorkbenchPreview() {
     setHandoffOpenedTarget(null)
     setReviewRunCount(0)
     setContextDrill(null)
+    setBrowserOpen(false)
+    setBrowserExpanded(false)
+    setBrowserTabId('bt-electron')
+    setBrowserQuotesByChat({})
+    setWebSearchPreset('tavily')
+    setWebSearchEnabled(true)
+    setWebExtractMode('reuse_search')
+    setAllowedSites([...INITIAL_ALLOWED_SITES])
+    setCookiesCleared(false)
+    setShowContext(true)
     setMemoryDetailId(null)
     setKnowledgeDetailId(null)
     setExtDetailId(null)
@@ -662,6 +739,64 @@ export function WorkbenchPreview() {
     } else {
       setProfileProposal((prev) => ({ ...prev, status: 'rejected' }))
     }
+  }
+
+  const activeChatKey = chatMode === 'new' ? 'new' : activeConvId
+  const activeBrowserQuotes = browserQuotesByChat[activeChatKey] ?? []
+
+  // 由当前知识库派生各网页标签的保存状态，避免拒绝待入库后状态卡死
+  const savedBrowserStatuses: Record<string, 'pending' | 'active'> = {}
+  for (const tab of INITIAL_BROWSER_TABS) {
+    const existing = knowledge.find(
+      (k) => k.id === `k-browser-${tab.id}` && k.status !== 'archived',
+    )
+    if (existing) {
+      savedBrowserStatuses[tab.id] = existing.status === 'active' ? 'active' : 'pending'
+    }
+  }
+
+  function saveBrowserTabToKnowledge(tab: BrowserDemoTab) {
+    const itemId = `k-browser-${tab.id}`
+    if (knowledge.some((k) => k.id === itemId && k.status !== 'archived')) return
+    setDirty(true)
+    setKnowledge((prev) => {
+      if (prev.some((k) => k.id === itemId && k.status !== 'archived')) return prev
+      return [
+        {
+          id: itemId,
+          title: tab.heading,
+          kind: '网页',
+          status: 'pending',
+          version: 1,
+          summary: tab.blocks[0]?.text ?? tab.subtitle,
+          body: tab.markdown,
+          meta: `侧边浏览器抓取 · ${tab.host}`,
+          time: '刚刚',
+          sourceType: 'url',
+          sourceLabel: `https://${tab.host}${tab.path}`,
+          sources: [
+            { title: tab.title, url: `https://${tab.host}${tab.path}`, status: '刚刚抓取' },
+          ],
+        },
+        ...prev,
+      ]
+    })
+  }
+
+  function quoteBrowserToChat(tab: BrowserDemoTab, excerpt: string) {
+    setDirty(true)
+    setBrowserExpanded(false)
+    const chatKey = chatMode === 'new' ? 'new' : activeConvId
+    setBrowserQuotesByChat((prev) => {
+      const current = prev[chatKey] ?? []
+      return {
+        ...prev,
+        [chatKey]: [
+          { id: `${tab.id}-${Date.now()}`, title: tab.title, host: tab.host, excerpt },
+          ...current.slice(0, 1),
+        ],
+      }
+    })
   }
 
   function saveTurnAsKnowledge() {
@@ -963,8 +1098,45 @@ export function WorkbenchPreview() {
           rightPanel={
             activeTab === 'chat'
               ? {
-                  open: showContext,
-                  onToggle: () => setShowContext((v) => !v),
+                  open: showContext && !browserOpen,
+                  onToggle: () => {
+                    if (showContext && !browserOpen) {
+                      setShowContext(false)
+                    } else {
+                      setBrowserOpen(false)
+                      setBrowserExpanded(false)
+                      setShowContext(true)
+                    }
+                  },
+                }
+              : null
+          }
+          browserDock={
+            activeTab === 'chat'
+              ? {
+                  open: browserOpen,
+                  expanded: browserExpanded,
+                  activeTabId: browserTabId,
+                  tabs: INITIAL_BROWSER_TABS,
+                  onToggleOpen: () => {
+                    if (browserOpen) {
+                      setBrowserOpen(false)
+                      setBrowserExpanded(false)
+                    } else {
+                      setShowContext(false)
+                      setBrowserOpen(true)
+                    }
+                  },
+                  onSelectTab: (id) => {
+                    setBrowserTabId(id)
+                    setBrowserOpen(true)
+                    setShowContext(false)
+                  },
+                  onToggleExpand: () => setBrowserExpanded((v) => !v),
+                  onClose: () => {
+                    setBrowserOpen(false)
+                    setBrowserExpanded(false)
+                  },
                 }
               : null
           }
@@ -983,6 +1155,12 @@ export function WorkbenchPreview() {
                   onClick={() => {
                     switchTab('chat')
                     setChatMode('new')
+                    setBrowserQuotesByChat((prev) => {
+                      if (!prev.new) return prev
+                      const next = { ...prev }
+                      delete next.new
+                      return next
+                    })
                   }}
                   className={`flex h-8 w-full cursor-pointer items-center gap-2 rounded-[8px] px-2.5 text-ui font-medium text-ink shadow-side-active transition-colors duration-120 ${
                     activeTab === 'chat' && chatMode === 'new'
@@ -1323,7 +1501,15 @@ export function WorkbenchPreview() {
             {/* 1. 对话页 */}
             {activeTab === 'chat' && (
               <div key="chat" className="panel-fade-in flex min-h-0 min-w-0 flex-1 overflow-hidden">
-                <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
+                <main
+                  className={`min-h-0 min-w-0 flex-1 flex-col bg-bg ${
+                    browserOpen && browserExpanded
+                      ? 'hidden'
+                      : browserOpen
+                        ? 'hidden lg:flex'
+                        : 'flex'
+                  }`}
+                >
                   {/* 新对话欢迎态 */}
                   {chatMode === 'new' && (
                     <div className="flex flex-1 flex-col items-center justify-center px-6 pb-6">
@@ -1346,7 +1532,7 @@ export function WorkbenchPreview() {
                               给网页快照补语义变动摘要
                             </div>
                             <p className="m-0 text-micro leading-[1.55] text-ink2">
-                              刚有 1 条 Tauri 文档因正文变化被标「可能过时」，正好可以拿它做最小验证。
+                              刚有 1 条 Electron 侧边浏览器文档因正文变化被标「可能过时」，正好可以拿它做最小验证。
                             </p>
                             <span className="mt-auto pt-1 text-micro text-ink3">
                               本地向量检索中文召回对比 · 12 月 2 日
@@ -1677,6 +1863,37 @@ export function WorkbenchPreview() {
                     </div>
                   )}
 
+                  {/* 来自侧边浏览器的待发送网页引用胶囊（按会话隔离） */}
+                  {activeBrowserQuotes.length > 0 && (
+                    <div className="mx-auto flex w-full max-w-[660px] flex-wrap items-center gap-1.5 px-5 pb-1.5">
+                      {activeBrowserQuotes.map((quote) => (
+                        <div
+                          key={quote.id}
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-[8px] border border-line bg-soft py-1 pr-1.5 pl-2 text-micro text-ink2"
+                        >
+                          <Globe className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                          <span className="shrink-0 font-medium text-ink">{quote.host}</span>
+                          <span className="min-w-0 truncate text-ink3">{quote.excerpt}</span>
+                          <button
+                            type="button"
+                            aria-label="移除网页引用"
+                            onClick={() =>
+                              setBrowserQuotesByChat((prev) => ({
+                                ...prev,
+                                [activeChatKey]: (prev[activeChatKey] ?? []).filter(
+                                  (q) => q.id !== quote.id,
+                                ),
+                              }))
+                            }
+                            className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-ink4 hover:bg-hover"
+                          >
+                            <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* 附着顶盖外托架（bg-cradle）+ 常驻白底主输入框 */}
                   <ChatCradleComposer
                     key={demoVersion}
@@ -1704,41 +1921,53 @@ export function WorkbenchPreview() {
                   />
                 </main>
 
-                {/* 同底色右侧上下文栏（bg-bg + 1px 分割线 + 面板内原地下钻） */}
-                {showContext && (
-                  <ChatContextPanel
-                    chatMode={chatMode}
-                    drillView={contextDrill}
-                    onOpenDrill={setContextDrill}
-                    onPopDrill={() => setContextDrill(null)}
-                    profile={profile}
-                    profileProposal={profileProposal}
-                    manualKnowledgeSaved={manualKnowledgeSaved}
-                    memories={memories}
-                    knowledge={knowledge}
-                    mcpServers={mcpServers}
-                    skills={skills}
-                    commands={commands}
-                    handoffTargets={handoffTargets}
-                    onToggleMemoryInject={(id) => {
-                      const target = memories.find((m) => m.id === id)
-                      if (!target) return
-                      updateMemoryInject(
-                        id,
-                        target.inject === '不参与对话' ? '按需检索' : '不参与对话',
-                      )
-                    }}
-                    onOpenMemoryPage={(id) => {
-                      switchTab('memory')
-                      setMemoryDetailId(id)
-                    }}
-                    onOpenKnowledgePage={(id) => {
-                      switchTab('knowledge')
-                      setKnowledgeDetailId(id)
-                    }}
-                    onOpenExtensionsPage={() => switchTab('extensions')}
-                    onOpenProfileSettings={() => openSettings('memory', 'style')}
+                {/* 侧边浏览器或同底色右侧上下文栏（统一右侧工作区） */}
+                {browserOpen ? (
+                  <SideBrowserPreview
+                    key={demoVersion}
+                    activeTabId={browserTabId}
+                    expanded={browserExpanded}
+                    escDisabled={settingsOpen || accountMenuOpen}
+                    savedTabStatuses={savedBrowserStatuses}
+                    onSaveToKnowledge={saveBrowserTabToKnowledge}
+                    onQuoteToChat={quoteBrowserToChat}
                   />
+                ) : (
+                  showContext && (
+                    <ChatContextPanel
+                      chatMode={chatMode}
+                      drillView={contextDrill}
+                      onOpenDrill={setContextDrill}
+                      onPopDrill={() => setContextDrill(null)}
+                      profile={profile}
+                      profileProposal={profileProposal}
+                      manualKnowledgeSaved={manualKnowledgeSaved}
+                      memories={memories}
+                      knowledge={knowledge}
+                      mcpServers={mcpServers}
+                      skills={skills}
+                      commands={commands}
+                      handoffTargets={handoffTargets}
+                      onToggleMemoryInject={(id) => {
+                        const target = memories.find((m) => m.id === id)
+                        if (!target) return
+                        updateMemoryInject(
+                          id,
+                          target.inject === '不参与对话' ? '按需检索' : '不参与对话',
+                        )
+                      }}
+                      onOpenMemoryPage={(id) => {
+                        switchTab('memory')
+                        setMemoryDetailId(id)
+                      }}
+                      onOpenKnowledgePage={(id) => {
+                        switchTab('knowledge')
+                        setKnowledgeDetailId(id)
+                      }}
+                      onOpenExtensionsPage={() => switchTab('extensions')}
+                      onOpenProfileSettings={() => openSettings('memory', 'style')}
+                    />
+                  )
                 )}
               </div>
             )}
@@ -1760,11 +1989,7 @@ export function WorkbenchPreview() {
                 onTriggerReview={triggerReviewNow}
                 onToggleTodo={toggleTodo}
                 onSaveTodoToMemory={saveTodoToMemory}
-                onOpenChat={(mode) => {
-                  switchTab('chat')
-                  setChatMode(mode)
-                  setActiveConvId(mode === 'handoff' ? 'conv-handoff' : 'conv-review')
-                }}
+                onOpenChat={openChatByMode}
                 onOpenMemory={(filter = 'all', detailId) => {
                   switchTab('memory')
                   setMemoryFilter(filter)
@@ -1801,10 +2026,7 @@ export function WorkbenchPreview() {
                 onRestoreArchived={restoreArchivedMemory}
                 onUpdateInject={updateMemoryInject}
                 onUpdateType={updateMemoryType}
-                onOpenChat={(mode) => {
-                  switchTab('chat')
-                  setChatMode(mode)
-                }}
+                onOpenChat={openChatByMode}
                 onOpenEmbeddingSettings={() => openSettings('model', null)}
                 query={memoryQuery}
                 onQueryChange={setMemoryQuery}
@@ -1824,10 +2046,7 @@ export function WorkbenchPreview() {
                 onDecideKnowledge={decideKnowledge}
                 onMarkFresh={markKnowledgeFresh}
                 onDecideProposal={decideKnowledgeProposal}
-                onOpenChat={(mode) => {
-                  switchTab('chat')
-                  setChatMode(mode)
-                }}
+                onOpenChat={openChatByMode}
                 onOpenEmbeddingSettings={() => openSettings('model', null)}
                 query={knowledgeQuery}
                 onQueryChange={setKnowledgeQuery}
@@ -1906,6 +2125,35 @@ export function WorkbenchPreview() {
             onChangeEmbeddingPreset={(p) => {
               setDirty(true)
               setEmbeddingPreset(p)
+            }}
+            webSearchPreset={webSearchPreset}
+            onChangeWebSearchPreset={(preset) => {
+              setDirty(true)
+              setWebSearchPreset(preset)
+            }}
+            webSearchEnabled={webSearchEnabled}
+            onToggleWebSearch={() => {
+              setDirty(true)
+              setWebSearchEnabled((v) => !v)
+            }}
+            webExtractMode={webExtractMode}
+            onChangeWebExtractMode={(mode) => {
+              setDirty(true)
+              setWebExtractMode(mode)
+            }}
+            allowedSites={allowedSites}
+            onRemoveAllowedSite={(site) => {
+              setDirty(true)
+              setAllowedSites((prev) => prev.filter((item) => item !== site))
+            }}
+            onRestoreAllowedSites={() => {
+              setDirty(true)
+              setAllowedSites([...INITIAL_ALLOWED_SITES])
+            }}
+            cookiesCleared={cookiesCleared}
+            onClearCookies={() => {
+              setDirty(true)
+              setCookiesCleared(true)
             }}
             onClose={() => setSettingsOpen(false)}
           />

@@ -1,7 +1,7 @@
 export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extensions'
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
-export type SettingsSection = 'general' | 'model' | 'memory' | 'sync'
+export type SettingsSection = 'general' | 'model' | 'web' | 'memory' | 'sync'
 export type SettingsSubview = 'style' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
@@ -228,6 +228,7 @@ export interface PreviewShortcut {
   hint: string
   tab: WorkbenchTab
   chatMode?: ChatViewMode
+  openBrowser?: boolean
   extTab?: ExtSubTab
   extPluginId?: string
   settingsSection?: SettingsSection
@@ -241,6 +242,14 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
     hint: '三层工作台外壳、单底色富内容凹槽、顶盖交互卡与同底色上下文下钻',
     tab: 'chat',
     chatMode: 'review',
+  },
+  {
+    id: 'side-browser',
+    label: '侧边浏览器',
+    hint: 'Electron 独立分区网页标签、⌘F 悬浮查找、每标签缩放、块级标注与一键存入知识库',
+    tab: 'chat',
+    chatMode: 'review',
+    openBrowser: true,
   },
   {
     id: 'console',
@@ -275,6 +284,15 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
     extTab: 'mcp',
   },
   {
+    id: 'web-research',
+    label: '联网与网页',
+    hint: '联网搜索与网页提取服务商配置、侧边浏览器独立分区登录态管理',
+    tab: 'chat',
+    chatMode: 'review',
+    settingsSection: 'web',
+    settingsSubview: null,
+  },
+  {
     id: 'appearance',
     label: '双风格设置',
     hint: '860×620 双层同色设置弹窗，实时切换净灰 Satin / 暖纸 Warm 与明暗模式',
@@ -299,6 +317,15 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'model',
+    settingsSubview: null,
+  },
+  {
+    id: 'sync',
+    label: '多设备同步',
+    hint: 'S3 对象存储直连或自建 Sync Server，默认端到端加密与单串配置码接入',
+    tab: 'chat',
+    chatMode: 'review',
+    settingsSection: 'sync',
     settingsSubview: null,
   },
 ]
@@ -687,7 +714,7 @@ export const INITIAL_MEMORIES: MemoryItem[] = [
   {
     id: 'm-active-bg',
     content:
-      'Ledge 仓库采用 Tauri 2 外壳 + Bun/Hono TypeScript sidecar 架构，Agent 逻辑与持久化全部留在内核层。',
+      'Ledge 采用极薄 Electron 桌面外壳 + Bun/Hono TypeScript sidecar 架构，Agent 逻辑与持久化全部留在内核层。',
     type: '背景',
     status: 'active',
     inject: '按需检索',
@@ -864,30 +891,36 @@ export const INITIAL_KNOWLEDGE: KnowledgeItem[] = [
     versions: [{ version: 1, action: '导入', time: '11 月 26 日', note: '从 Markdown 文档导入' }],
   },
   {
-    id: 'k-tauri-stale',
-    title: 'Tauri 2 Sidecar 打包与签名实践指南',
+    id: 'k-electron-stale',
+    title: 'Electron WebContentsView 侧边浏览器与打包签名实践',
     kind: '网页',
     status: 'active',
     version: 1,
     stale: true,
-    staleReason: '来源网页正文较上次抓取发生变化（新增 macOS 公证与 entitlements 章节）',
+    staleReason: '来源网页正文较上次抓取发生变化（新增独立分区权限隔离与缩放章节）',
     summary:
-      '将编译后的 desk-core-aarch64-apple-darwin 放置于 src-tauri/binaries/ 并在 tauri.conf.json 注册 externalBin。',
-    body: '### 打包步骤\n1. 使用 `bun build --compile` 输出带目标三元组的单文件二进制；\n2. 在 `tauri.conf.json` 的 `bundle.externalBin` 注册路径；\n3. 附带本地原生动态库并在构建脚本内校验 `install_name_tool` 路径。',
+      '使用 WebContentsView 挂载独立持久化分区 persist:side-browser，配合 electron-builder 附带 Bun 内核二进制与原生动态库。',
+    body: '### 核心要点\n1. 使用 `WebContentsView` 与 `persist:side-browser` 独立分区隔离登录态与设备权限；\n2. 通过 `bun build --compile` 输出 `desk-core` 单文件内核并随 `extraResources` 打包；\n3. 打包后执行 `codesign --verify --deep --strict` 校验签名完整性。',
     meta: '可能过时 · 第 1 版 · 1 块',
-    time: '11 月 21 日',
+    time: '12 月 15 日',
     sourceType: 'url',
-    sourceLabel: 'https://v2.tauri.app/develop/sidecar/',
-    sources: [{ title: 'Tauri v2 External Binaries (Sidecar)', url: 'https://v2.tauri.app/develop/sidecar/', status: '正文有变化' }],
+    sourceLabel: 'https://www.electronjs.org/docs/latest/api/web-contents-view',
+    sources: [
+      {
+        title: 'Electron WebContentsView API',
+        url: 'https://www.electronjs.org/docs/latest/api/web-contents-view',
+        status: '正文有变化',
+      },
+    ],
     chunks: [
       {
         seq: 0,
-        heading: 'externalBin 配置',
+        heading: 'WebContentsView 分区隔离',
         tokens: 128,
-        text: '将编译后的二进制放入 src-tauri/binaries/ 并在 tauri.conf.json 中注册 externalBin。',
+        text: '为侧边浏览器分配 persist:side-browser 独立分区并挂载网络层导航门禁与设备权限拒绝策略。',
       },
     ],
-    versions: [{ version: 1, action: '网页导入', time: '11 月 21 日', note: '抓取自 v2.tauri.app' }],
+    versions: [{ version: 1, action: '网页导入', time: '12 月 15 日', note: '抓取自 electronjs.org' }],
   },
 ]
 
@@ -993,17 +1026,15 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
   },
   {
     id: 'web',
-    name: '读取网页',
-    desc: '把网页转成文字',
+    name: '联网与网页',
+    desc: '联网搜索、常驻读网页与侧边浏览器协同',
     icon: 'web',
-    tools: [{ id: 'read_webpage', name: '读取网页', risk: '读', permission: '自动执行' }],
-  },
-  {
-    id: 'clock',
-    name: '当前时间',
-    desc: '查现在的日期和时间',
-    icon: 'clock',
-    tools: [{ id: 'current_time', name: '当前时间', risk: '读', permission: '自动执行' }],
+    tools: [
+      { id: 'read_webpage', name: '读取网页', risk: '读', permission: '自动执行' },
+      { id: 'web_search', name: '联网搜索', risk: '读', permission: '需确认' },
+      { id: 'read_browser_tab', name: '读取侧边浏览器标签', risk: '读', permission: '自动执行' },
+      { id: 'browser_navigate', name: '控制侧边浏览器导航', risk: '写', permission: '需确认' },
+    ],
   },
   {
     id: 'ask',

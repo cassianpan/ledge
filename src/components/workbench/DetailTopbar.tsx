@@ -3,11 +3,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Globe,
+  Maximize2,
+  Minimize2,
   PanelLeft,
   PanelRight,
   Pin,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -35,14 +39,24 @@ export interface DetailTopbarProps {
     onBack: () => void
   } | null
   stepper?: TopbarStepper | null
-  // 右侧上下文栏开关（仅对话页激活，其余页面低对比禁态占位）
+  // 右侧工作区：上下文栏与侧边浏览器多标签（W9、E4）
   rightPanel?: {
     open: boolean
     onToggle: () => void
   } | null
+  browserDock?: {
+    open: boolean
+    expanded: boolean
+    activeTabId: string
+    tabs: readonly { id: string; title: string }[]
+    onToggleOpen: () => void
+    onSelectTab: (id: string) => void
+    onToggleExpand: () => void
+    onClose: () => void
+  } | null
 }
 
-// 全局 42px 顶栏（Layer 0 bg-side）：红黄绿灯 + 侧栏切换 + 声明式左槽 + 右侧「1 / N ‹ › | [panel-right]」
+// 全局 42px 顶栏（Layer 0 bg-side）：红黄绿灯 + 侧栏切换 + 声明式左槽 + 右侧工作区标签/步进/切换
 export function DetailTopbar({
   sidebarOpen,
   onToggleSidebar,
@@ -50,6 +64,7 @@ export function DetailTopbar({
   detailBreadcrumb,
   stepper,
   rightPanel,
+  browserDock,
 }: DetailTopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const canPrev = stepper ? stepper.index > 0 : false
@@ -81,7 +96,15 @@ export function DetailTopbar({
       </div>
 
       {/* 中左槽位：对话页「分组 / 标题 ▾」、详情页「< 返回 / 标题」、列表页严格留白 */}
-      <div className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-3">
+      <div
+        className={`h-full min-w-0 flex-1 items-center gap-1.5 pr-3 ${
+          browserDock?.open && browserDock.expanded
+            ? 'hidden'
+            : browserDock?.open
+              ? 'hidden lg:flex'
+              : 'flex'
+        }`}
+      >
         {detailBreadcrumb ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <button
@@ -103,7 +126,7 @@ export function DetailTopbar({
               {detailBreadcrumb.title}
             </span>
           </div>
-        ) : chatBreadcrumb ? (
+        ) : chatBreadcrumb && !(browserDock?.open && browserDock.expanded) ? (
           <div className="relative flex min-w-0 items-center gap-1.5">
             {chatBreadcrumb.group && (
               <>
@@ -188,8 +211,71 @@ export function DetailTopbar({
         ) : null}
       </div>
 
-      {/* 右端：详情步进器「1 / N ‹ › |」+ 固定 panel-right 槽位 */}
-      <div className="flex h-full shrink-0 items-center justify-end gap-2 pr-3">
+      {/* 右端：侧边浏览器顶栏标签 / 详情步进器 + 侧边浏览器与上下文栏开关 */}
+      <div
+        className={`flex h-full items-center justify-end gap-1.5 pr-3 ${
+          browserDock?.open ? 'min-w-0 flex-1 lg:flex-initial' : 'shrink-0'
+        }`}
+      >
+        {browserDock?.open && (
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1 lg:flex-initial">
+            <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {browserDock.tabs.map((tab) => {
+                const active = browserDock.activeTabId === tab.id
+                return (
+                  <div
+                    key={tab.id}
+                    className={`flex h-[28px] max-w-[132px] shrink-0 items-center gap-1 rounded-[7px] pr-1 pl-2 transition-colors duration-120 sm:max-w-[152px] ${
+                      active
+                        ? 'bg-side-active text-ink shadow-side-active'
+                        : 'text-ink3 hover:bg-hover'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => browserDock.onSelectTab(tab.id)}
+                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
+                    >
+                      <Globe className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
+                      <span
+                        className={`min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] tracking-[-0.01em] -translate-y-[0.5px] ${
+                          active ? 'font-medium' : 'font-normal'
+                        }`}
+                      >
+                        {tab.title}
+                      </span>
+                    </button>
+                    {active && (
+                      <button
+                        type="button"
+                        aria-label="关闭侧边浏览器"
+                        onClick={browserDock.onClose}
+                        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                      >
+                        <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={browserDock.onToggleExpand}
+              aria-label={browserDock.expanded ? '还原分栏' : '展开全宽'}
+              title={browserDock.expanded ? '还原分栏' : '展开全宽'}
+              className="hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover lg:inline-flex"
+            >
+              {browserDock.expanded ? (
+                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+              )}
+            </button>
+            <span aria-hidden="true" className="mx-0.5 h-3.5 w-px shrink-0 bg-line2" />
+          </div>
+        )}
+
         {stepper && stepper.total > 0 && (
           <>
             <div className="flex items-center gap-0.5">
@@ -219,6 +305,21 @@ export function DetailTopbar({
             </div>
             <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-line2" />
           </>
+        )}
+
+        {browserDock && (
+          <button
+            type="button"
+            onClick={browserDock.onToggleOpen}
+            aria-pressed={browserDock.open}
+            aria-label="侧边浏览器"
+            title="侧边浏览器"
+            className={`inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-120 ${
+              browserDock.open ? 'bg-sel text-ink' : 'text-ink3 hover:bg-hover'
+            }`}
+          >
+            <Globe className="h-4 w-4" strokeWidth={1.65} />
+          </button>
         )}
 
         {rightPanel ? (

@@ -22,9 +22,9 @@ export interface ReleaseEntry {
 export const RELEASES: ReleaseEntry[] = releasesFile.releases
 
 const LATEST_RELEASE = RELEASES[0] ?? {
-  version: '0.1.1',
-  tag: 'v0.1.1',
-  date: '2026-12-06',
+  version: '0.2.0',
+  tag: 'v0.2.0',
+  date: '2026-12-11',
   title: '',
   summary: '',
   sections: [],
@@ -137,6 +137,17 @@ export const ARCHITECTURE_GUARANTEES: readonly {
       { text: ' 混合检索，可选配 ' },
       { text: 'Ollama 或 LM Studio', strong: true },
       { text: ' 启用本地向量。' },
+    ],
+  },
+  {
+    label: '桌面隔离',
+    value: 'Electron 外壳与本地内核分离，浏览器独立分区',
+    parts: [
+      { text: '极薄 Electron 外壳仅承接窗口、托盘与原生 ' },
+      { text: 'WebContentsView', code: true },
+      { text: ' 侧边浏览器，业务与模型调用留在独立的 Bun 本地内核；侧边浏览器使用' },
+      { text: '独立持久化登录分区与网络层导航门禁', strong: true },
+      { text: '，默认拒绝摄像头、麦克风、定位与蓝牙权限。' },
     ],
   },
 ] as const
