@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react'
 import { CarbonTerminal } from './CarbonTerminal'
 import type { UiStyle } from './ThemeToggle'
 
-type ThinkingLevel = '关' | '低' | '中' | '高'
+type ThinkingLevel = '关' | '低' | '中' | '高' | '极高'
 
 const STYLE_CARDS: readonly {
   value: UiStyle
@@ -213,7 +213,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="chat-review" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                固定头部稳定命中前缀缓存，按需记忆与长对话规范重申挂在本轮尾部。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>查看窗口占用、引用记忆与已连接能力；提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，终端、代码、Diff、流程图与图表以单底色软凹槽呈现。
+                固定头部按协议自动命中提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组并提供<strong className="font-medium text-ink"> 5 档思考强度动态灰置</strong>，原生联网过程条与回答底部紧凑参考来源卡直接联动侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>；提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，富内容以单底色软凹槽呈现。
               </p>
             </div>
 
@@ -221,7 +221,7 @@ export function FeatureGrid() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-meta text-ink3">思考强度</span>
                 <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5">
-                  {(['关', '低', '中', '高'] as const).map((lvl) => (
+                  {(['关', '低', '中', '高', '极高'] as const).map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
@@ -236,9 +236,9 @@ export function FeatureGrid() {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rc-line pt-2.5 text-micro">
-                <span className="text-ink3">上下文下钻</span>
+                <span className="text-ink3">上下文与过程</span>
                 <div className="flex flex-wrap items-center gap-1.5 text-ink2">
-                  {['窗口占用', '记忆与知识', '子任务', '已连接能力'].map((part) => (
+                  {['窗口占用', '记忆与知识', '原生联网来源', '已连接能力'].map((part) => (
                     <span key={part} className="rounded border border-line bg-bg px-1.5 py-0.5">
                       {part}
                     </span>
@@ -363,23 +363,27 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="models" label="打开模型设置" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                接任意 <strong className="font-medium text-ink">OpenAI 兼容接口</strong>（云端服务或本地代理），拉取可用模型并维护上下文窗口和单价，<strong className="font-medium text-ink">换模型不需要搬迁历史记忆和知识库</strong>。向量检索支持 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong> 本地预设，密钥只保存在 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
+                支持<strong className="font-medium text-ink">多供应商并存与四套纯 fetch 底层协议</strong>，覆盖 OpenAI Chat、OpenAI Responses、Anthropic Messages 与 Google Gemini，内置 7 种厂商预设，兼顾官方直连、本地代理与本机模型。拉取列表自动过滤非对话模型并支持搜索勾选，单模型维护上下文窗口、可选输出上限、单价与<strong className="font-medium text-ink">四层联动能力档案</strong>，并按协议自动管理提示词缓存；向量检索支持沿用指定聊天供应商或本地 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong>，密钥按端点指纹存于 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
               </p>
             </div>
 
             <div className="mt-6 rounded-[10px] border border-rc-line bg-rc-well p-3.5">
               <div className="flex items-center justify-between text-micro">
-                <span className="font-medium text-ink">自由换模型，不丢上下文</span>
-                <span className="text-ink3">钥匙串存密钥</span>
+                <span className="font-medium text-ink">四协议直连 · 能力档案联动</span>
+                <span className="text-ink3">端点指纹钥匙串</span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5 text-micro text-ink2">
-                {['OpenAI 兼容接口', '单模型窗口与单价', 'Ollama / LM Studio', '只读子任务并发'].map(
-                  (item) => (
-                    <span key={item} className="rounded border border-line bg-bg px-2 py-1">
-                      {item}
-                    </span>
-                  ),
-                )}
+                {[
+                  '四套纯 fetch 协议',
+                  '多供应商与 7 种预设',
+                  '5 档思考能力档案',
+                  '按协议自动缓存',
+                  'Ollama / LM Studio',
+                ].map((item) => (
+                  <span key={item} className="rounded border border-line bg-bg px-2 py-1">
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
           </article>
@@ -476,23 +480,28 @@ export function FeatureGrid() {
                 </div>
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                支持配置 <strong className="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong> 搜索及网页提取服务，并统一四层网页读取链路（插件 URL 转换器 → 本机直连 → 隐藏侧边浏览器 → 授权云端提取）。右侧内嵌基于 Electron <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的<strong className="font-medium text-ink">侧边浏览器</strong>，使用独立持久化登录分区，支持多标签、后台降频、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 悬浮查找、每标签缩放、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 检查元素、块级标注引用与一键存为知识库。
+                模型原生联网集中在「联网与网页」设置中，默认开启且<strong className="font-medium text-ink">优先使用当前模型原生联网</strong>；单通道路由在模型不支持或接口拒参时自动回退外接搜索服务，覆盖 <strong className="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。联网引用以紧凑来源卡呈现并默认在右侧<strong className="font-medium text-ink">侧边浏览器</strong>打开，深度抓文统一走四层网页管线；基于 Electron <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的侧边浏览器使用独立持久化登录分区，支持多标签、后台降频、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 悬浮查找、每标签缩放、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 检查元素、块级标注引用与一键存为知识库。
               </p>
             </div>
 
             <div className="mt-6 rounded-[10px] border border-rc-line bg-rc-well p-3.5">
               <div className="flex items-center justify-between text-micro">
-                <span className="font-medium text-ink">独立登录分区与四层读取链路</span>
-                <span className="text-ink3">最多 8 标签 · 后台降频</span>
+                <span className="font-medium text-ink">原生联网单通道路由与四层网页读取</span>
+                <span className="text-ink3">默认开启 · 自动回退外接</span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5 text-micro text-ink2">
-                {['⌘F 悬浮查找', '每标签独立缩放', '⇧+右键检查元素', '划词 / 块级标注', '一键存知识库'].map(
-                  (tag) => (
-                    <span key={tag} className="rounded border border-line bg-bg px-2 py-0.5">
-                      {tag}
-                    </span>
-                  ),
-                )}
+                {[
+                  '原生联网优先',
+                  '紧凑来源卡',
+                  '⌘F 悬浮查找',
+                  '每标签独立缩放',
+                  '划词 / 块级标注',
+                  '一键存知识库',
+                ].map((tag) => (
+                  <span key={tag} className="rounded border border-line bg-bg px-2 py-0.5">
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
           </article>

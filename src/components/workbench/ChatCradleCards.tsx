@@ -13,8 +13,18 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CopyButton } from '../CopyButton'
-import type { ChatViewMode, HandoffTargetItem } from './data'
-import { type EffortLevel, INITIAL_MODELS, type PermissionLevel } from './ModelSettingsModal'
+import {
+  clampEffortLevel,
+  type ChatViewMode,
+  type DemoProviderItem,
+  EFFORT_LEVELS,
+  type EffortLevel,
+  effectiveEffortsOf,
+  effortDisabledTip,
+  type HandoffTargetItem,
+  PROVIDER_PROTOCOL_LABELS,
+  type PermissionLevel,
+} from './data'
 import { AttentionDot } from './primitives'
 
 type CradleQueueItem =
@@ -87,12 +97,15 @@ const DEMO_QUEUE: readonly CradleQueueItem[] = [
 
 interface ChatCradleComposerProps {
   chatMode: ChatViewMode
+  providers: DemoProviderItem[]
+  activeProviderId: string
   defaultModel: string
   defaultEffort: EffortLevel
   defaultPermission: PermissionLevel
-  onChangeModel: (m: string) => void
+  onChangeModelTarget: (providerId: string, modelId: string) => void
   onChangeEffort: (e: EffortLevel) => void
   onChangePermission: (p: PermissionLevel) => void
+  onOpenModelSettings: () => void
   // 外部交接相关
   enabledHandoffTargets: HandoffTargetItem[]
   activeHandoffTarget?: HandoffTargetItem
@@ -108,12 +121,15 @@ interface ChatCradleComposerProps {
 // 完整演示 AskCard（含下方输入框直答）、PermissionCard（普通写与高危红删除）以及 HandoffCard
 export function ChatCradleComposer({
   chatMode,
+  providers,
+  activeProviderId,
   defaultModel,
   defaultEffort,
   defaultPermission,
-  onChangeModel,
+  onChangeModelTarget,
   onChangeEffort,
   onChangePermission,
+  onOpenModelSettings,
   enabledHandoffTargets,
   activeHandoffTarget,
   handoffPrompt,
@@ -144,6 +160,28 @@ export function ChatCradleComposer({
   const [draft, setDraft] = useState('')
   const [showHandoffPrompt, setShowHandoffPrompt] = useState(false)
   const [handoffCollapsed, setHandoffCollapsed] = useState(false)
+
+  const enabledProviderGroups = providers
+    .filter((p) => p.enabled)
+    .map((p) => ({
+      provider: p,
+      models: p.models.filter((m) => m.enabled),
+    }))
+    .filter((group) => group.models.length > 0)
+
+  const resolvedGroup =
+    enabledProviderGroups.find((g) => g.provider.id === activeProviderId) ??
+    enabledProviderGroups[0]
+  const resolvedProvider = resolvedGroup?.provider
+  const resolvedModelEntry =
+    resolvedGroup?.models.find((m) => m.id === defaultModel) ?? resolvedGroup?.models[0]
+  const hasResolvedModel = Boolean(resolvedProvider && resolvedModelEntry)
+  const resolvedSupportedEfforts = resolvedModelEntry
+    ? effectiveEffortsOf(resolvedModelEntry)
+    : []
+  const resolvedEffort = hasResolvedModel
+    ? clampEffortLevel(defaultEffort, resolvedSupportedEfforts)
+    : '关'
 
   const pendingItems = DEMO_QUEUE.filter((item) => !resolvedMap[item.id])
   const safeIdx = Math.min(queueIndex, Math.max(0, pendingItems.length - 1))
@@ -576,63 +614,124 @@ export function ChatCradleComposer({
                 : ''}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {/* 模型与思考强度 Popover */}
+            {/* 模型与思考强度 Popover（按供应商分组 + 5 档思考动态灰置，输入框不加联网开关） */}
             <div className="relative">
               <button
                 type="button"
+                aria-label="模型与思考强度"
+                aria-expanded={composerMenu === 'model'}
                 onClick={() => setComposerMenu((cur) => (cur === 'model' ? null : 'model'))}
                 className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 transition-colors duration-120 ${
                   composerMenu === 'model' ? 'bg-sel text-ink' : 'hover:bg-hover'
                 }`}
               >
-                <span className="font-medium">{defaultModel}</span>
-                <span className="text-ink3">· {defaultEffort}</span>
+                <span className="max-w-[160px] truncate font-medium">
+                  {hasResolvedModel ? resolvedModelEntry?.id : '暂无可用模型'}
+                </span>
+                {hasResolvedModel && resolvedEffort !== '关' && (
+                  <span className="text-ink3">· {resolvedEffort}</span>
+                )}
                 <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
               </button>
               {composerMenu === 'model' && (
-                <div className="panel-fade-in absolute right-0 bottom-7 z-20 w-[230px] rounded-[10px] bg-bg p-2 shadow-pop">
-                  <div className="px-2 pb-1 text-micro text-ink3">模型</div>
-                  <div className="flex flex-col gap-0.5">
-                    {INITIAL_MODELS.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          onMarkDirty()
-                          onChangeModel(m.id)
-                        }}
-                        className={`flex h-7 cursor-pointer items-center justify-between rounded-[7px] px-2 font-mono text-micro transition-colors duration-120 ${
-                          defaultModel === m.id
-                            ? 'bg-sel font-medium text-ink'
-                            : 'text-ink2 hover:bg-hover'
-                        }`}
-                      >
-                        <span>{m.id}</span>
-                        <span className="text-ink3">{m.context}</span>
-                      </button>
-                    ))}
+                <div
+                  role="dialog"
+                  aria-label="选择模型"
+                  className="panel-fade-in absolute right-0 bottom-7 z-20 w-[308px] max-w-[calc(100vw-48px)] rounded-[12px] bg-bg p-1.5 shadow-pop"
+                >
+                  <div className="max-h-[250px] overflow-y-auto px-0.5">
+                    {enabledProviderGroups.length === 0 ? (
+                      <div className="px-2 py-3 text-center text-micro text-ink3">
+                        暂无已勾选模型，请在「模型与网关」勾选
+                      </div>
+                    ) : (
+                      enabledProviderGroups.map(({ provider, models: items }, idx) => (
+                        <div key={provider.id} className={idx > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
+                          <div className="flex items-center justify-between gap-2 px-2 py-1 text-micro text-ink3">
+                            <span className="truncate font-medium">{provider.name}</span>
+                            <span className="shrink-0 text-[10.5px] text-ink4">
+                              {PROVIDER_PROTOCOL_LABELS[provider.protocol]}
+                            </span>
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                            {items.map((m) => {
+                              const selected =
+                                resolvedProvider?.id === provider.id &&
+                                (resolvedModelEntry?.id ?? defaultModel) === m.id
+                              return (
+                                <button
+                                  key={`${provider.id}::${m.id}`}
+                                  type="button"
+                                  onClick={() => {
+                                    onMarkDirty()
+                                    onChangeModelTarget(provider.id, m.id)
+                                  }}
+                                  className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-[7px] px-2 text-left text-micro transition-colors duration-120 ${
+                                    selected
+                                      ? 'bg-sel font-medium text-ink'
+                                      : 'text-ink2 hover:bg-hover'
+                                  }`}
+                                >
+                                  <span className="inline-flex w-3 shrink-0 items-center justify-center">
+                                    {selected && <Check className="h-3 w-3 text-ink" strokeWidth={2.2} />}
+                                  </span>
+                                  <span className="min-w-0 flex-1 truncate font-mono">{m.id}</span>
+                                  <span className="tnum shrink-0 font-mono text-[10.5px] text-ink3">
+                                    {m.context}
+                                  </span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
-                  <div className="mt-2 border-t border-line pt-2">
-                    <div className="mb-1.5 px-2 text-micro text-ink3">思考强度</div>
-                    <div className="grid grid-cols-4 gap-0.5 rounded-md bg-soft p-0.5">
-                      {(['关', '低', '中', '高'] as const).map((lvl) => (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() => {
-                            onMarkDirty()
-                            onChangeEffort(lvl)
-                          }}
-                          className={`h-6 cursor-pointer rounded text-center transition-colors duration-120 ${
-                            defaultEffort === lvl
-                              ? 'bg-surface font-medium text-ink shadow-seg'
-                              : 'text-ink3 hover:bg-sel'
-                          }`}
-                        >
-                          {lvl}
-                        </button>
-                      ))}
+
+                  <div className="mt-1.5 border-t border-line pt-2 px-1">
+                    <div className="flex items-center justify-between gap-2 pb-1.5">
+                      <span className="pl-1 text-micro text-ink2">思考强度</span>
+                      <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5">
+                        {EFFORT_LEVELS.map((lvl) => {
+                          const supported =
+                            hasResolvedModel && resolvedSupportedEfforts.includes(lvl)
+                          const tip = hasResolvedModel
+                            ? effortDisabledTip(lvl, resolvedSupportedEfforts)
+                            : '请先启用至少一个供应商并勾选模型'
+                          return (
+                            <button
+                              key={lvl}
+                              type="button"
+                              disabled={!supported}
+                              title={tip}
+                              onClick={() => {
+                                onMarkDirty()
+                                onChangeEffort(lvl)
+                              }}
+                              className={`h-6 rounded px-2 text-center text-micro transition-colors duration-120 ${
+                                !supported
+                                  ? 'cursor-not-allowed text-ink4 opacity-40'
+                                  : resolvedEffort === lvl
+                                    ? 'cursor-pointer bg-surface font-medium text-ink shadow-seg'
+                                    : 'cursor-pointer text-ink3 hover:bg-sel'
+                              }`}
+                            >
+                              {lvl}
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposerMenu(null)
+                        onOpenModelSettings()
+                      }}
+                      className="flex h-7 w-full cursor-pointer items-center rounded-[7px] px-2 text-left text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                    >
+                      模型与网关设置…
+                    </button>
                   </div>
                 </div>
               )}

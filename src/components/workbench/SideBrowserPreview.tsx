@@ -95,8 +95,69 @@ export const INITIAL_BROWSER_TABS: readonly BrowserDemoTab[] = [
   },
 ]
 
+export const EXTRA_BROWSER_TABS: readonly BrowserDemoTab[] = [
+  {
+    id: 'bt-fts5',
+    title: 'SQLite FTS5 Extension 文档',
+    host: 'sqlite.org',
+    path: '/fts5.html',
+    heading: 'SQLite FTS5 全文检索扩展参考',
+    subtitle: 'SQLite 3 · Trigram 分词器与 BM25 相关性排序',
+    blocks: [
+      {
+        id: 'b-fts5-trigram',
+        tag: '<section class="trigram">',
+        title: 'Trigram 分词器与中文子串检索',
+        text: 'FTS5 内置 trigram 分词器支持无外部分词依赖的中文与混合代码子串匹配，单库本地即可实现毫秒级关键词召回。',
+      },
+      {
+        id: 'b-fts5-bm25',
+        tag: '<article class="bm25-rank">',
+        title: 'BM25 相关性得分与列权重',
+        text: '通过 bm25() 辅助函数为标题与正文分配不同权重，并与向量近邻检索结果经倒数排名融合生成最终排序。',
+      },
+    ],
+    markdown: `## SQLite FTS5 全文检索扩展参考
+
+- **中文子串匹配**：借助 \`trigram\` 分词器在离线环境下稳定检索中文词组与专有名词。
+- **相关性排序**：使用内置 \`bm25()\` 计算关键词得分，作为混合检索的第一路召回信号。`,
+  },
+  {
+    id: 'bt-rrf',
+    title: 'Reciprocal Rank Fusion 检索评估',
+    host: 'plg.uwaterloo.ca',
+    path: '/~gvcormac/cormacksigir09-rrf.pdf',
+    heading: 'Reciprocal Rank Fusion（RRF）多路召回融合',
+    subtitle: 'Cormack, Clarke & Buettcher · SIGIR 2009',
+    blocks: [
+      {
+        id: 'b-rrf-formula',
+        tag: '<section class="formula">',
+        title: '无需分数归一化的倒数排名公式',
+        text: 'RRF 按 1 / (k + rank) 累加各检索器的排名倒数，避免 BM25 与余弦相似度量纲不同导致的权重失衡。',
+      },
+      {
+        id: 'b-rrf-k60',
+        tag: '<article class="k-constant">',
+        title: '平滑常数 k = 60 的跨语料鲁棒性',
+        text: '实验表明 k = 60 在抑制头部单项异常高分的同时保留尾部共识条目，适合关键词与向量两路轻量融合。',
+      },
+    ],
+    markdown: `## Reciprocal Rank Fusion（RRF）多路召回融合
+
+- **排名融合公式**：\`score = sum(1 / (k + rank))\`，天然免去不同检索器分值标定。
+- **经验常数**：\`k = 60\` 在中文与混合语料 Top-5 召回测试中表现稳定。`,
+  },
+]
+
+export const ALL_BROWSER_TABS: readonly BrowserDemoTab[] = [
+  ...INITIAL_BROWSER_TABS,
+  ...EXTRA_BROWSER_TABS,
+]
+
 interface SideBrowserPreviewProps {
   activeTabId: string
+  tabs?: readonly BrowserDemoTab[]
   expanded: boolean
   escDisabled?: boolean
   savedTabStatuses: Record<string, 'pending' | 'active'>
@@ -152,13 +213,14 @@ function highlightMatches(
 
 export function SideBrowserPreview({
   activeTabId,
+  tabs = ALL_BROWSER_TABS,
   expanded,
   escDisabled = false,
   savedTabStatuses,
   onSaveToKnowledge,
   onQuoteToChat,
 }: SideBrowserPreviewProps) {
-  const tab = INITIAL_BROWSER_TABS.find((t) => t.id === activeTabId) ?? INITIAL_BROWSER_TABS[0]!
+  const tab = tabs.find((t) => t.id === activeTabId) ?? ALL_BROWSER_TABS.find((t) => t.id === activeTabId) ?? INITIAL_BROWSER_TABS[0]!
   const viewportRef = useRef<HTMLDivElement | null>(null)
 
   const [zoomByTab, setZoomByTab] = useState<Record<string, number>>({

@@ -6,7 +6,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 const TOC = [
   { href: '#install', label: '运行环境与升级' },
   { href: '#interface', label: '工作台与双风格外观' },
-  { href: '#models', label: '模型与本地向量' },
+  { href: '#models', label: '多协议模型与本地向量' },
   { href: '#web-browser', label: '联网与侧边浏览器' },
   { href: '#handoff', label: '外部交接配置' },
   { href: '#cli-mcp', label: '档案镜像与 CLI / MCP' },
@@ -32,7 +32,7 @@ const STYLE_COMBOS = [
 
 <BaseLayout
   title="使用文档 — Ledge"
-  description="Ledge 运行环境、三层工作台与双风格外观、模型与本地向量、联网研究与 Electron 侧边浏览器、外部交接、多设备同步及对外 CLI / MCP 使用指南。"
+  description="Ledge 运行环境、三层工作台与双风格外观、多协议模型与本地向量、原生联网研究与 Electron 侧边浏览器、外部交接、多设备同步及对外 CLI / MCP 使用指南。"
   activeNav="docs"
 >
   <main class="py-12 sm:py-16">
@@ -149,42 +149,61 @@ const STYLE_COMBOS = [
         </section>
 
         <section id="models" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">3. 模型与本地向量</h2>
+          <h2 class="text-page font-semibold text-ink">3. 多协议模型与本地向量</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            首次启动会通过三步引导完成供应商接入。Ledge 支持任意 OpenAI 兼容接口（云端服务或本机代理），API Key 统一存入 macOS 系统钥匙串，不落数据库与日志。
-          </p>
-          <div class="mt-4 rounded-[10px] border border-rc-line bg-rc-well p-4">
-            <div class="text-ui font-medium text-ink">本地向量混合检索（可选）</div>
-            <p class="mt-1.5 text-ui leading-[1.65] text-ink2">
-              在「设置 → 模型与网关」中可直接选用 <strong class="font-medium text-ink">Ollama</strong> 或{' '}
-              <strong class="font-medium text-ink">LM Studio</strong> 本地向量预设，结合内置的{' '}
-              <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 全文检索对记忆、知识库与对话片段建立混合索引。未配置向量服务时，记忆与知识库筛选行右侧以轻量胶囊（<strong class="font-medium text-ink">关键词检索 · 配置向量</strong>）提示，记忆详情页实时展示索引状态。
-            </p>
-          </div>
-        </section>
-
-        <section id="web-browser" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">4. 联网研究与侧边浏览器</h2>
-          <p class="mt-3 text-body leading-[1.7] text-ink2">
-            在「设置 → 联网与网页」中可按需配置搜索服务与网页提取服务，并配合主窗口右侧基于 Electron <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的<strong class="font-medium text-ink">侧边浏览器</strong>完成深度资料查阅与知识沉淀。
+            首次启动通过三步引导完成接入，后续可在「设置 → 模型与网关」同时配置多个模型供应商。每个供应商独立维护名称、底层协议、接口地址、启用开关与本机密钥；停用供应商时保留原配置与密钥，密钥统一存入 macOS 系统钥匙串并绑定端点指纹。
           </p>
 
           <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
-              <div class="text-ui font-semibold text-ink">联网搜索与四层网页读取</div>
+              <div class="text-ui font-semibold text-ink">多供应商与四套纯 fetch 底层协议</div>
               <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
-                搜索服务内置 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong> 预设（API Key 仅存系统钥匙串，未配置时不向模型暴露搜索工具）。网页提取支持复用搜索服务商或单独配置，对话读取与知识库抓取降级顺序固定为：插件 URL 转换器 → 本机直连 → 隐藏侧边浏览器 → 经你弹窗授权的云端提取，后台到期复查绝不自动扣费。
+                新建供应商内置 <strong class="font-medium text-ink">OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Ollama 与自定义</strong> 7 种预设，同时支持官方直连、本地聚合代理与本机模型。内核以纯 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">fetch</code> 实现 <strong class="font-medium text-ink">OpenAI Chat、OpenAI Responses、Anthropic Messages 与 Google Gemini</strong> 四套底层协议；拉取模型列表自动过滤非对话模型，并在设置页按供应商搜索勾选聊天菜单展示项，刷新列表时保留既有勾选。
               </p>
             </div>
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
-              <div class="text-ui font-semibold text-ink">独立登录分区与隐私边界</div>
+              <div class="text-ui font-semibold text-ink">5 档思考强度与四层能力档案</div>
               <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
-                侧边浏览器使用独立持久化分区（<code class="rounded bg-code px-1 py-0.5 font-mono text-micro">persist:side-browser</code>）保存站点登录态与 Cookie，不参与多设备同步，可随时在「设置 → 联网与网页」一键清除。全部请求经过网络层导航门禁，摄像头、麦克风、地理位置与蓝牙设备权限默认静默拒绝。
+                思考强度提供 <strong class="font-medium text-ink">关 / 低 / 中 / 高 / 极高</strong> 5 档，聊天模型菜单按供应商分组展示并按模型能力动态置灰不支持档位，切换模型时自动贴合至允许的最近档位。单模型能力档案由<strong class="font-medium text-ink">上游列表直读、内置模型族规则、运行期拒参自学习缓存与设置页手动覆盖</strong>四层联动维护，单模型同时支持配置可选单次输出上限。
               </p>
             </div>
           </div>
 
           <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">按协议全自动提示词缓存</strong>：对话与并行子任务按协议自动管理缓存，OpenAI Chat 保持稳定前缀，OpenAI Responses 按对话发送固定 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">prompt_cache_key</code>，Google Gemini 依托隐式前缀缓存，Anthropic Messages 在系统提示词、工具定义与历史稳定边界自动放置临时缓存断点。单步后台任务跳过写缓存断点，用量统计统一折算总输入口径并在开发者窗口区分写缓存与命中缓存。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">本地向量混合检索</strong>：在「设置 → 模型与网关」中可选用 <strong class="font-medium text-ink">Ollama</strong> 或 <strong class="font-medium text-ink">LM Studio</strong> 本地预设，或指定沿用某个已启用聊天供应商的密钥，结合内置 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 对记忆、知识库与对话片段建立混合索引。未配置向量服务时，记忆与知识库筛选行右侧以轻量胶囊「关键词检索 · 配置向量」提示。
+            </li>
+          </ul>
+        </section>
+
+        <section id="web-browser" class="scroll-mt-20 py-8">
+          <h2 class="text-page font-semibold text-ink">4. 联网研究与侧边浏览器</h2>
+          <p class="mt-3 text-body leading-[1.7] text-ink2">
+            「设置 → 联网与网页」集中管理<strong class="font-medium text-ink">模型原生联网</strong>、外接搜索与网页提取服务，并配合主窗口右侧基于 Electron <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">WebContentsView</code> 的<strong class="font-medium text-ink">侧边浏览器</strong>完成深度资料查阅与知识沉淀。
+          </p>
+
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="text-ui font-semibold text-ink">模型原生联网与单通道路由</div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                模型原生联网默认开启且采用<strong class="font-medium text-ink">优先模型原生</strong>策略，每轮对话或子任务仅启用单一搜索通道。当当前模型不支持原生联网、探针识破代理静默忽略搜索参数或运行期接口拒参时，系统自动回退至已配置的外接搜索服务（<strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>）。设置页支持切换「优先模型原生」「优先外接搜索」「仅外接搜索」或关闭原生联网；对话切为「逐项确认」档位时自动暂停服务端原生联网。
+              </p>
+            </div>
+            <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
+              <div class="text-ui font-semibold text-ink">接入探针、来源展示与四层抓文</div>
+              <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
+                OpenAI Responses、Anthropic Messages 与 Google Gemini 在接入保存或手动检测时对选定模型发送 1 次极短联网探针，以真实服务端搜索调用或引用元数据作为依据。搜索查询词与命中条数展示在对话过程条中，回答底部附带紧凑可点击<strong class="font-medium text-ink">参考来源卡</strong>并默认在侧边浏览器打开；完整正文读取与知识库来源核验由 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">read_webpage</code> 按「插件 URL 转换器 → 本机直连 → 隐藏侧边浏览器 → 授权云端提取」执行，原生联网触发后照常落入外部内容待审核边界。
+              </p>
+            </div>
+          </div>
+
+          <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
+            <li>
+              <strong class="font-medium text-ink">独立登录分区与隐私边界</strong>：侧边浏览器使用独立持久化分区 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">persist:side-browser</code> 保存站点登录态与 Cookie，可随时在「设置 → 联网与网页」一键清除；全部请求经过网络层导航门禁，摄像头、麦克风、地理位置与蓝牙权限默认静默拒绝。
+            </li>
             <li>
               <strong class="font-medium text-ink">多标签与资源控制</strong>：顶栏右侧统一承接最多 8 个网页标签、新建网页与通用「最大化 / 还原分栏」；非活跃后台标签自动降频，关闭最后一个标签即释放全部网页视图实例。
             </li>
@@ -321,7 +340,7 @@ sync.example.com {
               <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。
             </li>
             <li>
-              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥（模型 / 向量 / 联网 API Key、同步恢复密钥与 Token）、MCP / Skills / 本地命令 / 本地自定义插件路径、工具权限、永久允许站点、侧边浏览器登录态与 Cookie、运行记录及派生索引绝不上传远端；新设备拉取服务配置后只需补填本机 API Key。
+              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥（模型 / 向量 / 联网 API Key、同步恢复密钥与 Token）、联网探针与运行期自学习能力缓存、MCP / Skills / 本地命令 / 本地自定义插件路径、工具权限、永久允许站点、侧边浏览器登录态与 Cookie、运行记录及派生索引均留在本机；多供应商配置、模型勾选与手动能力覆盖随同步空间同步，当远端变更某供应商地址或协议时，本机自动停用旧密钥并提示重填。
             </li>
           </ul>
         </section>

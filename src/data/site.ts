@@ -75,11 +75,11 @@ export const PRINCIPLES: readonly {
   },
   {
     index: '03',
-    title: '支持扩展，也可给其他工具读取',
+    title: '多协议直连，也可给其他工具读取',
     parts: [
-      { text: '可以接入任意 ' },
-      { text: 'OpenAI 兼容接口', strong: true },
-      { text: '、本机 Ollama / LM Studio 向量、' },
+      { text: '支持多供应商并存与 ' },
+      { text: 'OpenAI Chat / Responses、Anthropic Messages、Google Gemini', strong: true },
+      { text: ' 四套纯 fetch 底层协议，搭配本机 Ollama / LM Studio 向量与 ' },
       { text: 'MCP、Skills、本地命令与自定义插件', strong: true },
       { text: '；也能通过 ' },
       { text: '~/.ledge/profile.md 镜像、ledge 命令行、按需 MCP 或外部交接', strong: true },
@@ -106,11 +106,11 @@ export const ARCHITECTURE_GUARANTEES: readonly {
   },
   {
     label: '密钥托管',
-    value: '只进 macOS 系统钥匙串',
+    value: '系统钥匙串与端点指纹绑定',
     parts: [
-      { text: '模型 API Key 和远程令牌' },
-      { text: '不进数据库、不进日志、不进运行记录', strong: true },
-      { text: '，导出记录前会自动去掉请求头里的凭据。' },
+      { text: '模型 API Key 与远程令牌仅存 macOS 系统钥匙串并' },
+      { text: '绑定端点指纹', strong: true },
+      { text: '，同步变更接口地址或协议后本机自动停用旧密钥并提示重填；运行记录落盘前自动移除认证请求头与 URL 密钥参数。' },
     ],
   },
   {
@@ -126,11 +126,13 @@ export const ARCHITECTURE_GUARANTEES: readonly {
   },
   {
     label: '模型与检索',
-    value: '不绑定模型供应商',
+    value: '多供应商四协议纯 fetch 直连',
     parts: [
-      { text: '接入任意 ' },
-      { text: 'OpenAI 兼容接口', strong: true },
-      { text: '（云端或本地代理），按模型管理上下文窗口与单价；内置 ' },
+      { text: '支持多供应商并存，以纯 ' },
+      { text: 'fetch', code: true },
+      { text: ' 适配 ' },
+      { text: 'OpenAI Chat / Responses、Anthropic Messages 与 Google Gemini', strong: true },
+      { text: ' 四套底层协议，维护模型能力档案、5 档思考强度、按协议自动提示词缓存与模型原生联网单通道路由；内置 ' },
       { text: 'FTS5', code: true },
       { text: ' 全文与 ' },
       { text: 'sqlite-vec', code: true },

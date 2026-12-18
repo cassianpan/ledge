@@ -7,6 +7,368 @@ export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
 export type McpServerPermission = '按风险' | '自动执行' | '需确认'
 
+export type ProviderProtocol = 'openai-chat' | 'openai-responses' | 'anthropic' | 'gemini'
+export type EffortLevel = '关' | '低' | '中' | '高' | '极高'
+export type PermissionLevel = '逐项确认' | '低风险自动' | '全部放行'
+export type NativeSearchPriority = 'native_first' | 'external_first' | 'external_only'
+export type NativeSearchSupport = 'supported' | 'unsupported' | 'unknown'
+export type ManualNativeSearchOption = 'auto' | 'supported' | 'unsupported'
+
+export const EFFORT_LEVELS: readonly EffortLevel[] = ['关', '低', '中', '高', '极高']
+
+export const PROVIDER_PROTOCOL_LABELS: Record<ProviderProtocol, string> = {
+  'openai-chat': 'OpenAI Chat',
+  'openai-responses': 'OpenAI Responses',
+  anthropic: 'Anthropic Messages',
+  gemini: 'Google Gemini',
+}
+
+export const PROVIDER_PROTOCOL_DESCS: Record<ProviderProtocol, string> = {
+  'openai-chat': '兼容 OpenAI、DeepSeek、Ollama 与本地代理',
+  'openai-responses': '支持 OpenAI 原生推理、提示词缓存与服务端联网搜索',
+  anthropic: '支持 Claude 思考模式、自动提示词缓存与服务端联网搜索',
+  gemini: '支持 Gemini 思考配置、隐式缓存与 Google 搜索检索',
+}
+
+export interface ProviderPresetItem {
+  id: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'openrouter' | 'ollama' | 'custom'
+  label: string
+  protocol: ProviderProtocol
+  baseUrl: string
+  sampleModels: readonly string[]
+}
+
+export const PROVIDER_PRESETS: readonly ProviderPresetItem[] = [
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    protocol: 'openai-chat',
+    baseUrl: 'https://api.openai.com/v1',
+    sampleModels: ['gpt-5.2', 'gpt-4.1', 'o4-mini'],
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic',
+    protocol: 'anthropic',
+    baseUrl: 'https://api.anthropic.com',
+    sampleModels: ['claude-opus-4-6', 'claude-sonnet-4-5', 'claude-haiku-4-5'],
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    protocol: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com',
+    sampleModels: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek',
+    protocol: 'openai-chat',
+    baseUrl: 'https://api.deepseek.com/v1',
+    sampleModels: ['deepseek-reasoner', 'deepseek-chat'],
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    protocol: 'openai-chat',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    sampleModels: ['anthropic/claude-sonnet-4-5', 'openai/gpt-5.2'],
+  },
+  {
+    id: 'ollama',
+    label: 'Ollama',
+    protocol: 'openai-chat',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    sampleModels: ['qwen3:32b', 'deepseek-r1:14b'],
+  },
+  {
+    id: 'custom',
+    label: '自定义',
+    protocol: 'openai-chat',
+    baseUrl: '',
+    sampleModels: ['gpt-5.2', 'claude-sonnet-4-5'],
+  },
+]
+
+export const NATIVE_SEARCH_PRIORITY_OPTIONS: readonly {
+  value: NativeSearchPriority
+  label: string
+}[] = [
+  { value: 'native_first', label: '优先模型原生' },
+  { value: 'external_first', label: '优先外接搜索' },
+  { value: 'external_only', label: '仅外接搜索' },
+]
+
+export interface DemoModelItem {
+  id: string
+  context: string
+  maxTokens?: number
+  source: 'remote' | 'manual'
+  enabled: boolean
+  inputPrice: string
+  outputPrice: string
+  supportedEfforts: readonly EffortLevel[]
+  effortSource: '来自供应商列表' | '内置模型规则' | '手动覆盖'
+  nativeSearch: NativeSearchSupport
+  nativeSearchSource: '已按接口结果自动判定' | '来自供应商列表' | '内置模型规则' | '手动覆盖'
+  manualEfforts?: readonly EffortLevel[]
+  manualNativeSearch?: ManualNativeSearchOption
+}
+
+export interface DemoProviderItem {
+  id: string
+  name: string
+  protocol: ProviderProtocol
+  baseUrl: string
+  enabled: boolean
+  connected: boolean
+  models: DemoModelItem[]
+}
+
+export interface DemoSearchSourceItem {
+  title: string
+  url: string
+  host: string
+  snippet: string
+  browserTabId?: string
+}
+
+export interface DemoNativeSearchTrace {
+  queries: readonly string[]
+  durationText: string
+  thinkingDurationText: string
+  thinkingPreview: string
+  sources: readonly DemoSearchSourceItem[]
+}
+
+export function clampEffortLevel(
+  requested: EffortLevel,
+  supported: readonly EffortLevel[],
+): EffortLevel {
+  if (supported.length === 0) return '关'
+  if (supported.includes(requested)) return requested
+  const targetIdx = EFFORT_LEVELS.indexOf(requested)
+  let best = supported[0] ?? '关'
+  let bestDist = Math.abs(EFFORT_LEVELS.indexOf(best) - targetIdx)
+  for (const candidate of supported) {
+    const idx = EFFORT_LEVELS.indexOf(candidate)
+    const dist = Math.abs(idx - targetIdx)
+    if (dist < bestDist || (dist === bestDist && idx < EFFORT_LEVELS.indexOf(best))) {
+      best = candidate
+      bestDist = dist
+    }
+  }
+  return best
+}
+
+export function effectiveEffortsOf(model: DemoModelItem): readonly EffortLevel[] {
+  return model.manualEfforts && model.manualEfforts.length > 0
+    ? model.manualEfforts
+    : model.supportedEfforts
+}
+
+export function effortDisabledTip(
+  effort: EffortLevel,
+  supported: readonly EffortLevel[],
+): string | undefined {
+  if (supported.includes(effort)) return undefined
+  const nonReasoningOnly = supported.length === 1 && supported[0] === '关'
+  if (nonReasoningOnly) return '该模型不支持思考模式'
+  if (effort === '关') return '该模型不支持关闭思考'
+  return '该模型不支持此思考档位'
+}
+
+export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
+  {
+    id: 'p-anthropic',
+    name: 'Anthropic',
+    protocol: 'anthropic',
+    baseUrl: 'https://api.anthropic.com',
+    enabled: true,
+    connected: true,
+    models: [
+      {
+        id: 'claude-opus-4-6',
+        context: '200k',
+        maxTokens: 32000,
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥36',
+        outputPrice: '¥180',
+        supportedEfforts: ['关', '低', '中', '高', '极高'],
+        effortSource: '来自供应商列表',
+        nativeSearch: 'supported',
+        nativeSearchSource: '已按接口结果自动判定',
+      },
+      {
+        id: 'claude-sonnet-4-5',
+        context: '200k',
+        maxTokens: 16384,
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥21',
+        outputPrice: '¥105',
+        supportedEfforts: ['关', '低', '中', '高'],
+        effortSource: '来自供应商列表',
+        nativeSearch: 'supported',
+        nativeSearchSource: '已按接口结果自动判定',
+      },
+      {
+        id: 'claude-haiku-4-5',
+        context: '200k',
+        source: 'remote',
+        enabled: false,
+        inputPrice: '¥7',
+        outputPrice: '¥35',
+        supportedEfforts: ['关', '低', '中'],
+        effortSource: '来自供应商列表',
+        nativeSearch: 'supported',
+        nativeSearchSource: '来自供应商列表',
+      },
+    ],
+  },
+  {
+    id: 'p-openai',
+    name: 'OpenAI',
+    protocol: 'openai-responses',
+    baseUrl: 'https://api.openai.com/v1',
+    enabled: true,
+    connected: true,
+    models: [
+      {
+        id: 'gpt-5.2',
+        context: '256k',
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥18',
+        outputPrice: '¥72',
+        supportedEfforts: ['关', '低', '中', '高', '极高'],
+        effortSource: '内置模型规则',
+        nativeSearch: 'supported',
+        nativeSearchSource: '已按接口结果自动判定',
+      },
+      {
+        id: 'gpt-4.1',
+        context: '1M',
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥14',
+        outputPrice: '¥56',
+        supportedEfforts: ['关'],
+        effortSource: '内置模型规则',
+        nativeSearch: 'supported',
+        nativeSearchSource: '来自供应商列表',
+      },
+    ],
+  },
+  {
+    id: 'p-gemini',
+    name: 'Google Gemini',
+    protocol: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com',
+    enabled: true,
+    connected: true,
+    models: [
+      {
+        id: 'gemini-2.5-pro',
+        context: '1M',
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥9',
+        outputPrice: '¥36',
+        supportedEfforts: ['低', '中', '高', '极高'],
+        effortSource: '来自供应商列表',
+        nativeSearch: 'supported',
+        nativeSearchSource: '已按接口结果自动判定',
+      },
+      {
+        id: 'gemini-2.5-flash',
+        context: '1M',
+        source: 'remote',
+        enabled: false,
+        inputPrice: '¥2',
+        outputPrice: '¥8',
+        supportedEfforts: ['关', '低', '中', '高'],
+        effortSource: '来自供应商列表',
+        nativeSearch: 'supported',
+        nativeSearchSource: '来自供应商列表',
+      },
+    ],
+  },
+  {
+    id: 'p-local',
+    name: '本地代理',
+    protocol: 'openai-chat',
+    baseUrl: 'http://127.0.0.1:3425/v1',
+    enabled: true,
+    connected: true,
+    models: [
+      {
+        id: 'deepseek-reasoner',
+        context: '128k',
+        maxTokens: 8192,
+        source: 'remote',
+        enabled: true,
+        inputPrice: '¥4',
+        outputPrice: '¥16',
+        supportedEfforts: ['低', '中', '高'],
+        effortSource: '内置模型规则',
+        nativeSearch: 'unsupported',
+        nativeSearchSource: '内置模型规则',
+      },
+      {
+        id: 'deepseek-chat',
+        context: '128k',
+        source: 'remote',
+        enabled: false,
+        inputPrice: '¥2',
+        outputPrice: '¥8',
+        supportedEfforts: ['关'],
+        effortSource: '内置模型规则',
+        nativeSearch: 'unsupported',
+        nativeSearchSource: '内置模型规则',
+      },
+    ],
+  },
+]
+
+export const DEMO_NATIVE_SEARCH: DemoNativeSearchTrace = {
+  queries: ['sqlite-vec arm64 混合检索性能', 'Electron WebContentsView 独立分区'],
+  durationText: '0.9 秒',
+  thinkingDurationText: '1.8 秒',
+  thinkingPreview: '先核对 sqlite-vec 与 FTS5 的离线混合检索基准，再整理方案对比表与迁移差异。',
+  sources: [
+    {
+      title: 'sqlite-vec KNN 与混合检索参考',
+      url: 'https://alexgarcia.xyz/sqlite-vec/features/knn',
+      host: 'alexgarcia.xyz',
+      snippet: '单库 SQLite 向量索引与 FTS5 倒数排名融合实践',
+      browserTabId: 'bt-sqlite',
+    },
+    {
+      title: 'Electron WebContentsView API',
+      url: 'https://www.electronjs.org/docs/latest/api/web-contents-view',
+      host: 'electronjs.org',
+      snippet: '独立持久化分区与后台标签降频说明',
+      browserTabId: 'bt-electron',
+    },
+    {
+      title: 'SQLite FTS5 Extension 文档',
+      url: 'https://sqlite.org/fts5.html',
+      host: 'sqlite.org',
+      snippet: 'Trigram 分词与 BM25 相关性排序参数',
+      browserTabId: 'bt-fts5',
+    },
+    {
+      title: 'Reciprocal Rank Fusion 检索评估',
+      url: 'https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf',
+      host: 'plg.uwaterloo.ca',
+      snippet: 'RRF 常数 k=60 在多路召回中的鲁棒性基准',
+      browserTabId: 'bt-rrf',
+    },
+  ],
+}
+
 export interface ProfileState {
   name: string
   role: string
@@ -239,7 +601,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、单底色富内容凹槽、顶盖交互卡与同底色上下文下钻',
+    hint: '三层工作台外壳、原生联网过程条与参考来源卡、富内容凹槽、五档思考与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },
@@ -286,7 +648,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'web-research',
     label: '联网与网页',
-    hint: '联网搜索与网页提取服务商配置、侧边浏览器独立分区登录态管理',
+    hint: '模型原生联网与三档路由优先级、外接搜索与网页提取、侧边浏览器独立分区登录态',
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'web',
@@ -313,7 +675,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'models',
     label: '模型与网关',
-    hint: 'OpenAI 兼容接入点、Ollama / LM Studio 本地向量、默认模型与定价',
+    hint: '多供应商并存与四套纯 fetch 底层协议、模型筛选勾选、五档思考与单模型能力覆盖',
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'model',

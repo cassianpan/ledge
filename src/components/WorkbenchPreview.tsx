@@ -33,6 +33,13 @@ import { DetailTopbar, type TopbarStepper } from './workbench/DetailTopbar'
 import {
   type BuiltinPermission,
   type ChatViewMode,
+  clampEffortLevel,
+  DEMO_NATIVE_SEARCH,
+  type DemoModelItem,
+  type DemoProviderItem,
+  EFFORT_LEVELS,
+  type EffortLevel,
+  effectiveEffortsOf,
   type ExtSubTab,
   INITIAL_ACTIVITIES,
   INITIAL_BUILTIN_GROUPS,
@@ -45,14 +52,18 @@ import {
   INITIAL_PROFILE,
   INITIAL_PROFILE_PROPOSAL,
   INITIAL_PROFILE_REVISIONS,
+  INITIAL_PROVIDERS,
   INITIAL_SKILLS,
   INITIAL_TODOS,
   type InjectionMode,
   type McpServerPermission,
   type MemoryItem,
+  type NativeSearchPriority,
+  type PermissionLevel,
   PREVIEW_SHORTCUTS,
   type PreviewShortcut,
   type ProfileState,
+  type ProviderProtocol,
   type SettingsSection,
   type SettingsSubview,
   SIDEBAR_GROUPS,
@@ -69,10 +80,8 @@ import {
   MemoryWorkspaceView,
 } from './workbench/MemoryAndKnowledgeViews'
 import {
-  type EffortLevel,
   INITIAL_ALLOWED_SITES,
   ModelSettingsModal,
-  type PermissionLevel,
   type WebExtractMode,
   type WebSearchPresetId,
 } from './workbench/ModelSettingsModal'
@@ -90,6 +99,7 @@ import {
   RichTerminalPreview,
 } from './workbench/RichPreviewBlocks'
 import {
+  ALL_BROWSER_TABS,
   type BrowserDemoTab,
   INITIAL_BROWSER_TABS,
   SideBrowserPreview,
@@ -157,6 +167,68 @@ const DEMO_TERMINAL_OUTPUT = `✓ sqlite-vec 扩展加载正常 (vec0.dylib · a
 ✓ 写入 128 条中文知识片段并建立 FTS5 + 向量索引
 ✓ 混合检索 Top-5 命中率 92.0% · P95 耗时 14ms`
 
+function cloneInitialProviders(): DemoProviderItem[] {
+  return INITIAL_PROVIDERS.map((p) => ({
+    ...p,
+    models: p.models.map((m) => ({
+      ...m,
+      supportedEfforts: [...m.supportedEfforts],
+      ...(m.manualEfforts ? { manualEfforts: [...m.manualEfforts] } : {}),
+    })),
+  }))
+}
+
+interface ModelDemoState {
+  providers: DemoProviderItem[]
+  defaultProviderId: string
+  defaultModel: string
+  defaultEffort: EffortLevel
+}
+
+function createInitialModelDemoState(): ModelDemoState {
+  return {
+    providers: cloneInitialProviders(),
+    defaultProviderId: 'p-anthropic',
+    defaultModel: 'claude-sonnet-4-5',
+    defaultEffort: '中',
+  }
+}
+
+// 纯函数收敛默认 (供应商, 模型, 思考强度) 目标，彻底消除异步回调旧快照竞态（MP1、MP5）
+function reconcileModelState(
+  providers: DemoProviderItem[],
+  curProviderId: string,
+  curModelId: string,
+  curEffort: EffortLevel,
+): ModelDemoState {
+  const activeProvider = providers.find((p) => p.enabled && p.id === curProviderId)
+  const activeModel = activeProvider?.models.find((m) => m.enabled && m.id === curModelId)
+  if (activeProvider && activeModel) {
+    return {
+      providers,
+      defaultProviderId: activeProvider.id,
+      defaultModel: activeModel.id,
+      defaultEffort: clampEffortLevel(curEffort, effectiveEffortsOf(activeModel)),
+    }
+  }
+  const fallbackProvider = providers.find((p) => p.enabled && p.models.some((m) => m.enabled))
+  const fallbackModel = fallbackProvider?.models.find((m) => m.enabled)
+  if (fallbackProvider && fallbackModel) {
+    return {
+      providers,
+      defaultProviderId: fallbackProvider.id,
+      defaultModel: fallbackModel.id,
+      defaultEffort: clampEffortLevel(curEffort, effectiveEffortsOf(fallbackModel)),
+    }
+  }
+  return {
+    providers,
+    defaultProviderId: '',
+    defaultModel: '',
+    defaultEffort: '关',
+  }
+}
+
 export function WorkbenchPreview() {
   const { theme, style, setTheme, setStyle } = useSiteAppearance()
 
@@ -181,11 +253,17 @@ export function WorkbenchPreview() {
   const [browserOpen, setBrowserOpen] = useState(false)
   const [browserExpanded, setBrowserExpanded] = useState(false)
   const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
+  const [openBrowserTabs, setOpenBrowserTabs] = useState<BrowserDemoTab[]>(() => [
+    ...INITIAL_BROWSER_TABS,
+  ])
   const [browserQuotesByChat, setBrowserQuotesByChat] = useState<
     Record<string, { id: string; title: string; host: string; excerpt: string }[]>
   >({})
 
   // 联网与网页设置状态（统一纳入持久化与重置演示）
+  const [nativeSearchEnabled, setNativeSearchEnabled] = useState(true)
+  const [nativeSearchPriority, setNativeSearchPriority] =
+    useState<NativeSearchPriority>('native_first')
   const [webSearchPreset, setWebSearchPreset] = useState<WebSearchPresetId>('tavily')
   const [webSearchEnabled, setWebSearchEnabled] = useState(true)
   const [webExtractMode, setWebExtractMode] = useState<WebExtractMode>('reuse_search')
@@ -207,9 +285,10 @@ export function WorkbenchPreview() {
   const [proposalCardOpen, setProposalCardOpen] = useState(false)
   const [pendingMemoryExpanded, setPendingMemoryExpanded] = useState(false)
   const [recallOpen, setRecallOpen] = useState(false)
+  const [processTraceOpen, setProcessTraceOpen] = useState(true)
 
-  const [defaultModel, setDefaultModel] = useState('claude-sonnet-4-5')
-  const [defaultEffort, setDefaultEffort] = useState<EffortLevel>('中')
+  const [modelState, setModelState] = useState<ModelDemoState>(createInitialModelDemoState)
+  const { providers, defaultProviderId, defaultModel, defaultEffort } = modelState
   const [defaultPermission, setDefaultPermission] = useState<PermissionLevel>('低风险自动')
   const [subtaskConcurrency, setSubtaskConcurrency] = useState(3)
   const [embeddingPreset, setEmbeddingPreset] = useState<'ollama' | 'lmstudio'>('ollama')
@@ -606,11 +685,11 @@ export function WorkbenchPreview() {
     setBuiltinGroups(INITIAL_BUILTIN_GROUPS)
     setPlugins(INITIAL_PLUGINS)
     setSkills(INITIAL_SKILLS)
-    setDefaultModel('claude-sonnet-4-5')
-    setDefaultEffort('中')
+    setModelState(createInitialModelDemoState())
     setDefaultPermission('低风险自动')
     setSubtaskConcurrency(3)
     setEmbeddingPreset('ollama')
+    setProcessTraceOpen(true)
     setHandoffTargetId('claude')
     setHandoffOpenedTarget(null)
     setReviewRunCount(0)
@@ -618,7 +697,10 @@ export function WorkbenchPreview() {
     setBrowserOpen(false)
     setBrowserExpanded(false)
     setBrowserTabId('bt-electron')
+    setOpenBrowserTabs([...INITIAL_BROWSER_TABS])
     setBrowserQuotesByChat({})
+    setNativeSearchEnabled(true)
+    setNativeSearchPriority('native_first')
     setWebSearchPreset('tavily')
     setWebSearchEnabled(true)
     setWebExtractMode('reuse_search')
@@ -632,6 +714,149 @@ export function WorkbenchPreview() {
     setMemoryQuery('')
     setKnowledgeQuery('')
     setDirty(false)
+  }
+
+  // 多供应商与能力档案联动逻辑（全部经函数式更新基于最新状态收敛，避免异步探针旧闭包覆盖）
+  function changeModelTarget(providerId: string, modelId: string) {
+    setDirty(true)
+    setModelState((prev) =>
+      reconcileModelState(prev.providers, providerId, modelId, prev.defaultEffort),
+    )
+  }
+
+  function changeDefaultEffort(effort: EffortLevel) {
+    setDirty(true)
+    setModelState((prev) =>
+      reconcileModelState(prev.providers, prev.defaultProviderId, prev.defaultModel, effort),
+    )
+  }
+
+  function toggleProviderEnabled(providerId: string) {
+    setDirty(true)
+    setModelState((prev) => {
+      const nextList = prev.providers.map((p) =>
+        p.id === providerId ? { ...p, enabled: !p.enabled } : p,
+      )
+      return reconcileModelState(
+        nextList,
+        prev.defaultProviderId,
+        prev.defaultModel,
+        prev.defaultEffort,
+      )
+    })
+  }
+
+  function saveProviderConfig(
+    providerId: string | 'new',
+    input: { name: string; protocol: ProviderProtocol; baseUrl: string; model: string },
+  ) {
+    setDirty(true)
+    setModelState((prev) => {
+      if (providerId === 'new') {
+        const newId = `p-custom-${Date.now()}`
+        const supportsNative = input.protocol !== 'openai-chat'
+        const newProvider: DemoProviderItem = {
+          id: newId,
+          name: input.name,
+          protocol: input.protocol,
+          baseUrl: input.baseUrl,
+          enabled: true,
+          connected: true,
+          models: [
+            {
+              id: input.model,
+              context: '200k',
+              source: 'remote',
+              enabled: true,
+              inputPrice: '¥12',
+              outputPrice: '¥48',
+              supportedEfforts: [...EFFORT_LEVELS],
+              effortSource: '内置模型规则',
+              nativeSearch: supportsNative ? 'supported' : 'unsupported',
+              nativeSearchSource: supportsNative ? '已按接口结果自动判定' : '内置模型规则',
+            },
+          ],
+        }
+        return reconcileModelState(
+          [...prev.providers, newProvider],
+          prev.defaultProviderId,
+          prev.defaultModel,
+          prev.defaultEffort,
+        )
+      }
+      const nextList = prev.providers.map((p) => {
+        if (p.id !== providerId) return p
+        const hasModel = p.models.some((m) => m.id === input.model)
+        const supportsNative = input.protocol !== 'openai-chat'
+        const nextModels: DemoModelItem[] = hasModel
+          ? p.models
+          : [
+              {
+                id: input.model,
+                context: '200k',
+                source: 'manual',
+                enabled: true,
+                inputPrice: '¥12',
+                outputPrice: '¥48',
+                supportedEfforts: [...EFFORT_LEVELS],
+                effortSource: '内置模型规则',
+                nativeSearch: supportsNative ? 'supported' : 'unsupported',
+                nativeSearchSource: '内置模型规则',
+              },
+              ...p.models,
+            ]
+        return {
+          ...p,
+          name: input.name,
+          protocol: input.protocol,
+          baseUrl: input.baseUrl,
+          models: nextModels,
+        }
+      })
+      return reconcileModelState(
+        nextList,
+        prev.defaultProviderId,
+        prev.defaultModel,
+        prev.defaultEffort,
+      )
+    })
+  }
+
+  function deleteProviderConfig(providerId: string) {
+    setDirty(true)
+    setModelState((prev) => {
+      const remaining = prev.providers.filter((p) => p.id !== providerId)
+      if (remaining.length === 0) return prev
+      return reconcileModelState(
+        remaining,
+        prev.defaultProviderId,
+        prev.defaultModel,
+        prev.defaultEffort,
+      )
+    })
+  }
+
+  function updateProviderModel(
+    providerId: string,
+    modelId: string,
+    patch: Partial<DemoModelItem>,
+  ) {
+    setDirty(true)
+    setModelState((prev) => {
+      const nextList = prev.providers.map((p) => {
+        if (p.id !== providerId) return p
+        return {
+          ...p,
+          models: p.models.map((m) => (m.id === modelId ? { ...m, ...patch } : m)),
+        }
+      })
+      return reconcileModelState(
+        nextList,
+        prev.defaultProviderId,
+        prev.defaultModel,
+        prev.defaultEffort,
+      )
+    })
   }
 
   // 业务状态更新函数
@@ -746,13 +971,25 @@ export function WorkbenchPreview() {
 
   // 由当前知识库派生各网页标签的保存状态，避免拒绝待入库后状态卡死
   const savedBrowserStatuses: Record<string, 'pending' | 'active'> = {}
-  for (const tab of INITIAL_BROWSER_TABS) {
+  for (const tab of ALL_BROWSER_TABS) {
     const existing = knowledge.find(
       (k) => k.id === `k-browser-${tab.id}` && k.status !== 'archived',
     )
     if (existing) {
       savedBrowserStatuses[tab.id] = existing.status === 'active' ? 'active' : 'pending'
     }
+  }
+
+  function openSourceInSideBrowser(tabId: string) {
+    const targetTab = ALL_BROWSER_TABS.find((t) => t.id === tabId) ?? INITIAL_BROWSER_TABS[0]
+    if (!targetTab) return
+    setOpenBrowserTabs((prev) =>
+      prev.some((t) => t.id === targetTab.id) ? prev : [...prev, targetTab],
+    )
+    setBrowserTabId(targetTab.id)
+    setBrowserOpen(true)
+    setBrowserExpanded(false)
+    setShowContext(false)
   }
 
   function saveBrowserTabToKnowledge(tab: BrowserDemoTab) {
@@ -1117,7 +1354,7 @@ export function WorkbenchPreview() {
                   open: browserOpen,
                   expanded: browserExpanded,
                   activeTabId: browserTabId,
-                  tabs: INITIAL_BROWSER_TABS,
+                  tabs: openBrowserTabs,
                   onToggleOpen: () => {
                     if (browserOpen) {
                       setBrowserOpen(false)
@@ -1572,6 +1809,64 @@ export function WorkbenchPreview() {
                           把 sqlite-vec 冒烟结果、方案对比表、RRF 融合链路和表结构 Diff 整理出来；另外记住本地联调优先走代理，技术对比末尾都要给一句推荐方案。
                         </div>
 
+                        {/* 模型原生联网过程条（M33 ProcessTrace：完成态中性无色，展示查询词与命中条数） */}
+                        <div className="flex flex-col">
+                          <button
+                            type="button"
+                            aria-expanded={processTraceOpen}
+                            onClick={() => setProcessTraceOpen((v) => !v)}
+                            className="-ml-2 inline-flex h-[30px] cursor-pointer items-center gap-2 self-start rounded-[8px] px-2 text-ui text-ink3 transition-colors duration-120 hover:bg-hover"
+                          >
+                            <CircleEllipsis
+                              className="h-[15px] w-[15px] shrink-0 text-ink3"
+                              strokeWidth={1.65}
+                            />
+                            <span className="min-w-0 truncate">
+                              已完成 · 思考 {DEMO_NATIVE_SEARCH.thinkingDurationText} · 原生联网命中{' '}
+                              {DEMO_NATIVE_SEARCH.sources.length} 条
+                            </span>
+                            <ChevronRight
+                              className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                                processTraceOpen ? 'rotate-90' : ''
+                              }`}
+                              strokeWidth={2}
+                            />
+                          </button>
+                          {processTraceOpen && (
+                            <div className="mt-1 mb-0.5 ml-[7px] flex flex-col border-l-2 border-line2 pl-[17px]">
+                              <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
+                                <CircleEllipsis
+                                  className="h-[15px] w-[15px] shrink-0 text-ink3"
+                                  strokeWidth={1.65}
+                                />
+                                <span className="shrink-0 text-ink2">思考</span>
+                                <span className="min-w-0 flex-1 truncate text-ink3">
+                                  {DEMO_NATIVE_SEARCH.thinkingPreview}
+                                </span>
+                                <span className="tnum shrink-0 text-meta text-ink3">
+                                  {DEMO_NATIVE_SEARCH.thinkingDurationText}
+                                </span>
+                              </div>
+                              <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
+                                <Globe
+                                  className="h-[15px] w-[15px] shrink-0 text-ink3"
+                                  strokeWidth={1.65}
+                                />
+                                <span className="shrink-0 text-ink2">原生联网</span>
+                                <span className="min-w-0 flex-1 truncate text-ink3">
+                                  {DEMO_NATIVE_SEARCH.queries.join(' · ')}
+                                </span>
+                                <span className="tnum shrink-0 text-meta text-ink3">
+                                  命中 {DEMO_NATIVE_SEARCH.sources.length} 条
+                                </span>
+                                <span className="tnum shrink-0 text-meta text-ink3">
+                                  {DEMO_NATIVE_SEARCH.durationText}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
                         {/* 可折叠只读终端块（展开以 1px border-rc-line 分隔，无复制按钮） */}
                         <RichTerminalPreview
                           command="bun run smoke --sqlite-vec --profile=arm64"
@@ -1611,6 +1906,41 @@ export function WorkbenchPreview() {
                           title="发布前门禁提示"
                           body="打包 Apple Silicon 正式版前须验证 vec0.dylib 动态库加载与混合检索冒烟，避免离线环境回退为纯关键词。"
                         />
+
+                        {/* 回答底部紧凑可点击参考来源卡（M33 SearchSourcesCard：完成态中性无色，点击在侧边浏览器打开） */}
+                        <section
+                          aria-label="参考来源"
+                          className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface px-3 py-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-meta text-ink3">
+                            <span className="flex items-center gap-1.5 font-medium text-ink2">
+                              <Globe className="h-[13px] w-[13px] text-ink3" strokeWidth={1.65} />
+                              <span>参考来源</span>
+                              <span className="tnum font-normal text-ink3">
+                                {DEMO_NATIVE_SEARCH.sources.length}
+                              </span>
+                            </span>
+                            <span className="text-micro text-ink4">点击在侧边浏览器打开</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {DEMO_NATIVE_SEARCH.sources.map((source) => (
+                              <button
+                                key={source.url}
+                                type="button"
+                                title={`${source.title}\n${source.snippet}`}
+                                onClick={() => {
+                                  openSourceInSideBrowser(source.browserTabId ?? 'bt-sqlite')
+                                }}
+                                className="inline-flex max-w-[260px] min-w-0 cursor-pointer items-center gap-1.5 rounded-[7px] border border-line bg-bg px-2 py-1 text-left text-meta transition-colors duration-120 hover:bg-hover"
+                              >
+                                <span className="min-w-0 truncate text-ink">{source.title}</span>
+                                <span className="shrink-0 text-micro text-ink4">
+                                  {source.host}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </section>
 
                         {/* 助手底部轻量操作行：存为知识 + 显式记忆撤销行 */}
                         <div className="flex flex-wrap items-center gap-2 pt-0.5 text-micro text-ink3">
@@ -1898,12 +2228,18 @@ export function WorkbenchPreview() {
                   <ChatCradleComposer
                     key={demoVersion}
                     chatMode={chatMode}
+                    providers={providers}
+                    activeProviderId={defaultProviderId}
                     defaultModel={defaultModel}
                     defaultEffort={defaultEffort}
                     defaultPermission={defaultPermission}
-                    onChangeModel={setDefaultModel}
-                    onChangeEffort={setDefaultEffort}
-                    onChangePermission={setDefaultPermission}
+                    onChangeModelTarget={changeModelTarget}
+                    onChangeEffort={changeDefaultEffort}
+                    onChangePermission={(p) => {
+                      setDirty(true)
+                      setDefaultPermission(p)
+                    }}
+                    onOpenModelSettings={() => openSettings('model', null)}
                     enabledHandoffTargets={enabledHandoffTargets}
                     activeHandoffTarget={activeHandoffTarget}
                     handoffPrompt={handoffPrompt}
@@ -1926,6 +2262,7 @@ export function WorkbenchPreview() {
                   <SideBrowserPreview
                     key={demoVersion}
                     activeTabId={browserTabId}
+                    tabs={openBrowserTabs}
                     expanded={browserExpanded}
                     escDisabled={settingsOpen || accountMenuOpen}
                     savedTabStatuses={savedBrowserStatuses}
@@ -2101,16 +2438,16 @@ export function WorkbenchPreview() {
             onSaveProfile={saveProfileEdits}
             onRollbackProfile={rollbackProfileTo}
             onDecideProfileProposal={decideProfileProposal}
+            providers={providers}
+            defaultProviderId={defaultProviderId}
             defaultModel={defaultModel}
-            onChangeModel={(m) => {
-              setDirty(true)
-              setDefaultModel(m)
-            }}
+            onChangeDefaultTarget={changeModelTarget}
+            onToggleProvider={toggleProviderEnabled}
+            onSaveProvider={saveProviderConfig}
+            onDeleteProvider={deleteProviderConfig}
+            onUpdateModel={updateProviderModel}
             defaultEffort={defaultEffort}
-            onChangeEffort={(e) => {
-              setDirty(true)
-              setDefaultEffort(e)
-            }}
+            onChangeEffort={changeDefaultEffort}
             defaultPermission={defaultPermission}
             onChangePermission={(p) => {
               setDirty(true)
@@ -2125,6 +2462,16 @@ export function WorkbenchPreview() {
             onChangeEmbeddingPreset={(p) => {
               setDirty(true)
               setEmbeddingPreset(p)
+            }}
+            nativeSearchEnabled={nativeSearchEnabled}
+            onToggleNativeSearch={() => {
+              setDirty(true)
+              setNativeSearchEnabled((v) => !v)
+            }}
+            nativeSearchPriority={nativeSearchPriority}
+            onChangeNativeSearchPriority={(priority) => {
+              setDirty(true)
+              setNativeSearchPriority(priority)
             }}
             webSearchPreset={webSearchPreset}
             onChangeWebSearchPreset={(preset) => {
