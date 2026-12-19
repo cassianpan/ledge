@@ -189,7 +189,7 @@ const STYLE_COMBOS = [
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
               <div class="text-ui font-semibold text-ink">统一联网搜索与自动回退</div>
               <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
-                对话中的联网检索统一经 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">web_search</code> 工具触发，在「逐项确认」「低风险自动」「全部放行」等所有权限档位下均可按规则确认执行。系统默认<strong class="font-medium text-ink">优先调用当前对话模型执行联网检索</strong>，遇到模型不支持或调用失败时自动切换至已配置的外接搜索服务，支持 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。设置页可随时切换「优先模型原生」「优先外接搜索」「仅外接搜索」或关闭模型原生联网。
+                对话中的联网检索统一经 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">web_search</code> 工具触发，支持单次批量检索多个同主题关键词及时间范围、域名过滤，在「逐项确认」「低风险自动」「全部放行」等所有权限档位下均可按规则确认执行。系统默认<strong class="font-medium text-ink">优先通过模型原生联网检索</strong>，可在「设置 → 联网与网页」单独指定轻量搜索模型（跨供应商复用），遇到模型不支持或调用失败时自动切换至已配置的外接搜索服务，支持 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。设置页可随时切换「优先模型原生」「优先外接搜索」「仅外接搜索」或关闭模型原生联网。
               </p>
             </div>
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">

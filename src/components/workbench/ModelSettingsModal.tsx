@@ -162,6 +162,8 @@ interface ModelSettingsModalProps {
   onToggleNativeSearch: () => void
   nativeSearchPriority: NativeSearchPriority
   onChangeNativeSearchPriority: (priority: NativeSearchPriority) => void
+  nativeSearchTarget: string
+  onChangeNativeSearchTarget: (target: string) => void
   webSearchPreset: WebSearchPresetId
   onChangeWebSearchPreset: (preset: WebSearchPresetId) => void
   webSearchEnabled: boolean
@@ -207,6 +209,8 @@ export function ModelSettingsModal({
   onToggleNativeSearch,
   nativeSearchPriority,
   onChangeNativeSearchPriority,
+  nativeSearchTarget,
+  onChangeNativeSearchTarget,
   webSearchPreset,
   onChangeWebSearchPreset,
   webSearchEnabled,
@@ -1355,7 +1359,7 @@ export function ModelSettingsModal({
                         <div className="font-medium text-ink">模型原生联网</div>
                         <div className="text-micro text-ink3">
                           {nativeSearchEnabled
-                            ? '优先通过当前对话模型执行联网检索，不支持时自动回退外接搜索'
+                            ? '开启后由当前对话模型或下方指定的搜索模型执行联网检索，不支持时自动回退外接搜索'
                             : '已关闭，仅使用下方配置的外接搜索服务'}
                         </div>
                       </div>
@@ -1365,6 +1369,35 @@ export function ModelSettingsModal({
                         label="启用模型原生联网"
                         onChange={onToggleNativeSearch}
                       />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-ink">搜索模型</div>
+                        <div className="text-micro text-ink3">
+                          {nativeSearchTarget === '__follow__'
+                            ? '默认跟随当前对话模型；指定轻量模型可加快检索，也让不支持原生联网的对话模型能联网'
+                            : '当前固定由所选模型执行原生联网检索'}
+                        </div>
+                      </div>
+                      <select
+                        aria-label="搜索模型"
+                        value={nativeSearchTarget}
+                        disabled={!nativeSearchEnabled || nativeSearchPriority === 'external_only'}
+                        onChange={(e) => onChangeNativeSearchTarget(e.target.value)}
+                        className="h-7 min-w-[160px] max-w-[220px] rounded-[7px] border border-line bg-surface px-2 text-micro text-ink outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <option value="__follow__">跟随当前对话</option>
+                        {providers
+                          .filter((p) => p.enabled && p.protocol !== 'openai-chat')
+                          .flatMap((p) =>
+                            p.models.map((m) => (
+                              <option key={`${p.id}::${m.id}`} value={`${p.id}::${m.id}`}>
+                                {p.name} · {m.id}
+                              </option>
+                            )),
+                          )}
+                      </select>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 py-3">

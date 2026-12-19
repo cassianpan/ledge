@@ -262,6 +262,7 @@ export function WorkbenchPreview() {
   const [nativeSearchEnabled, setNativeSearchEnabled] = useState(true)
   const [nativeSearchPriority, setNativeSearchPriority] =
     useState<NativeSearchPriority>('native_first')
+  const [nativeSearchTarget, setNativeSearchTarget] = useState<string>('__follow__')
   const [webSearchPreset, setWebSearchPreset] = useState<WebSearchPresetId>('tavily')
   const [webSearchEnabled, setWebSearchEnabled] = useState(true)
   const [webExtractMode, setWebExtractMode] = useState<WebExtractMode>('reuse_search')
@@ -697,6 +698,7 @@ export function WorkbenchPreview() {
     setBrowserQuotesByChat({})
     setNativeSearchEnabled(true)
     setNativeSearchPriority('native_first')
+    setNativeSearchTarget('__follow__')
     setWebSearchPreset('tavily')
     setWebSearchEnabled(true)
     setWebExtractMode('reuse_search')
@@ -2456,6 +2458,11 @@ export function WorkbenchPreview() {
             onChangeNativeSearchPriority={(priority) => {
               setDirty(true)
               setNativeSearchPriority(priority)
+            }}
+            nativeSearchTarget={nativeSearchTarget}
+            onChangeNativeSearchTarget={(target) => {
+              setDirty(true)
+              setNativeSearchTarget(target)
             }}
             webSearchPreset={webSearchPreset}
             onChangeWebSearchPreset={(preset) => {
