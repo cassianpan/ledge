@@ -29,8 +29,9 @@ export const PROVIDER_PROTOCOL_DESCS: Record<ProviderProtocol, string> = {
 }
 
 export interface ProviderPresetItem {
-  id: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'openrouter' | 'ollama' | 'custom'
+  id: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'openrouter' | 'magpie' | 'ollama' | 'custom'
   label: string
+  defaultName?: string
   protocol: ProviderProtocol
   baseUrl: string
   sampleModels: readonly string[]
@@ -73,6 +74,14 @@ export const PROVIDER_PRESETS: readonly ProviderPresetItem[] = [
     sampleModels: ['anthropic/claude-sonnet-4-5', 'openai/gpt-5.2'],
   },
   {
+    id: 'magpie',
+    label: 'Magpie / 本地代理',
+    defaultName: 'Magpie',
+    protocol: 'openai-chat',
+    baseUrl: 'http://127.0.0.1:3425',
+    sampleModels: ['gpt-5.2', 'deepseek-v4.1'],
+  },
+  {
     id: 'ollama',
     label: 'Ollama',
     protocol: 'openai-chat',
@@ -82,6 +91,7 @@ export const PROVIDER_PRESETS: readonly ProviderPresetItem[] = [
   {
     id: 'custom',
     label: '自定义',
+    defaultName: '',
     protocol: 'openai-chat',
     baseUrl: '',
     sampleModels: ['gpt-5.2', 'claude-sonnet-4-5'],

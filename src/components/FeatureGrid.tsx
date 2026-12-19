@@ -363,7 +363,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="models" label="打开模型设置" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                支持<strong className="font-medium text-ink">同时接入多家模型服务与本地模型</strong>，内置 OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Ollama 与自定义预设，兼顾官方直连、本地代理与本机模型。拉取列表自动过滤非对话模型并支持搜索勾选，按模型<strong className="font-medium text-ink">自动匹配可用思考档位</strong>与提示词缓存；向量检索支持沿用聊天供应商或连接本地 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong>，所有密钥均保存在 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
+                支持<strong className="font-medium text-ink">同时接入多家模型服务与本地模型</strong>，内置 OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Magpie / 本地代理、Ollama 与自定义预设，兼顾官方直连、本地代理与本机模型。拉取列表自动过滤非对话模型并支持搜索勾选，按模型<strong className="font-medium text-ink">自动匹配可用思考档位</strong>与提示词缓存；向量检索支持沿用聊天供应商或连接本地 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong>，所有密钥均保存在 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
               </p>
             </div>
 

@@ -229,7 +229,7 @@ export function ModelSettingsModal({
   const [siteDraft, setSiteDraft] = useState('')
   const [siteSearch, setSiteSearch] = useState('')
 
-  // 供应商编辑器状态（7 种厂商预设，接口格式折叠在高级项中）
+  // 供应商编辑器状态（8 种厂商预设，接口格式折叠在高级项中）
   const [editingProviderId, setEditingProviderId] = useState<string | 'new' | null>(null)
   const [editorPresetId, setEditorPresetId] = useState<string>('openai')
   const [editorName, setEditorName] = useState('OpenAI')
@@ -283,7 +283,7 @@ export function ModelSettingsModal({
       const preset = PROVIDER_PRESETS[0]!
       setEditingProviderId('new')
       setEditorPresetId(preset.id)
-      setEditorName(preset.label)
+      setEditorName(preset.defaultName ?? preset.label)
       setEditorProtocol(preset.protocol)
       setEditorBaseUrl(preset.baseUrl)
       setEditorModel(preset.sampleModels[0] ?? 'gpt-5.2')
@@ -303,7 +303,7 @@ export function ModelSettingsModal({
     const preset = PROVIDER_PRESETS.find((p) => p.id === presetId)
     if (!preset) return
     setEditorPresetId(preset.id)
-    setEditorName(preset.id === 'custom' ? '' : preset.label)
+    setEditorName(preset.defaultName ?? preset.label)
     setEditorProtocol(preset.protocol)
     setEditorBaseUrl(preset.baseUrl)
     setEditorModel(preset.sampleModels[0] ?? '')
@@ -880,7 +880,7 @@ export function ModelSettingsModal({
                       <div className="min-w-0">
                         <div className="font-medium text-ink">地址</div>
                         <div className="text-micro text-ink3">
-                          接口根路径，例如 https://api.openai.com/v1
+                          接口地址，例如 https://api.openai.com/v1 或 http://127.0.0.1:3425
                         </div>
                       </div>
                       <input
@@ -889,7 +889,7 @@ export function ModelSettingsModal({
                         required
                         value={editorBaseUrl}
                         onChange={(e) => setEditorBaseUrl(e.target.value)}
-                        placeholder="https://api.openai.com/v1"
+                        placeholder="https://api.openai.com/v1 或 http://127.0.0.1:3425"
                         className="h-8 w-[290px] max-w-full rounded-[8px] border border-line2 bg-soft px-2.5 font-mono text-meta text-ink placeholder:font-sans"
                       />
                     </div>
