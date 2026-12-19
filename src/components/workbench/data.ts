@@ -569,7 +569,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、联网搜索过程条与参考来源卡、富内容凹槽、五档思考与上下文下钻',
+    hint: '三层工作台外壳、联网搜索过程条与可折叠参考来源、富内容凹槽、五档思考与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },

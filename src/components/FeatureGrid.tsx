@@ -213,7 +213,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="chat-review" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；联网搜索过程条与回答底部的紧凑参考来源卡直接联动侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，富内容以单底色软凹槽呈现。
+                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；联网搜索过程条与回答底部的可折叠参考来源直接联动侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，富内容以单底色软凹槽呈现。
               </p>
             </div>
 
@@ -480,7 +480,7 @@ export function FeatureGrid() {
                 </div>
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                联网搜索在「联网与网页」设置中集中管理，<strong className="font-medium text-ink">优先调用当前模型执行联网检索</strong>，不支持或失败时自动切换外接搜索服务，覆盖 <strong className="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。联网结果以参考来源卡呈现在回答底部并默认在右侧<strong className="font-medium text-ink">侧边浏览器</strong>打开；信任站点在独立子页中管理，读取时免弹窗确认。侧边浏览器使用独立本地登录容器，支持多标签、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 悬浮查找、每标签缩放、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 检查元素、块级标注引用与一键存为知识库。
+                联网搜索在「联网与网页」设置中集中管理，<strong className="font-medium text-ink">优先调用当前模型执行联网检索</strong>，不支持或失败时自动切换外接搜索服务，覆盖 <strong className="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。联网结果以可折叠参考来源行呈现在回答底部并默认在右侧<strong className="font-medium text-ink">侧边浏览器</strong>打开；信任站点在独立子页中管理，读取时免弹窗确认。侧边浏览器使用独立本地登录容器，支持多标签、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 悬浮查找、每标签缩放、<code className="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 检查元素、块级标注引用与一键存为知识库。
               </p>
             </div>
 

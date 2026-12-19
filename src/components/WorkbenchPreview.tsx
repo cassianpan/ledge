@@ -281,6 +281,7 @@ export function WorkbenchPreview() {
   const [profileProposal, setProfileProposal] = useState(INITIAL_PROFILE_PROPOSAL)
   const [savedMemoryUndone, setSavedMemoryUndone] = useState(false)
   const [manualKnowledgeSaved, setManualKnowledgeSaved] = useState(false)
+  const [sourcesOpen, setSourcesOpen] = useState(false)
   const [proposalCardOpen, setProposalCardOpen] = useState(false)
   const [pendingMemoryExpanded, setPendingMemoryExpanded] = useState(false)
   const [recallOpen, setRecallOpen] = useState(false)
@@ -674,6 +675,7 @@ export function WorkbenchPreview() {
     setProfileProposal(INITIAL_PROFILE_PROPOSAL)
     setSavedMemoryUndone(false)
     setManualKnowledgeSaved(false)
+    setSourcesOpen(false)
     setProposalCardOpen(false)
     setPendingMemoryExpanded(false)
     setRecallOpen(false)
@@ -1898,39 +1900,42 @@ export function WorkbenchPreview() {
                           body="打包 Apple Silicon 正式版前须验证 vec0.dylib 动态库加载与混合检索冒烟，避免离线环境回退为纯关键词。"
                         />
 
-                        {/* 回答底部紧凑可点击参考来源卡（完成态中性无色，点击在侧边浏览器打开） */}
-                        <section
-                          aria-label="参考来源"
-                          className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface px-3 py-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-meta text-ink3">
-                            <span className="flex items-center gap-1.5 font-medium text-ink2">
-                              <Globe className="h-[13px] w-[13px] text-ink3" strokeWidth={1.65} />
-                              <span>参考来源</span>
-                              <span className="tnum font-normal text-ink3">
-                                {DEMO_WEB_SEARCH.sources.length}
-                              </span>
-                            </span>
-                            <span className="text-micro text-ink4">点击在侧边浏览器打开</span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {DEMO_WEB_SEARCH.sources.map((source) => (
-                              <button
-                                key={source.url}
-                                type="button"
-                                title={`${source.title}\n${source.snippet}`}
-                                onClick={() => {
-                                  openSourceInSideBrowser(source.browserTabId ?? 'bt-sqlite')
-                                }}
-                                className="inline-flex max-w-[260px] min-w-0 cursor-pointer items-center gap-1.5 rounded-[7px] border border-line bg-bg px-2 py-1 text-left text-meta transition-colors duration-120 hover:bg-hover"
-                              >
-                                <span className="min-w-0 truncate text-ink">{source.title}</span>
-                                <span className="shrink-0 text-micro text-ink4">
-                                  {source.host}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
+                        {/* 回答底部可折叠参考来源行（默认收起为一行无框小字，点击展开列表并在侧边浏览器打开） */}
+                        <section aria-label="参考来源" className="flex flex-col">
+                          <button
+                            type="button"
+                            aria-expanded={sourcesOpen}
+                            onClick={() => setSourcesOpen((prev) => !prev)}
+                            className="-ml-1.5 flex cursor-pointer items-center gap-1.5 self-start rounded-[6px] px-1.5 py-0.5 text-meta text-ink3 transition-colors duration-120 hover:bg-hover"
+                          >
+                            <Globe className="h-[13px] w-[13px] shrink-0 text-ink3" strokeWidth={1.65} />
+                            <span>参考来源</span>
+                            <span className="tnum text-ink4">· {DEMO_WEB_SEARCH.sources.length}</span>
+                            <ChevronRight
+                              className={`h-3 w-3 shrink-0 transition-transform duration-150 ${sourcesOpen ? 'rotate-90' : ''}`}
+                              strokeWidth={2}
+                            />
+                          </button>
+                          {sourcesOpen && (
+                            <div className="mt-1 ml-[7px] flex flex-col gap-0.5 border-l border-line pl-3.5">
+                              {DEMO_WEB_SEARCH.sources.map((source) => (
+                                <button
+                                  key={source.url}
+                                  type="button"
+                                  title={`${source.title}\n${source.snippet}`}
+                                  onClick={() => {
+                                    openSourceInSideBrowser(source.browserTabId ?? 'bt-sqlite')
+                                  }}
+                                  className="-ml-1.5 flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[6px] px-1.5 py-1 text-left text-meta transition-colors duration-120 hover:bg-hover"
+                                >
+                                  <span className="min-w-0 truncate text-ink2">{source.title}</span>
+                                  <span className="shrink-0 text-micro text-ink4">
+                                    {source.host}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </section>
 
                         {/* 助手底部轻量操作行：存为知识 + 显式记忆撤销行 */}
