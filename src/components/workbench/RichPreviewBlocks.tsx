@@ -510,7 +510,7 @@ export function RichBarChartPreview({
   )
 }
 
-// 6. 冷暖联动表头表格（thead 跟随 bg-rc-head 在 Satin/Warm 间自动切换冷暖）
+// 6. 冷暖联动表头表格（thead 跟随 bg-rc-head 在 Satin/Warm 间自动切换冷暖，悬停右上角支持复制与放大弹窗）
 export function RichTablePreview({
   headers,
   rows,
@@ -518,35 +518,96 @@ export function RichTablePreview({
   headers: readonly string[]
   rows: readonly (readonly string[])[]
 }) {
-  return (
-    <div className="overflow-x-auto rounded-[10px] border border-line bg-bg">
-      <table className="w-full border-collapse text-left text-meta">
-        <thead className="bg-rc-head text-ink2">
-          <tr>
-            {headers.map((h) => (
-              <th key={h} className="border-b border-line px-3 py-2 font-medium whitespace-nowrap">
-                {h}
-              </th>
+  const [expanded, setExpanded] = useState(false)
+  const markdownText = [
+    `| ${headers.join(' | ')} |`,
+    `| ${headers.map(() => '---').join(' | ')} |`,
+    ...rows.map((cells) => `| ${cells.join(' | ')} |`),
+  ].join('\n')
+  const summaryLabel = `表格 · ${rows.length} 行 × ${headers.length} 列`
+
+  const renderTable = (stickyHead: boolean) => (
+    <table className="w-full border-collapse text-left text-meta">
+      <thead className={stickyHead ? 'sticky top-0 z-10 bg-rc-head text-ink3' : 'bg-rc-head text-ink3'}>
+        <tr>
+          {headers.map((h) => (
+            <th
+              key={h}
+              className="border-b border-line px-3 py-[7px] text-micro font-medium whitespace-nowrap"
+            >
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-rc-line text-ink">
+        {rows.map((cells, rIdx) => (
+          <tr key={rIdx} className="transition-colors duration-120 hover:bg-rc-well">
+            {cells.map((cell, cIdx) => (
+              <td
+                key={cIdx}
+                className={`px-3 py-2 align-top leading-[1.55] whitespace-nowrap ${
+                  cIdx === 0 ? 'font-medium text-ink' : 'tnum'
+                }`}
+              >
+                {cell}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody className="divide-y divide-line text-ink2">
-          {rows.map((cells, rIdx) => (
-            <tr key={rIdx} className="transition-colors duration-120 hover:bg-hover">
-              {cells.map((cell, cIdx) => (
-                <td
-                  key={cIdx}
-                  className={`px-3 py-2 whitespace-nowrap ${
-                    cIdx === 0 ? 'font-medium text-ink' : 'tnum'
-                  }`}
+        ))}
+      </tbody>
+    </table>
+  )
+
+  return (
+    <div className="group/table relative">
+      <div className="pointer-events-none absolute top-[2.5px] right-1.5 z-10 flex items-center gap-0.5 rounded-[7px] border border-line bg-surface p-px opacity-0 transition-opacity duration-120 focus-within:pointer-events-auto focus-within:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100">
+        <CopyIconButton text={markdownText} size="sm" label="复制表格" />
+        <button
+          type="button"
+          aria-label="放大查看表格"
+          title="放大查看"
+          onClick={() => setExpanded(true)}
+          className="ui-pressable inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] bg-transparent text-ink3 transition-colors duration-120 hover:bg-hover"
+        >
+          <Maximize2 className="h-[13px] w-[13px]" strokeWidth={1.65} />
+        </button>
+      </div>
+
+      <div className="overflow-hidden rounded-[10px] border border-line bg-surface">
+        <div className="overflow-x-auto">{renderTable(false)}</div>
+      </div>
+
+      {expanded && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={summaryLabel}
+          onClick={() => setExpanded(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-6 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="panel-fade-in flex max-h-[85vh] w-[min(92vw,960px)] flex-col overflow-hidden rounded-[14px] bg-bg shadow-pop"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+              <span className="truncate text-ui font-medium text-ink tnum">{summaryLabel}</span>
+              <div className="flex items-center gap-1">
+                <CopyIconButton text={markdownText} size="sm" label="复制表格" />
+                <button
+                  type="button"
+                  aria-label="关闭表格预览"
+                  onClick={() => setExpanded(false)}
+                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
                 >
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  <X className="h-3.5 w-3.5" strokeWidth={1.65} />
+                </button>
+              </div>
+            </div>
+            <div className="overflow-auto bg-surface">{renderTable(true)}</div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
