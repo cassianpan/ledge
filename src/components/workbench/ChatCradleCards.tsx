@@ -19,10 +19,8 @@ import {
   type DemoProviderItem,
   EFFORT_LEVELS,
   type EffortLevel,
-  effectiveEffortsOf,
   effortDisabledTip,
   type HandoffTargetItem,
-  PROVIDER_PROTOCOL_LABELS,
   type PermissionLevel,
 } from './data'
 import { AttentionDot } from './primitives'
@@ -177,7 +175,7 @@ export function ChatCradleComposer({
     resolvedGroup?.models.find((m) => m.id === defaultModel) ?? resolvedGroup?.models[0]
   const hasResolvedModel = Boolean(resolvedProvider && resolvedModelEntry)
   const resolvedSupportedEfforts = resolvedModelEntry
-    ? effectiveEffortsOf(resolvedModelEntry)
+    ? resolvedModelEntry.supportedEfforts
     : []
   const resolvedEffort = hasResolvedModel
     ? clampEffortLevel(defaultEffort, resolvedSupportedEfforts)
@@ -649,9 +647,6 @@ export function ChatCradleComposer({
                         <div key={provider.id} className={idx > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
                           <div className="flex items-center justify-between gap-2 px-2 py-1 text-micro text-ink3">
                             <span className="truncate font-medium">{provider.name}</span>
-                            <span className="shrink-0 text-[10.5px] text-ink4">
-                              {PROVIDER_PROTOCOL_LABELS[provider.protocol]}
-                            </span>
                           </div>
                           <div className="flex flex-col gap-0.5">
                             {items.map((m) => {

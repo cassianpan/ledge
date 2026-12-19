@@ -492,7 +492,7 @@ export function ConsoleView({
                 <div className="flex items-center gap-1.5">
                   <span className="rounded bg-soft px-1.5 py-0.5 text-micro text-ink2">联想</span>
                   <span className="truncate text-ui font-medium text-ink">
-                    PR #148 收口可对照 ADR-004 验收
+                    PR #148 合并前可对照 ADR-004 验收
                   </span>
                 </div>
                 <p className="m-0 mt-0.5 line-clamp-2 text-meta text-ink3">

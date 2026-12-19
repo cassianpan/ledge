@@ -34,12 +34,11 @@ import {
   type BuiltinPermission,
   type ChatViewMode,
   clampEffortLevel,
-  DEMO_NATIVE_SEARCH,
+  DEMO_WEB_SEARCH,
   type DemoModelItem,
   type DemoProviderItem,
   EFFORT_LEVELS,
   type EffortLevel,
-  effectiveEffortsOf,
   type ExtSubTab,
   INITIAL_ACTIVITIES,
   INITIAL_BUILTIN_GROUPS,
@@ -173,7 +172,6 @@ function cloneInitialProviders(): DemoProviderItem[] {
     models: p.models.map((m) => ({
       ...m,
       supportedEfforts: [...m.supportedEfforts],
-      ...(m.manualEfforts ? { manualEfforts: [...m.manualEfforts] } : {}),
     })),
   }))
 }
@@ -194,7 +192,7 @@ function createInitialModelDemoState(): ModelDemoState {
   }
 }
 
-// 纯函数收敛默认 (供应商, 模型, 思考强度) 目标，彻底消除异步回调旧快照竞态（MP1、MP5）
+// 纯函数收敛默认 (供应商, 模型, 思考强度) 目标
 function reconcileModelState(
   providers: DemoProviderItem[],
   curProviderId: string,
@@ -208,7 +206,7 @@ function reconcileModelState(
       providers,
       defaultProviderId: activeProvider.id,
       defaultModel: activeModel.id,
-      defaultEffort: clampEffortLevel(curEffort, effectiveEffortsOf(activeModel)),
+      defaultEffort: clampEffortLevel(curEffort, activeModel.supportedEfforts),
     }
   }
   const fallbackProvider = providers.find((p) => p.enabled && p.models.some((m) => m.enabled))
@@ -218,7 +216,7 @@ function reconcileModelState(
       providers,
       defaultProviderId: fallbackProvider.id,
       defaultModel: fallbackModel.id,
-      defaultEffort: clampEffortLevel(curEffort, effectiveEffortsOf(fallbackModel)),
+      defaultEffort: clampEffortLevel(curEffort, fallbackModel.supportedEfforts),
     }
   }
   return {
@@ -290,7 +288,6 @@ export function WorkbenchPreview() {
   const [modelState, setModelState] = useState<ModelDemoState>(createInitialModelDemoState)
   const { providers, defaultProviderId, defaultModel, defaultEffort } = modelState
   const [defaultPermission, setDefaultPermission] = useState<PermissionLevel>('低风险自动')
-  const [subtaskConcurrency, setSubtaskConcurrency] = useState(3)
   const [embeddingPreset, setEmbeddingPreset] = useState<'ollama' | 'lmstudio'>('ollama')
 
   const [handoffTargetId, setHandoffTargetId] = useState('claude')
@@ -334,7 +331,7 @@ export function WorkbenchPreview() {
     enabledHandoffTargets[0] ??
     handoffTargets[0]
 
-  const handoffPrompt = `基于 PR #148（feat/handoff-targets）审查结论完成以下 2 项收口改造：\n1. 在 0040_handoff_target.sql 补充 (conversation_id, created_at) 复合索引与回滚注释；\n2. 删除自定义交接目标时将原名称写入 retiredNames，避免历史交接记录退化为原始 ID；\n完成后运行 bun run check 确认所有单测与边界检查通过。`
+  const handoffPrompt = `基于 PR #148（feat/handoff-targets）审查结论完成以下 2 项改动：\n1. 在 0040_handoff_target.sql 补充 (conversation_id, created_at) 复合索引与回滚注释；\n2. 删除自定义交接目标时将原名称写入 retiredNames，避免历史交接记录退化为原始 ID；\n完成后运行 bun run check 确认所有单测与边界检查通过。`
   const handoffCommandPreview = activeHandoffTarget
     ? activeHandoffTarget.command.replace('{{prompt}}', `'${handoffPrompt.replace(/\n/g, ' ')}'`)
     : ''
@@ -687,7 +684,6 @@ export function WorkbenchPreview() {
     setSkills(INITIAL_SKILLS)
     setModelState(createInitialModelDemoState())
     setDefaultPermission('低风险自动')
-    setSubtaskConcurrency(3)
     setEmbeddingPreset('ollama')
     setProcessTraceOpen(true)
     setHandoffTargetId('claude')
@@ -716,7 +712,7 @@ export function WorkbenchPreview() {
     setDirty(false)
   }
 
-  // 多供应商与能力档案联动逻辑（全部经函数式更新基于最新状态收敛，避免异步探针旧闭包覆盖）
+  // 多供应商与默认模型状态联动逻辑
   function changeModelTarget(providerId: string, modelId: string) {
     setDirty(true)
     setModelState((prev) =>
@@ -754,7 +750,6 @@ export function WorkbenchPreview() {
     setModelState((prev) => {
       if (providerId === 'new') {
         const newId = `p-custom-${Date.now()}`
-        const supportsNative = input.protocol !== 'openai-chat'
         const newProvider: DemoProviderItem = {
           id: newId,
           name: input.name,
@@ -771,9 +766,6 @@ export function WorkbenchPreview() {
               inputPrice: '¥12',
               outputPrice: '¥48',
               supportedEfforts: [...EFFORT_LEVELS],
-              effortSource: '内置模型规则',
-              nativeSearch: supportsNative ? 'supported' : 'unsupported',
-              nativeSearchSource: supportsNative ? '已按接口结果自动判定' : '内置模型规则',
             },
           ],
         }
@@ -787,7 +779,6 @@ export function WorkbenchPreview() {
       const nextList = prev.providers.map((p) => {
         if (p.id !== providerId) return p
         const hasModel = p.models.some((m) => m.id === input.model)
-        const supportsNative = input.protocol !== 'openai-chat'
         const nextModels: DemoModelItem[] = hasModel
           ? p.models
           : [
@@ -799,9 +790,6 @@ export function WorkbenchPreview() {
                 inputPrice: '¥12',
                 outputPrice: '¥48',
                 supportedEfforts: [...EFFORT_LEVELS],
-                effortSource: '内置模型规则',
-                nativeSearch: supportsNative ? 'supported' : 'unsupported',
-                nativeSearchSource: '内置模型规则',
               },
               ...p.models,
             ]
@@ -1787,7 +1775,7 @@ export function WorkbenchPreview() {
                               联想
                             </span>
                             <div className="text-ui font-medium text-ink">
-                              PR #148 收口可对照 ADR-004 验收
+                              PR #148 合并前可对照 ADR-004 验收
                             </div>
                             <p className="m-0 text-micro leading-[1.55] text-ink2">
                               这条待办涉及外部交接表结构与目标快照，和知识库里的 ADR-004 安全约束直接对应。
@@ -1809,7 +1797,7 @@ export function WorkbenchPreview() {
                           把 sqlite-vec 冒烟结果、方案对比表、RRF 融合链路和表结构 Diff 整理出来；另外记住本地联调优先走代理，技术对比末尾都要给一句推荐方案。
                         </div>
 
-                        {/* 模型原生联网过程条（M33 ProcessTrace：完成态中性无色，展示查询词与命中条数） */}
+                        {/* 对话过程条：思考 + 统一「联网搜索」工具步骤（完成态中性无色） */}
                         <div className="flex flex-col">
                           <button
                             type="button"
@@ -1821,9 +1809,8 @@ export function WorkbenchPreview() {
                               className="h-[15px] w-[15px] shrink-0 text-ink3"
                               strokeWidth={1.65}
                             />
-                            <span className="min-w-0 truncate">
-                              已完成 · 思考 {DEMO_NATIVE_SEARCH.thinkingDurationText} · 原生联网命中{' '}
-                              {DEMO_NATIVE_SEARCH.sources.length} 条
+                            <span className="tnum min-w-0 truncate">
+                              已完成，用时 {DEMO_WEB_SEARCH.totalDurationText}
                             </span>
                             <ChevronRight
                               className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
@@ -1841,27 +1828,29 @@ export function WorkbenchPreview() {
                                 />
                                 <span className="shrink-0 text-ink2">思考</span>
                                 <span className="min-w-0 flex-1 truncate text-ink3">
-                                  {DEMO_NATIVE_SEARCH.thinkingPreview}
+                                  {DEMO_WEB_SEARCH.thinkingPreview}
                                 </span>
                                 <span className="tnum shrink-0 text-meta text-ink3">
-                                  {DEMO_NATIVE_SEARCH.thinkingDurationText}
+                                  {DEMO_WEB_SEARCH.thinkingDurationText}
                                 </span>
                               </div>
-                              <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
-                                <Globe
-                                  className="h-[15px] w-[15px] shrink-0 text-ink3"
-                                  strokeWidth={1.65}
-                                />
-                                <span className="shrink-0 text-ink2">原生联网</span>
-                                <span className="min-w-0 flex-1 truncate text-ink3">
-                                  {DEMO_NATIVE_SEARCH.queries.join(' · ')}
-                                </span>
-                                <span className="tnum shrink-0 text-meta text-ink3">
-                                  命中 {DEMO_NATIVE_SEARCH.sources.length} 条
-                                </span>
-                                <span className="tnum shrink-0 text-meta text-ink3">
-                                  {DEMO_NATIVE_SEARCH.durationText}
-                                </span>
+                              <div className="mb-1 ml-[7px] flex flex-col border-l-[1.5px] border-line pl-[17px]">
+                                <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
+                                  <Globe
+                                    className="h-[15px] w-[15px] shrink-0 text-ink3"
+                                    strokeWidth={1.65}
+                                  />
+                                  <span className="shrink-0 text-ink2">联网搜索</span>
+                                  <span className="min-w-0 flex-1 truncate text-ink3">
+                                    {DEMO_WEB_SEARCH.query}
+                                  </span>
+                                  <span className="tnum shrink-0 text-meta text-ink3">
+                                    命中 {DEMO_WEB_SEARCH.sources.length} 条
+                                  </span>
+                                  <span className="tnum shrink-0 text-meta text-ink3">
+                                    {DEMO_WEB_SEARCH.durationText}
+                                  </span>
+                                </div>
                               </div>
                             </div>
                           )}
@@ -1907,7 +1896,7 @@ export function WorkbenchPreview() {
                           body="打包 Apple Silicon 正式版前须验证 vec0.dylib 动态库加载与混合检索冒烟，避免离线环境回退为纯关键词。"
                         />
 
-                        {/* 回答底部紧凑可点击参考来源卡（M33 SearchSourcesCard：完成态中性无色，点击在侧边浏览器打开） */}
+                        {/* 回答底部紧凑可点击参考来源卡（完成态中性无色，点击在侧边浏览器打开） */}
                         <section
                           aria-label="参考来源"
                           className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface px-3 py-2.5"
@@ -1917,13 +1906,13 @@ export function WorkbenchPreview() {
                               <Globe className="h-[13px] w-[13px] text-ink3" strokeWidth={1.65} />
                               <span>参考来源</span>
                               <span className="tnum font-normal text-ink3">
-                                {DEMO_NATIVE_SEARCH.sources.length}
+                                {DEMO_WEB_SEARCH.sources.length}
                               </span>
                             </span>
                             <span className="text-micro text-ink4">点击在侧边浏览器打开</span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
-                            {DEMO_NATIVE_SEARCH.sources.map((source) => (
+                            {DEMO_WEB_SEARCH.sources.map((source) => (
                               <button
                                 key={source.url}
                                 type="button"
@@ -2453,11 +2442,6 @@ export function WorkbenchPreview() {
               setDirty(true)
               setDefaultPermission(p)
             }}
-            subtaskConcurrency={subtaskConcurrency}
-            onChangeConcurrency={(n) => {
-              setDirty(true)
-              setSubtaskConcurrency(n)
-            }}
             embeddingPreset={embeddingPreset}
             onChangeEmbeddingPreset={(p) => {
               setDirty(true)
@@ -2489,6 +2473,14 @@ export function WorkbenchPreview() {
               setWebExtractMode(mode)
             }}
             allowedSites={allowedSites}
+            onAddAllowedSite={(site) => {
+              setDirty(true)
+              setAllowedSites((prev) =>
+                prev.some((item) => item.toLowerCase() === site.toLowerCase())
+                  ? prev
+                  : [...prev, site],
+              )
+            }}
             onRemoveAllowedSite={(site) => {
               setDirty(true)
               setAllowedSites((prev) => prev.filter((item) => item !== site))

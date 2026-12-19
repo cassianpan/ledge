@@ -2,7 +2,7 @@ export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extens
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
 export type SettingsSection = 'general' | 'model' | 'web' | 'memory' | 'sync'
-export type SettingsSubview = 'style' | null
+export type SettingsSubview = 'style' | 'allowed-sites' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
 export type McpServerPermission = '按风险' | '自动执行' | '需确认'
@@ -11,8 +11,6 @@ export type ProviderProtocol = 'openai-chat' | 'openai-responses' | 'anthropic' 
 export type EffortLevel = '关' | '低' | '中' | '高' | '极高'
 export type PermissionLevel = '逐项确认' | '低风险自动' | '全部放行'
 export type NativeSearchPriority = 'native_first' | 'external_first' | 'external_only'
-export type NativeSearchSupport = 'supported' | 'unsupported' | 'unknown'
-export type ManualNativeSearchOption = 'auto' | 'supported' | 'unsupported'
 
 export const EFFORT_LEVELS: readonly EffortLevel[] = ['关', '低', '中', '高', '极高']
 
@@ -25,9 +23,9 @@ export const PROVIDER_PROTOCOL_LABELS: Record<ProviderProtocol, string> = {
 
 export const PROVIDER_PROTOCOL_DESCS: Record<ProviderProtocol, string> = {
   'openai-chat': '兼容 OpenAI、DeepSeek、Ollama 与本地代理',
-  'openai-responses': '支持 OpenAI 原生推理、提示词缓存与服务端联网搜索',
-  anthropic: '支持 Claude 思考模式、自动提示词缓存与服务端联网搜索',
-  gemini: '支持 Gemini 思考配置、隐式缓存与 Google 搜索检索',
+  'openai-responses': '支持 OpenAI 思考模式与联网搜索',
+  anthropic: '支持 Claude 思考模式与联网搜索',
+  gemini: '支持 Gemini 思考模式与联网搜索',
 }
 
 export interface ProviderPresetItem {
@@ -102,17 +100,11 @@ export const NATIVE_SEARCH_PRIORITY_OPTIONS: readonly {
 export interface DemoModelItem {
   id: string
   context: string
-  maxTokens?: number
   source: 'remote' | 'manual'
   enabled: boolean
   inputPrice: string
   outputPrice: string
   supportedEfforts: readonly EffortLevel[]
-  effortSource: '来自供应商列表' | '内置模型规则' | '手动覆盖'
-  nativeSearch: NativeSearchSupport
-  nativeSearchSource: '已按接口结果自动判定' | '来自供应商列表' | '内置模型规则' | '手动覆盖'
-  manualEfforts?: readonly EffortLevel[]
-  manualNativeSearch?: ManualNativeSearchOption
 }
 
 export interface DemoProviderItem {
@@ -133,10 +125,11 @@ export interface DemoSearchSourceItem {
   browserTabId?: string
 }
 
-export interface DemoNativeSearchTrace {
-  queries: readonly string[]
+export interface DemoWebSearchTrace {
+  query: string
   durationText: string
   thinkingDurationText: string
+  totalDurationText: string
   thinkingPreview: string
   sources: readonly DemoSearchSourceItem[]
 }
@@ -159,12 +152,6 @@ export function clampEffortLevel(
     }
   }
   return best
-}
-
-export function effectiveEffortsOf(model: DemoModelItem): readonly EffortLevel[] {
-  return model.manualEfforts && model.manualEfforts.length > 0
-    ? model.manualEfforts
-    : model.supportedEfforts
 }
 
 export function effortDisabledTip(
@@ -190,28 +177,20 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
       {
         id: 'claude-opus-4-6',
         context: '200k',
-        maxTokens: 32000,
         source: 'remote',
         enabled: true,
         inputPrice: '¥36',
         outputPrice: '¥180',
         supportedEfforts: ['关', '低', '中', '高', '极高'],
-        effortSource: '来自供应商列表',
-        nativeSearch: 'supported',
-        nativeSearchSource: '已按接口结果自动判定',
       },
       {
         id: 'claude-sonnet-4-5',
         context: '200k',
-        maxTokens: 16384,
         source: 'remote',
         enabled: true,
         inputPrice: '¥21',
         outputPrice: '¥105',
         supportedEfforts: ['关', '低', '中', '高'],
-        effortSource: '来自供应商列表',
-        nativeSearch: 'supported',
-        nativeSearchSource: '已按接口结果自动判定',
       },
       {
         id: 'claude-haiku-4-5',
@@ -221,9 +200,6 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥7',
         outputPrice: '¥35',
         supportedEfforts: ['关', '低', '中'],
-        effortSource: '来自供应商列表',
-        nativeSearch: 'supported',
-        nativeSearchSource: '来自供应商列表',
       },
     ],
   },
@@ -243,9 +219,6 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥18',
         outputPrice: '¥72',
         supportedEfforts: ['关', '低', '中', '高', '极高'],
-        effortSource: '内置模型规则',
-        nativeSearch: 'supported',
-        nativeSearchSource: '已按接口结果自动判定',
       },
       {
         id: 'gpt-4.1',
@@ -255,9 +228,6 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥14',
         outputPrice: '¥56',
         supportedEfforts: ['关'],
-        effortSource: '内置模型规则',
-        nativeSearch: 'supported',
-        nativeSearchSource: '来自供应商列表',
       },
     ],
   },
@@ -277,9 +247,6 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥9',
         outputPrice: '¥36',
         supportedEfforts: ['低', '中', '高', '极高'],
-        effortSource: '来自供应商列表',
-        nativeSearch: 'supported',
-        nativeSearchSource: '已按接口结果自动判定',
       },
       {
         id: 'gemini-2.5-flash',
@@ -289,9 +256,6 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥2',
         outputPrice: '¥8',
         supportedEfforts: ['关', '低', '中', '高'],
-        effortSource: '来自供应商列表',
-        nativeSearch: 'supported',
-        nativeSearchSource: '来自供应商列表',
       },
     ],
   },
@@ -306,15 +270,11 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
       {
         id: 'deepseek-reasoner',
         context: '128k',
-        maxTokens: 8192,
         source: 'remote',
         enabled: true,
         inputPrice: '¥4',
         outputPrice: '¥16',
         supportedEfforts: ['低', '中', '高'],
-        effortSource: '内置模型规则',
-        nativeSearch: 'unsupported',
-        nativeSearchSource: '内置模型规则',
       },
       {
         id: 'deepseek-chat',
@@ -324,18 +284,16 @@ export const INITIAL_PROVIDERS: readonly DemoProviderItem[] = [
         inputPrice: '¥2',
         outputPrice: '¥8',
         supportedEfforts: ['关'],
-        effortSource: '内置模型规则',
-        nativeSearch: 'unsupported',
-        nativeSearchSource: '内置模型规则',
       },
     ],
   },
 ]
 
-export const DEMO_NATIVE_SEARCH: DemoNativeSearchTrace = {
-  queries: ['sqlite-vec arm64 混合检索性能', 'Electron WebContentsView 独立分区'],
+export const DEMO_WEB_SEARCH: DemoWebSearchTrace = {
+  query: 'sqlite-vec arm64 混合检索性能',
   durationText: '0.9 秒',
-  thinkingDurationText: '1.8 秒',
+  thinkingDurationText: '0.9 秒',
+  totalDurationText: '1.8 秒',
   thinkingPreview: '先核对 sqlite-vec 与 FTS5 的离线混合检索基准，再整理方案对比表与迁移差异。',
   sources: [
     {
@@ -601,14 +559,14 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、原生联网过程条与参考来源卡、富内容凹槽、五档思考与上下文下钻',
+    hint: '三层工作台外壳、联网搜索过程条与参考来源卡、富内容凹槽、五档思考与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },
   {
     id: 'side-browser',
     label: '侧边浏览器',
-    hint: 'Electron 独立分区网页标签、⌘F 悬浮查找、每标签缩放、块级标注与一键存入知识库',
+    hint: '独立登录分区网页标签、⌘F 悬浮查找、每标签缩放、块级标注与一键存入知识库',
     tab: 'chat',
     chatMode: 'review',
     openBrowser: true,
@@ -648,7 +606,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'web-research',
     label: '联网与网页',
-    hint: '模型原生联网与三档路由优先级、外接搜索与网页提取、侧边浏览器独立分区登录态',
+    hint: '模型原生联网与外接搜索优先级、网页提取、永久允许站点与侧边浏览器登录态',
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'web',
@@ -675,7 +633,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'models',
     label: '模型与网关',
-    hint: '多供应商并存与四套纯 fetch 底层协议、模型筛选勾选、五档思考与单模型能力覆盖',
+    hint: '多供应商接入、默认对话配置、五档思考强度与模型筛选勾选',
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'model',
@@ -1224,7 +1182,7 @@ export const INITIAL_KNOWLEDGE: KnowledgeItem[] = [
     ],
     usedIn: [{ title: 'PR #148 外部交接架构审查', via: '读取全文', time: '今天 10:49', chatMode: 'handoff' }],
     versions: [
-      { version: 2, action: '更新状态', time: '今天 10:49', note: '补充 2 项收口清单，待合并' },
+      { version: 2, action: '更新状态', time: '今天 10:49', note: '补充 2 项待改项，待合并' },
       { version: 1, action: '自动记录', time: '12 月 6 日', note: '初轮 PR 架构审查记录' },
     ],
   },

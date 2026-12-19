@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
   Cloud,
@@ -9,7 +10,6 @@ import {
   ExternalLink,
   Globe,
   Layers,
-  Minus,
   PencilLine,
   Plus,
   RefreshCw,
@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { type SubmitEvent, useEffect, useRef, useState } from 'react'
+import { type SubmitEvent, useEffect, useState } from 'react'
 import { SITE_META, withBase } from '../../data/site'
 import { CopyButton } from '../CopyButton'
 import {
@@ -27,9 +27,7 @@ import {
   type DemoProviderItem,
   EFFORT_LEVELS,
   type EffortLevel,
-  effectiveEffortsOf,
   effortDisabledTip,
-  type ManualNativeSearchOption,
   NATIVE_SEARCH_PRIORITY_OPTIONS,
   type NativeSearchPriority,
   type PermissionLevel,
@@ -55,19 +53,19 @@ const PROTOCOL_OPTIONS: readonly { value: ProviderProtocol; label: string }[] = 
   { value: 'gemini', label: PROVIDER_PROTOCOL_LABELS.gemini },
 ]
 
-const MANUAL_NATIVE_SEARCH_OPTIONS: readonly {
-  value: ManualNativeSearchOption
-  label: string
-}[] = [
-  { value: 'auto', label: '自动' },
-  { value: 'supported', label: '支持' },
-  { value: 'unsupported', label: '不支持' },
-]
-
-function formatTokenCount(tokens: number): string {
-  return tokens >= 1_000_000
-    ? `${Number((tokens / 1_000_000).toFixed(1))}M`
-    : `${Math.round(tokens / 1000)}k`
+function normalizeAllowedSite(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      return parsed.host.toLowerCase() || null
+    } catch {
+      return null
+    }
+  }
+  const host = trimmed.split('/')[0]?.trim().toLowerCase() ?? ''
+  return host || null
 }
 
 function encodeTarget(providerId: string, modelId: string): string {
@@ -158,8 +156,6 @@ interface ModelSettingsModalProps {
   onChangeEffort: (effort: EffortLevel) => void
   defaultPermission: PermissionLevel
   onChangePermission: (perm: PermissionLevel) => void
-  subtaskConcurrency: number
-  onChangeConcurrency: (n: number) => void
   embeddingPreset: 'ollama' | 'lmstudio'
   onChangeEmbeddingPreset: (preset: 'ollama' | 'lmstudio') => void
   nativeSearchEnabled: boolean
@@ -173,6 +169,7 @@ interface ModelSettingsModalProps {
   webExtractMode: WebExtractMode
   onChangeWebExtractMode: (mode: WebExtractMode) => void
   allowedSites: string[]
+  onAddAllowedSite: (site: string) => void
   onRemoveAllowedSite: (site: string) => void
   onRestoreAllowedSites: () => void
   cookiesCleared: boolean
@@ -204,8 +201,6 @@ export function ModelSettingsModal({
   onChangeEffort,
   defaultPermission,
   onChangePermission,
-  subtaskConcurrency,
-  onChangeConcurrency,
   embeddingPreset,
   onChangeEmbeddingPreset,
   nativeSearchEnabled,
@@ -219,6 +214,7 @@ export function ModelSettingsModal({
   webExtractMode,
   onChangeWebExtractMode,
   allowedSites,
+  onAddAllowedSite,
   onRemoveAllowedSite,
   onRestoreAllowedSites,
   cookiesCleared,
@@ -230,20 +226,10 @@ export function ModelSettingsModal({
   const [pulledNotice, setPulledNotice] = useState<string | null>(null)
   const [selectedProviderId, setSelectedProviderId] = useState<string>(defaultProviderId)
   const [modelSearch, setModelSearch] = useState('')
-  const [configuringModel, setConfiguringModel] = useState<string | null>(null)
-  const [probingModel, setProbingModel] = useState<string | null>(null)
-  const [probeResultByKey, setProbeResultByKey] = useState<
-    Record<string, { tone: 'ok' | 'warn'; text: string }>
-  >({})
-  const probeTimerRef = useRef<number | null>(null)
+  const [siteDraft, setSiteDraft] = useState('')
+  const [siteSearch, setSiteSearch] = useState('')
 
-  useEffect(() => {
-    return () => {
-      if (probeTimerRef.current !== null) window.clearTimeout(probeTimerRef.current)
-    }
-  }, [])
-
-  // 供应商编辑器状态（与主仓 Editors.tsx 对齐：7 种厂商预设 + 4 套底层协议）
+  // 供应商编辑器状态（7 种厂商预设，接口格式折叠在高级项中）
   const [editingProviderId, setEditingProviderId] = useState<string | 'new' | null>(null)
   const [editorPresetId, setEditorPresetId] = useState<string>('openai')
   const [editorName, setEditorName] = useState('OpenAI')
@@ -252,6 +238,7 @@ export function ModelSettingsModal({
   const [editorApiKey, setEditorApiKey] = useState('')
   const [editorModel, setEditorModel] = useState('gpt-5.2')
   const [editorPullNote, setEditorPullNote] = useState<string | null>(null)
+  const [editorAdvancedOpen, setEditorAdvancedOpen] = useState(false)
 
   const [devMode, setDevMode] = useState(true)
   const [syncDemoState, setSyncDemoState] = useState<'synced' | 'pending' | 'syncing'>('synced')
@@ -291,6 +278,7 @@ export function ModelSettingsModal({
   function openProviderEditor(id: string | 'new') {
     setEditorPullNote(null)
     setEditorApiKey('')
+    setEditorAdvancedOpen(false)
     if (id === 'new') {
       const preset = PROVIDER_PRESETS[0]!
       setEditingProviderId('new')
@@ -320,6 +308,7 @@ export function ModelSettingsModal({
     setEditorBaseUrl(preset.baseUrl)
     setEditorModel(preset.sampleModels[0] ?? '')
     setEditorPullNote(null)
+    setEditorAdvancedOpen(preset.id === 'custom')
   }
 
   function handleSaveProviderForm(event: SubmitEvent<HTMLFormElement>) {
@@ -364,7 +353,7 @@ export function ModelSettingsModal({
     ) ?? null
   const hasEnabledTargets = selectableTargets.length > 0
   const defaultSupportedEfforts = currentDefaultTarget
-    ? effectiveEffortsOf(currentDefaultTarget.model)
+    ? currentDefaultTarget.model.supportedEfforts
     : []
   const displayedDefaultEffort = hasEnabledTargets
     ? clampEffortLevel(defaultEffort, defaultSupportedEfforts)
@@ -377,6 +366,22 @@ export function ModelSettingsModal({
       : activeListProvider.models
     : []
 
+  const siteQuery = siteSearch.trim().toLowerCase()
+  const filteredAllowedSites =
+    allowedSites.length > 5 && siteQuery
+      ? allowedSites.filter((site) => site.toLowerCase().includes(siteQuery))
+      : allowedSites
+
+  function handleAddAllowedSiteSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const normalized = normalizeAllowedSite(siteDraft)
+    if (!normalized) return
+    if (!allowedSites.some((s) => s.toLowerCase() === normalized)) {
+      onAddAllowedSite(normalized)
+    }
+    setSiteDraft('')
+  }
+
   function handlePull() {
     if (pulling || !activeListProvider) return
     setPulling(true)
@@ -384,25 +389,6 @@ export function ModelSettingsModal({
     window.setTimeout(() => {
       setPulling(false)
       setPulledNotice(`已刷新 ${count} 个对话模型（已过滤 4 个非对话模型）`)
-    }, 450)
-  }
-
-  function handleProbeNativeSearch(providerId: string, modelId: string) {
-    const key = encodeTarget(providerId, modelId)
-    if (probingModel === key) return
-    if (probeTimerRef.current !== null) window.clearTimeout(probeTimerRef.current)
-    setProbingModel(key)
-    probeTimerRef.current = window.setTimeout(() => {
-      probeTimerRef.current = null
-      setProbingModel(null)
-      onUpdateModel(providerId, modelId, {
-        nativeSearch: 'supported',
-        nativeSearchSource: '已按接口结果自动判定',
-      })
-      setProbeResultByKey((prev) => ({
-        ...prev,
-        [key]: { tone: 'ok', text: '已检测到原生联网能力（探针命中服务端搜索引用）' },
-      }))
     }, 450)
   }
 
@@ -826,7 +812,7 @@ export function ModelSettingsModal({
               </>
             )}
 
-            {/* 2. 模型与网关页（M33：多供应商并存 + 四套纯 fetch 底层协议 + 5 档思考与能力档案） */}
+            {/* 2. 模型与网关页 */}
             {section === 'model' && editingProviderId !== null && (
               <form onSubmit={handleSaveProviderForm} className="flex flex-col gap-5">
                 <div className="-mt-1 -ml-2 flex items-center gap-1">
@@ -891,33 +877,6 @@ export function ModelSettingsModal({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-ink">底层协议</div>
-                        <div className="text-micro text-ink3">
-                          {PROVIDER_PROTOCOL_DESCS[editorProtocol]}
-                        </div>
-                      </div>
-                      <div className="relative w-[290px] max-w-full">
-                        <select
-                          aria-label="底层协议"
-                          value={editorProtocol}
-                          onChange={(e) => setEditorProtocol(e.target.value as ProviderProtocol)}
-                          className="h-8 w-full cursor-pointer appearance-none rounded-[8px] border border-line2 bg-bg pr-7 pl-2.5 text-ui text-ink"
-                        >
-                          {PROTOCOL_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronsUpDown
-                          className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
-                          strokeWidth={1.65}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <div className="font-medium text-ink">地址</div>
                         <div className="text-micro text-ink3">
@@ -939,7 +898,7 @@ export function ModelSettingsModal({
                       <div className="min-w-0">
                         <div className="font-medium text-ink">API key</div>
                         <div className="text-micro text-ink3">
-                          仅存 macOS 系统钥匙串并绑定端点指纹，本地代理可留空
+                          仅存 macOS 系统钥匙串，本地代理可留空
                         </div>
                       </div>
                       <input
@@ -989,6 +948,57 @@ export function ModelSettingsModal({
                         </button>
                       </div>
                     </div>
+
+                    <div className="py-2">
+                      <button
+                        type="button"
+                        aria-expanded={editorAdvancedOpen}
+                        onClick={() => setEditorAdvancedOpen((v) => !v)}
+                        className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[7px] px-1 text-left transition-colors duration-120 hover:bg-hover"
+                      >
+                        <span className="font-medium text-ink">高级</span>
+                        <span className="inline-flex items-center gap-1.5 text-meta text-ink3">
+                          <span>{PROVIDER_PROTOCOL_LABELS[editorProtocol]}</span>
+                          {editorAdvancedOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+                          )}
+                        </span>
+                      </button>
+                      {editorAdvancedOpen && (
+                        <div className="mt-1 ml-2 border-l border-line pl-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-ink">接口格式</div>
+                              <div className="text-micro text-ink3">
+                                {PROVIDER_PROTOCOL_DESCS[editorProtocol]}
+                              </div>
+                            </div>
+                            <div className="relative w-[274px] max-w-full">
+                              <select
+                                aria-label="接口格式"
+                                value={editorProtocol}
+                                onChange={(e) =>
+                                  setEditorProtocol(e.target.value as ProviderProtocol)
+                                }
+                                className="h-8 w-full cursor-pointer appearance-none rounded-[8px] border border-line2 bg-bg pr-7 pl-2.5 text-ui text-ink"
+                              >
+                                {PROTOCOL_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronsUpDown
+                                className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
+                                strokeWidth={1.65}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </section>
 
@@ -1026,12 +1036,7 @@ export function ModelSettingsModal({
             {section === 'model' && editingProviderId === null && (
               <>
                 <section className="flex flex-col">
-                  <div className="flex items-center justify-between gap-2 pb-2">
-                    <span className="text-ui font-semibold text-ink">接入点</span>
-                    <span className="text-micro text-ink3">
-                      四套纯 fetch 原生协议 · 密钥按端点指纹存系统钥匙串
-                    </span>
-                  </div>
+                  <div className="pb-2 text-ui font-semibold text-ink">接入点</div>
                   <div className="divide-y divide-line border-t border-line">
                     {providers.map((provider) => {
                       const visibleCount = provider.models.filter((m) => m.enabled).length
@@ -1043,7 +1048,7 @@ export function ModelSettingsModal({
                           <div className="min-w-0 flex-1">
                             <div className="font-medium text-ink">{provider.name}</div>
                             <div className="truncate font-mono text-micro text-ink3">
-                              {provider.baseUrl} · {PROVIDER_PROTOCOL_LABELS[provider.protocol]}
+                              {provider.baseUrl}
                             </div>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -1080,7 +1085,7 @@ export function ModelSettingsModal({
                       className="flex h-10 w-full cursor-pointer items-center gap-2 px-1 text-left text-meta text-ink2 transition-colors duration-120 hover:bg-hover"
                     >
                       <Plus className="h-3.5 w-3.5 text-ink3" strokeWidth={1.7} />
-                      <span>添加供应商（7 种预设与四套协议）</span>
+                      <span>添加供应商</span>
                     </button>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -1123,9 +1128,7 @@ export function ModelSettingsModal({
                     <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <div className="font-medium text-ink">默认模型</div>
-                        <div className="text-micro text-ink3">
-                          按供应商归属关联，切换模型自动贴合允许的思考档位
-                        </div>
+                        <div className="text-micro text-ink3">新对话默认使用的模型</div>
                       </div>
                       <div className="relative max-w-[260px]">
                         <select
@@ -1159,7 +1162,7 @@ export function ModelSettingsModal({
                       <div>
                         <div className="font-medium text-ink">默认思考强度</div>
                         <div className="text-micro text-ink3">
-                          按模型能力档案动态灰置不支持档位，对话输入框底栏可随时覆盖
+                          按所选模型匹配可用档位，可在对话输入框临时调整
                         </div>
                       </div>
                       <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
@@ -1213,36 +1216,6 @@ export function ModelSettingsModal({
                         ))}
                       </div>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                      <div>
-                        <div className="font-medium text-ink">只读子任务并发上限</div>
-                        <div className="text-micro text-ink3">
-                          并行执行独立调研与核对 · 主对话上限 100 步 / 单子任务默认 15 步
-                        </div>
-                      </div>
-                      <div className="inline-flex items-center gap-1 rounded-[7px] border border-line2 px-1 py-0.5">
-                        <button
-                          type="button"
-                          aria-label="减少并发数"
-                          onClick={() => onChangeConcurrency(Math.max(1, subtaskConcurrency - 1))}
-                          className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink3 hover:bg-hover"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="tnum w-5 text-center text-micro font-medium text-ink">
-                          {subtaskConcurrency}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label="增加并发数"
-                          onClick={() => onChangeConcurrency(Math.min(6, subtaskConcurrency + 1))}
-                          className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink3 hover:bg-hover"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
                   </div>
                 </section>
 
@@ -1265,7 +1238,6 @@ export function ModelSettingsModal({
                               onChange={(e) => {
                                 setSelectedProviderId(e.target.value)
                                 setModelSearch('')
-                                setConfiguringModel(null)
                                 setPulledNotice(null)
                               }}
                               className="h-7 w-full cursor-pointer appearance-none rounded-[6px] border border-line2 bg-bg pr-6 pl-2 text-micro text-ink"
@@ -1318,241 +1290,48 @@ export function ModelSettingsModal({
                       {filteredProviderModels.map((m) => {
                         const isDef =
                           activeListProvider.id === defaultProviderId && m.id === defaultModel
-                        const isConfigOpen = configuringModel === m.id
-                        const activeEfforts = effectiveEffortsOf(m)
-                        const hasManualEfforts = Boolean(m.manualEfforts?.length)
-                        const manualNative: ManualNativeSearchOption =
-                          m.manualNativeSearch ?? 'auto'
-                        const effectiveNative =
-                          manualNative === 'auto' ? m.nativeSearch : manualNative
-                        const hasManualCaps = hasManualEfforts || manualNative !== 'auto'
-                        const probeKey = encodeTarget(activeListProvider.id, m.id)
-                        const probeFeedback = probeResultByKey[probeKey]
-
-                        const descParts = [
-                          m.source === 'remote' ? '供应商' : '手动添加',
-                          m.context,
-                          ...(m.maxTokens ? [`输出上限 ${formatTokenCount(m.maxTokens)}`] : []),
-                          `输入 ${m.inputPrice} · 输出 ${m.outputPrice}`,
-                          ...(hasManualCaps ? ['手动能力'] : []),
-                        ]
 
                         return (
-                          <div key={m.id} className="flex flex-col">
-                            <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                              <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                                <button
-                                  type="button"
-                                  role="checkbox"
-                                  aria-checked={m.enabled}
-                                  aria-label={`在聊天菜单显示 ${m.id}`}
-                                  disabled={isDef}
-                                  onClick={() =>
-                                    onUpdateModel(activeListProvider.id, m.id, {
-                                      enabled: !m.enabled,
-                                    })
-                                  }
-                                  className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-120 ${
-                                    isDef ? 'cursor-default opacity-60' : 'cursor-pointer'
-                                  } ${
-                                    m.enabled
-                                      ? 'border-btn-primary-bg bg-btn-primary-bg text-btn-primary-fg'
-                                      : 'border-line2 bg-bg text-transparent hover:bg-hover'
-                                  }`}
-                                >
-                                  <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
-                                </button>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="truncate font-mono text-meta font-medium text-ink">
-                                      {m.id}
-                                    </span>
-                                    {isDef && (
-                                      <span className="rounded bg-soft px-1.5 py-0.5 text-micro text-ink2">
-                                        默认
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="tnum mt-0.5 truncate text-micro text-ink3">
-                                    {descParts.join(' · ')}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex shrink-0 items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setConfiguringModel(isConfigOpen ? null : m.id)
-                                  }
-                                  className="h-6 cursor-pointer rounded-[6px] px-2 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                                >
-                                  {isConfigOpen ? '收起' : '能力与上限'}
-                                </button>
-                              </div>
-                            </div>
-
-                            {isConfigOpen && (
-                              <div className="mb-3 flex flex-col gap-2.5 rounded-[8px] bg-soft px-3 py-2.5 text-meta">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <label
-                                    htmlFor={`demo-max-tokens-${m.id}`}
-                                    className="text-ink2"
-                                  >
-                                    单次输出上限（tokens）
-                                  </label>
-                                  <input
-                                    id={`demo-max-tokens-${m.id}`}
-                                    type="text"
-                                    inputMode="numeric"
-                                    placeholder="留空自动"
-                                    defaultValue={m.maxTokens ?? ''}
-                                    onBlur={(e) => {
-                                      const raw = e.currentTarget.value.trim()
-                                      if (!raw) {
-                                        onUpdateModel(activeListProvider.id, m.id, {
-                                          maxTokens: undefined,
-                                        })
-                                        return
-                                      }
-                                      const parsed = Number(raw)
-                                      if (Number.isInteger(parsed) && parsed > 0) {
-                                        onUpdateModel(activeListProvider.id, m.id, {
-                                          maxTokens: parsed,
-                                        })
-                                      } else {
-                                        e.currentTarget.value =
-                                          m.maxTokens === undefined ? '' : String(m.maxTokens)
-                                      }
-                                    }}
-                                    className="h-7 w-[132px] rounded-[7px] border border-line2 bg-surface px-2 font-mono text-micro text-ink placeholder:font-sans placeholder:text-ink4"
-                                  />
-                                </div>
-
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-ink2">可用思考强度</span>
-                                    <span className="text-micro text-ink3">
-                                      {hasManualEfforts ? '手动覆盖' : m.effortSource}
-                                    </span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-1">
-                                    {EFFORT_LEVELS.map((effort) => {
-                                      const on = activeEfforts.includes(effort)
-                                      return (
-                                        <button
-                                          key={effort}
-                                          type="button"
-                                          aria-pressed={on}
-                                          onClick={() => {
-                                            const nextSet = new Set(activeEfforts)
-                                            if (nextSet.has(effort)) {
-                                              if (nextSet.size <= 1) return
-                                              nextSet.delete(effort)
-                                            } else {
-                                              nextSet.add(effort)
-                                            }
-                                            const ordered = EFFORT_LEVELS.filter((e) =>
-                                              nextSet.has(e),
-                                            )
-                                            onUpdateModel(activeListProvider.id, m.id, {
-                                              manualEfforts: ordered,
-                                            })
-                                          }}
-                                          className={`inline-flex h-6 cursor-pointer items-center rounded-[6px] px-2 text-micro transition-colors duration-120 ${
-                                            on
-                                              ? 'bg-surface font-medium text-ink shadow-seg'
-                                              : 'bg-bg text-ink3 hover:bg-hover'
-                                          }`}
-                                        >
-                                          {effort}
-                                        </button>
-                                      )
-                                    })}
-                                    {hasManualEfforts && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          onUpdateModel(activeListProvider.id, m.id, {
-                                            manualEfforts: undefined,
-                                          })
-                                        }
-                                        className="h-6 cursor-pointer rounded-[6px] px-1.5 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
-                                      >
-                                        恢复自动
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-ink2">原生联网</span>
-                                    <span className="text-micro text-ink3">
-                                      {activeListProvider.protocol === 'openai-chat'
-                                        ? 'OpenAI Chat 协议不支持'
-                                        : `${
-                                            effectiveNative === 'supported'
-                                              ? '支持'
-                                              : effectiveNative === 'unsupported'
-                                                ? '不支持'
-                                                : '未检测'
-                                          } · ${
-                                            manualNative !== 'auto'
-                                              ? '手动覆盖'
-                                              : m.nativeSearchSource
-                                          }`}
-                                    </span>
-                                  </div>
-                                  {activeListProvider.protocol !== 'openai-chat' && (
-                                    <div className="flex items-center gap-1.5">
-                                      <div className="inline-flex items-center gap-0.5 rounded-md bg-bg p-0.5 text-micro">
-                                        {MANUAL_NATIVE_SEARCH_OPTIONS.map((opt) => (
-                                          <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() =>
-                                              onUpdateModel(activeListProvider.id, m.id, {
-                                                manualNativeSearch:
-                                                  opt.value === 'auto' ? undefined : opt.value,
-                                              })
-                                            }
-                                            className={`h-5 cursor-pointer rounded px-2 transition-colors duration-120 ${
-                                              manualNative === opt.value
-                                                ? 'bg-soft font-medium text-ink'
-                                                : 'text-ink3 hover:bg-hover'
-                                            }`}
-                                          >
-                                            {opt.label}
-                                          </button>
-                                        ))}
-                                      </div>
-                                      <button
-                                        type="button"
-                                        disabled={probingModel === probeKey}
-                                        onClick={() =>
-                                          handleProbeNativeSearch(activeListProvider.id, m.id)
-                                        }
-                                        className="h-6 cursor-pointer rounded-[6px] px-2 text-micro text-ink2 transition-colors duration-120 hover:bg-hover disabled:opacity-50"
-                                      >
-                                        {probingModel === probeKey ? '检测中…' : '检测'}
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {probeFeedback && (
-                                  <div
-                                    role="status"
-                                    className={`text-micro ${
-                                      probeFeedback.tone === 'ok' ? 'text-ok' : 'text-warn'
-                                    }`}
-                                  >
-                                    {probeFeedback.text}
-                                  </div>
+                          <div
+                            key={m.id}
+                            className="flex items-start gap-2.5 py-2.5"
+                          >
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={m.enabled}
+                              aria-label={`在聊天菜单显示 ${m.id}`}
+                              disabled={isDef}
+                              onClick={() =>
+                                onUpdateModel(activeListProvider.id, m.id, {
+                                  enabled: !m.enabled,
+                                })
+                              }
+                              className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-120 ${
+                                isDef ? 'cursor-default opacity-60' : 'cursor-pointer'
+                              } ${
+                                m.enabled
+                                  ? 'border-btn-primary-bg bg-btn-primary-bg text-btn-primary-fg'
+                                  : 'border-line2 bg-bg text-transparent hover:bg-hover'
+                              }`}
+                            >
+                              <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate font-mono text-meta font-medium text-ink">
+                                  {m.id}
+                                </span>
+                                {isDef && (
+                                  <span className="rounded bg-soft px-1.5 py-0.5 text-micro text-ink2">
+                                    默认
+                                  </span>
                                 )}
                               </div>
-                            )}
+                              <div className="tnum mt-0.5 truncate text-micro text-ink3">
+                                {m.context} · 输入 {m.inputPrice} / 输出 {m.outputPrice}
+                              </div>
+                            </div>
                           </div>
                         )
                       })}
@@ -1565,8 +1344,8 @@ export function ModelSettingsModal({
               </>
             )}
 
-            {/* 2.5 联网与网页页（M31、M32、M33） */}
-            {section === 'web' && (
+            {/* 2.5a 联网与网页主页 */}
+            {section === 'web' && subview === null && (
               <>
                 <section className="flex flex-col">
                   <div className="pb-2 text-ui font-semibold text-ink">联网服务</div>
@@ -1576,7 +1355,7 @@ export function ModelSettingsModal({
                         <div className="font-medium text-ink">模型原生联网</div>
                         <div className="text-micro text-ink3">
                           {nativeSearchEnabled
-                            ? '由当前对话模型服务端直接执行联网搜索，不支持时自动回退外接搜索'
+                            ? '优先通过当前对话模型执行联网检索，不支持时自动回退外接搜索'
                             : '已关闭，仅使用下方配置的外接搜索服务'}
                         </div>
                       </div>
@@ -1592,7 +1371,7 @@ export function ModelSettingsModal({
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-ink">搜索优先级</div>
                         <div className="text-micro text-ink3">
-                          同轮仅启用单一搜索通道；逐项确认档位下自动暂停原生联网
+                          优先走所选通道，不可用或失败时自动回退另一通道
                         </div>
                       </div>
                       <div className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
@@ -1703,54 +1482,46 @@ export function ModelSettingsModal({
                 </section>
 
                 <section className="flex flex-col">
-                  <div className="flex items-center justify-between pb-2">
-                    <span className="text-ui font-semibold text-ink">永久允许站点</span>
-                    <span className="tnum text-micro text-ink3">{allowedSites.length} 个站点</span>
-                  </div>
+                  <div className="pb-2 text-ui font-semibold text-ink">侧边浏览器与站点</div>
                   <div className="divide-y divide-line border-t border-line">
-                    <p className="m-0 py-2.5 text-meta text-ink3">
-                      对话读取下列站点时免弹窗确认，仅存于本机；本机和内网地址按主机名加端口区分。
-                    </p>
-                    {allowedSites.length === 0 ? (
-                      <div className="flex items-center justify-between py-2.5 text-meta text-ink3">
-                        <span>暂无永久允许站点</span>
+                    <div
+                      onClick={() => {
+                        setSiteDraft('')
+                        setSiteSearch('')
+                        onChangeSection('web', 'allowed-sites')
+                      }}
+                      className="flex cursor-pointer items-center justify-between gap-4 rounded-[8px] px-1 py-3 transition-colors duration-120 hover:bg-hover"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-ink">永久允许站点</div>
+                        <div className="text-micro text-ink3">
+                          对话读取已允许的站点时免弹窗确认，仅存于本机
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="tnum text-meta text-ink3">
+                          {allowedSites.length} 个站点
+                        </span>
                         <button
                           type="button"
-                          onClick={onRestoreAllowedSites}
-                          className="h-6 cursor-pointer rounded-[6px] border border-line2 px-2 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setSiteDraft('')
+                            setSiteSearch('')
+                            onChangeSection('web', 'allowed-sites')
+                          }}
+                          className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
                         >
-                          恢复示例
+                          管理
                         </button>
                       </div>
-                    ) : (
-                      allowedSites.map((site) => (
-                        <div
-                          key={site}
-                          className="flex items-center justify-between gap-3 py-2.5 font-mono text-meta text-ink"
-                        >
-                          <span className="truncate">{site}</span>
-                          <button
-                            type="button"
-                            aria-label={`移除 ${site}`}
-                            onClick={() => onRemoveAllowedSite(site)}
-                            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-danger-soft"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </section>
+                    </div>
 
-                <section className="flex flex-col">
-                  <div className="pb-2 text-ui font-semibold text-ink">侧边浏览器</div>
-                  <div className="divide-y divide-line border-t border-line">
                     <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-ink">独立登录态与 Cookie</div>
                         <div className="text-micro text-ink3">
-                          侧边浏览器使用独立本地容器（persist:side-browser）保存站点登录态，不参与多设备同步
+                          侧边浏览器使用独立本地容器保存站点登录态，不参与多设备同步
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2.5">
@@ -1767,6 +1538,113 @@ export function ModelSettingsModal({
                   </div>
                 </section>
               </>
+            )}
+
+            {/* 2.5b 永久允许站点二级子视图 */}
+            {section === 'web' && subview === 'allowed-sites' && (
+              <div className="flex flex-col gap-5">
+                <div className="-mt-1 -ml-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="返回联网与网页"
+                    onClick={() => {
+                      setSiteDraft('')
+                      setSiteSearch('')
+                      onChangeSection('web', null)
+                    }}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] pr-2 pl-1 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <ChevronLeft className="h-4 w-4 text-ink3" strokeWidth={1.75} />
+                    <span>联网与网页</span>
+                  </button>
+                  <span className="tnum ml-auto text-meta text-ink3">
+                    {allowedSites.length} 个站点
+                  </span>
+                </div>
+
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">永久允许站点</div>
+                  <div className="border-t border-line">
+                    <p className="m-0 py-2.5 text-meta text-ink3">
+                      对话读取下列站点时免弹窗确认，仅存于本机；本机和内网地址按主机名加端口区分。
+                    </p>
+
+                    <form
+                      onSubmit={handleAddAllowedSiteSubmit}
+                      className="flex items-center gap-2 pb-3"
+                    >
+                      <input
+                        type="text"
+                        aria-label="添加站点"
+                        value={siteDraft}
+                        onChange={(e) => setSiteDraft(e.target.value)}
+                        placeholder="输入网址或主机名，例如 docs.example.com、localhost:5173"
+                        className="h-8 min-w-0 flex-1 rounded-[8px] border border-line2 bg-soft px-2.5 font-mono text-meta text-ink placeholder:font-sans placeholder:text-ink4"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!siteDraft.trim()}
+                        className="btn-primary h-8 shrink-0 cursor-pointer rounded-[8px] px-3 text-meta font-medium disabled:cursor-default disabled:opacity-45"
+                      >
+                        添加
+                      </button>
+                    </form>
+
+                    {allowedSites.length > 5 && (
+                      <div className="border-t border-line py-2.5">
+                        <div className="relative flex items-center">
+                          <Search
+                            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink4"
+                            strokeWidth={1.65}
+                          />
+                          <input
+                            type="text"
+                            aria-label="搜索站点"
+                            value={siteSearch}
+                            onChange={(e) => setSiteSearch(e.target.value)}
+                            placeholder="搜索站点…"
+                            className="h-8 w-full rounded-[8px] border border-line bg-soft pr-3 pl-8 text-meta text-ink placeholder:text-ink4"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="divide-y divide-line border-t border-line">
+                      {allowedSites.length === 0 ? (
+                        <div className="flex items-center justify-between py-3 text-meta text-ink3">
+                          <span>暂无永久允许的站点</span>
+                          <button
+                            type="button"
+                            onClick={onRestoreAllowedSites}
+                            className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                          >
+                            恢复示例
+                          </button>
+                        </div>
+                      ) : filteredAllowedSites.length === 0 ? (
+                        <div className="py-4 text-center text-meta text-ink3">没有匹配的站点</div>
+                      ) : (
+                        filteredAllowedSites.map((site) => (
+                          <div
+                            key={site}
+                            className="flex items-center justify-between gap-3 py-2.5 font-mono text-meta text-ink"
+                          >
+                            <span className="truncate">{site}</span>
+                            <button
+                              type="button"
+                              aria-label={`移除 ${site}`}
+                              onClick={() => onRemoveAllowedSite(site)}
+                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-danger-soft"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
             )}
 
             {/* 3a. 偏好与记忆主页 */}
