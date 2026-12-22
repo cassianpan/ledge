@@ -140,7 +140,7 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">双风格四组合</strong>：在「设置 → 通用 → 外观与界面风格」或侧栏底栏账户菜单切换明暗模式（浅色 / 深色 / 跟随系统）与净灰 / 暖纸风格，并实时同步至独立开发者窗口；两套风格下主按钮统一黑白高对比，删除与付费确认保持克制红，在线状态保持柔绿。
             </li>
             <li>
-              <strong class="font-medium text-ink">统一右侧工作区、富内容凹槽与多模态输入</strong>：同底色右侧工作区以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 可拖动分割线隔开，统一承接上下文栏、侧边浏览器多标签及知识/记忆详情，并支持在顶栏一键最大化全宽展开与还原分栏；提问卡、权限确认卡、外部交接卡与待发队列统一停靠在常驻输入框上方的附着顶盖外托架中。输入框支持粘贴、拖入或选取最多 6 张图片并点击灯箱查看原图（发送给模型时按当前轮与历史轮在上下文层自动按需压缩与预算配额）；回复进行中支持显式点击或按 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">↵</code> 加入待发队列、按 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘↵</code> 或点「直接发」立即打断发送，手动停止时原子暂停待发队列；发送与重发自动滚底，上翻历史时浮出「回到底部」。终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
+              <strong class="font-medium text-ink">统一右侧工作区、富内容凹槽与多模态输入</strong>：同底色右侧工作区以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 可拖动分割线隔开，统一承接上下文栏、侧边浏览器多标签及知识/记忆详情，并支持在顶栏一键最大化全宽展开与还原分栏；提问卡、权限确认卡、外部交接卡与待发队列统一停靠在常驻输入框上方的附着顶盖外托架中。输入框左下提供统一 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">+</code> 号入口，支持选取、粘贴或拖入整个对话区（带全区半透明磨砂投递遮罩）添加最多 20 张图片与 10 个通用文件（PDF / Word / Excel / PPT / HTML / 文本与代码）：图片点击灯箱查看原图并在上下文层按需压缩，文件点击弹窗预览提取正文并支持短文件全文内联、大文件摘要加按需分段/按页/按表/按词检索；回复进行中支持显式点击或按 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">↵</code> 加入待发队列、按 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘↵</code> 或点「直接发」立即打断发送，手动停止时原子暂停待发队列；发送与重发自动滚底，上翻历史时浮出「回到底部」。终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
             </li>
             <li>
               <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「联网与网页」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
@@ -340,7 +340,7 @@ sync.example.com {
               <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。
             </li>
             <li>
-              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥、本机模型能力缓存、MCP 与 Skills 路径、本地命令与插件路径、工具权限、永久允许站点、侧边浏览器登录态与 Cookie、对话上传原图（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code>）、运行记录及派生索引均留在本机。多供应商配置与模型勾选随同步空间同步；当远端变更某供应商地址或接口格式时，本机自动停用旧密钥并提示重新确认。
+              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥、本机模型能力缓存、MCP 与 Skills 路径、本地命令与插件路径、工具权限、永久允许站点、侧边浏览器登录态与 Cookie、对话上传原图（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code>）与文件提取正文（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-files/</code>）、运行记录及派生索引均留在本机。多供应商配置与模型勾选随同步空间同步；当远端变更某供应商地址或接口格式时，本机自动停用旧密钥并提示重新确认。
             </li>
           </ul>
         </section>
@@ -348,9 +348,10 @@ sync.example.com {
         <section id="storage" class="scroll-mt-20 py-8">
           <h2 class="text-page font-semibold text-ink">8. 数据目录与备份</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在本机 SQLite 数据库中，对话上传原图按资产编号保存在数据目录的{' '}
-            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code>{' '}
-            下（零 base64 落库，引用归零自动清理），工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
+            所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在本机 SQLite 数据库中，对话上传原图与文件提取正文按资产编号分别保存在数据目录的{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code> 与{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-files/</code>{' '}
+            下（零 base64 与长文件正文落库，引用归零自动清理），工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至数据目录下的{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>，避免升级造成不可逆损失。
           </p>
         </section>
