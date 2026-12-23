@@ -2,7 +2,7 @@ export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extens
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
 export type SettingsSection = 'general' | 'model' | 'web' | 'memory' | 'sync'
-export type SettingsSubview = 'style' | 'allowed-sites' | null
+export type SettingsSubview = 'style' | 'allowed-sites' | 'allowed-dirs' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
 export type McpServerPermission = '按风险' | '自动执行' | '需确认'
@@ -513,7 +513,7 @@ export interface BuiltinToolGroup {
   id: string
   name: string
   desc: string
-  icon: 'memory' | 'profile' | 'knowledge' | 'web' | 'clock' | 'ask' | 'subtask'
+  icon: 'memory' | 'profile' | 'knowledge' | 'web' | 'files' | 'clock' | 'ask' | 'subtask'
   tools: { id: string; name: string; risk: '读' | '写'; permission: BuiltinPermission }[]
 }
 
@@ -1379,6 +1379,16 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
       { id: 'web_search', name: '联网搜索', risk: '读', permission: '需确认' },
       { id: 'read_browser_tab', name: '读取侧边浏览器标签', risk: '读', permission: '自动执行' },
       { id: 'browser_navigate', name: '控制侧边浏览器导航', risk: '写', permission: '需确认' },
+    ],
+  },
+  {
+    id: 'local-files',
+    name: '本机文件',
+    desc: '只读查阅本机代码、文档、图片与目录',
+    icon: 'files',
+    tools: [
+      { id: 'read_file', name: '读取本机文件', risk: '读', permission: '需确认' },
+      { id: 'list_dir', name: '查看本机目录', risk: '读', permission: '需确认' },
     ],
   },
   {

@@ -5,6 +5,7 @@ import {
   BookOpen,
   Clock,
   Cloud,
+  FileText,
   FolderOpen,
   GitFork,
   Globe,
@@ -64,6 +65,8 @@ function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
       return <BookOpen className="h-4 w-4" strokeWidth={1.65} />
     case 'web':
       return <Globe className="h-4 w-4" strokeWidth={1.65} />
+    case 'files':
+      return <FileText className="h-4 w-4" strokeWidth={1.65} />
     case 'clock':
       return <Clock className="h-4 w-4" strokeWidth={1.65} />
     case 'ask':

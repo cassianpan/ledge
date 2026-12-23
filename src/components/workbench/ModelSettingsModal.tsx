@@ -107,6 +107,14 @@ export type WebSearchPresetId = 'tavily' | 'exa' | 'firecrawl' | 'jina' | 'bocha
 export type WebExtractMode = 'off' | 'reuse_search' | 'custom'
 
 export const INITIAL_ALLOWED_SITES = ['docs.electronjs.org', 'alexgarcia.xyz'] as const
+export const INITIAL_ALLOWED_DIRS = ['~/projects/ledge-app', '~/Documents/specs'] as const
+
+function normalizeAllowedDir(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const collapsed = trimmed.replace(/\/{2,}/g, '/')
+  return collapsed.length > 1 ? collapsed.replace(/\/+$/, '') : collapsed
+}
 
 const WEB_SEARCH_PRESETS: readonly {
   id: WebSearchPresetId
@@ -174,6 +182,10 @@ interface ModelSettingsModalProps {
   onAddAllowedSite: (site: string) => void
   onRemoveAllowedSite: (site: string) => void
   onRestoreAllowedSites: () => void
+  allowedDirs: string[]
+  onAddAllowedDir: (dir: string) => void
+  onRemoveAllowedDir: (dir: string) => void
+  onRestoreAllowedDirs: () => void
   cookiesCleared: boolean
   onClearCookies: () => void
   onClose: () => void
@@ -221,6 +233,10 @@ export function ModelSettingsModal({
   onAddAllowedSite,
   onRemoveAllowedSite,
   onRestoreAllowedSites,
+  allowedDirs,
+  onAddAllowedDir,
+  onRemoveAllowedDir,
+  onRestoreAllowedDirs,
   cookiesCleared,
   onClearCookies,
   onClose,
@@ -232,6 +248,8 @@ export function ModelSettingsModal({
   const [modelSearch, setModelSearch] = useState('')
   const [siteDraft, setSiteDraft] = useState('')
   const [siteSearch, setSiteSearch] = useState('')
+  const [dirDraft, setDirDraft] = useState('')
+  const [dirSearch, setDirSearch] = useState('')
 
   // 供应商编辑器状态（8 种厂商预设，接口格式折叠在高级项中）
   const [editingProviderId, setEditingProviderId] = useState<string | 'new' | null>(null)
@@ -384,6 +402,22 @@ export function ModelSettingsModal({
       onAddAllowedSite(normalized)
     }
     setSiteDraft('')
+  }
+
+  const dirQuery = dirSearch.trim().toLowerCase()
+  const filteredAllowedDirs =
+    allowedDirs.length > 5 && dirQuery
+      ? allowedDirs.filter((dir) => dir.toLowerCase().includes(dirQuery))
+      : allowedDirs
+
+  function handleAddAllowedDirSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const normalized = normalizeAllowedDir(dirDraft)
+    if (!normalized) return
+    if (!allowedDirs.some((d) => (normalizeAllowedDir(d) ?? d) === normalized)) {
+      onAddAllowedDir(normalized)
+    }
+    setDirDraft('')
   }
 
   function handlePull() {
@@ -569,8 +603,8 @@ export function ModelSettingsModal({
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui">
-            {/* 1. 通用页：个人资料 → 外观与界面风格 → 数据与调试 → 命令行与外部接入 → 关于 */}
-            {section === 'general' && (
+            {/* 1. 通用页：个人资料 → 外观与界面风格 → 数据与调试 → 本机文件访问 → 命令行与外部接入 → 关于 */}
+            {section === 'general' && subview === null && (
               <>
                 <section className="flex flex-col">
                   <div className="flex items-center justify-between pb-2">
@@ -795,6 +829,45 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
+                {/* 本机文件访问 */}
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">本机文件访问</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div
+                      onClick={() => {
+                        setDirDraft('')
+                        setDirSearch('')
+                        onChangeSection('general', 'allowed-dirs')
+                      }}
+                      className="flex cursor-pointer items-center justify-between gap-4 rounded-[8px] px-1 py-3 transition-colors duration-120 hover:bg-hover"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-ink">长期可信目录</div>
+                        <div className="text-micro text-ink3">
+                          对话读取已允许目录及其子目录内文件时免弹窗确认，仅存于本机
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="tnum text-meta text-ink3">
+                          {allowedDirs.length} 个目录
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setDirDraft('')
+                            setDirSearch('')
+                            onChangeSection('general', 'allowed-dirs')
+                          }}
+                          className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                        >
+                          管理
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
                 {/* 命令行与外部接入 */}
                 <section className="flex flex-col">
                   <div className="pb-2 text-ui font-semibold text-ink">命令行与外部接入</div>
@@ -814,6 +887,113 @@ export function ModelSettingsModal({
                   </div>
                 </section>
               </>
+            )}
+
+            {/* 1b. 长期可信目录二级子视图 */}
+            {section === 'general' && subview === 'allowed-dirs' && (
+              <div className="flex flex-col gap-5">
+                <div className="-mt-1 -ml-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="返回通用"
+                    onClick={() => {
+                      setDirDraft('')
+                      setDirSearch('')
+                      onChangeSection('general', null)
+                    }}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] pr-2 pl-1 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <ChevronLeft className="h-4 w-4 text-ink3" strokeWidth={1.75} />
+                    <span>通用</span>
+                  </button>
+                  <span className="tnum ml-auto text-meta text-ink3">
+                    {allowedDirs.length} 个目录
+                  </span>
+                </div>
+
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">长期可信目录</div>
+                  <div className="border-t border-line">
+                    <p className="m-0 py-2.5 text-meta text-ink3">
+                      对话读取下列目录及其子目录内文件时免弹窗确认，仅存于本机；系统根目录、家目录与敏感目录不可添加。
+                    </p>
+
+                    <form
+                      onSubmit={handleAddAllowedDirSubmit}
+                      className="flex items-center gap-2 pb-3"
+                    >
+                      <input
+                        type="text"
+                        aria-label="添加目录"
+                        value={dirDraft}
+                        onChange={(e) => setDirDraft(e.target.value)}
+                        placeholder="输入本机目录路径，例如 ~/projects/app"
+                        className="h-8 min-w-0 flex-1 rounded-[8px] border border-line2 bg-soft px-2.5 font-mono text-meta text-ink placeholder:font-sans placeholder:text-ink4"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!dirDraft.trim()}
+                        className="btn-primary h-8 shrink-0 cursor-pointer rounded-[8px] px-3 text-meta font-medium disabled:cursor-default disabled:opacity-45"
+                      >
+                        添加
+                      </button>
+                    </form>
+
+                    {allowedDirs.length > 5 && (
+                      <div className="border-t border-line py-2.5">
+                        <div className="relative flex items-center">
+                          <Search
+                            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink4"
+                            strokeWidth={1.65}
+                          />
+                          <input
+                            type="text"
+                            aria-label="搜索目录"
+                            value={dirSearch}
+                            onChange={(e) => setDirSearch(e.target.value)}
+                            placeholder="搜索目录…"
+                            className="h-8 w-full rounded-[8px] border border-line bg-soft pr-3 pl-8 text-meta text-ink placeholder:text-ink4"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="divide-y divide-line border-t border-line">
+                      {allowedDirs.length === 0 ? (
+                        <div className="flex items-center justify-between py-3 text-meta text-ink3">
+                          <span>暂无长期可信目录</span>
+                          <button
+                            type="button"
+                            onClick={onRestoreAllowedDirs}
+                            className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                          >
+                            恢复示例
+                          </button>
+                        </div>
+                      ) : filteredAllowedDirs.length === 0 ? (
+                        <div className="py-4 text-center text-meta text-ink3">没有匹配的目录</div>
+                      ) : (
+                        filteredAllowedDirs.map((dir) => (
+                          <div
+                            key={dir}
+                            className="flex items-center justify-between gap-3 py-2.5 font-mono text-meta text-ink"
+                          >
+                            <span className="truncate">{dir}</span>
+                            <button
+                              type="button"
+                              aria-label={`移除 ${dir}`}
+                              onClick={() => onRemoveAllowedDir(dir)}
+                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-danger-soft"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
             )}
 
             {/* 2. 模型与网关页 */}

@@ -80,6 +80,7 @@ import {
   MemoryWorkspaceView,
 } from './workbench/MemoryAndKnowledgeViews'
 import {
+  INITIAL_ALLOWED_DIRS,
   INITIAL_ALLOWED_SITES,
   ModelSettingsModal,
   type WebExtractMode,
@@ -268,6 +269,7 @@ export function WorkbenchPreview() {
   const [webSearchEnabled, setWebSearchEnabled] = useState(true)
   const [webExtractMode, setWebExtractMode] = useState<WebExtractMode>('reuse_search')
   const [allowedSites, setAllowedSites] = useState<string[]>([...INITIAL_ALLOWED_SITES])
+  const [allowedDirs, setAllowedDirs] = useState<string[]>([...INITIAL_ALLOWED_DIRS])
   const [cookiesCleared, setCookiesCleared] = useState(false)
 
   // 设置弹窗
@@ -706,6 +708,7 @@ export function WorkbenchPreview() {
     setWebSearchEnabled(true)
     setWebExtractMode('reuse_search')
     setAllowedSites([...INITIAL_ALLOWED_SITES])
+    setAllowedDirs([...INITIAL_ALLOWED_DIRS])
     setCookiesCleared(false)
     setShowContext(true)
     setMemoryDetailId(null)
@@ -2509,6 +2512,19 @@ export function WorkbenchPreview() {
             onRestoreAllowedSites={() => {
               setDirty(true)
               setAllowedSites([...INITIAL_ALLOWED_SITES])
+            }}
+            allowedDirs={allowedDirs}
+            onAddAllowedDir={(dir) => {
+              setDirty(true)
+              setAllowedDirs((prev) => (prev.includes(dir) ? prev : [...prev, dir]))
+            }}
+            onRemoveAllowedDir={(dir) => {
+              setDirty(true)
+              setAllowedDirs((prev) => prev.filter((item) => item !== dir))
+            }}
+            onRestoreAllowedDirs={() => {
+              setDirty(true)
+              setAllowedDirs([...INITIAL_ALLOWED_DIRS])
             }}
             cookiesCleared={cookiesCleared}
             onClearCookies={() => {
