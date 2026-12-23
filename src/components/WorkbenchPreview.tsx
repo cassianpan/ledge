@@ -2183,7 +2183,7 @@ export function WorkbenchPreview() {
                           已把上下文、约束和验收条件打包进下方外托架中的交接指令卡片。你可以在右上角切换{' '}
                           <strong className="font-semibold">Claude Code</strong>、
                           <strong className="font-semibold">Codex</strong> 或{' '}
-                          <strong className="font-semibold">Antigravity</strong>，核对目录和指令后点击「打开」即可在 Terminal 中接续执行。
+                          <strong className="font-semibold">Antigravity</strong>，选择权限档位后点击「托管执行」在后台自动跑完回传结果，或点击「在 Terminal 打开」亲自交互。
                         </p>
                       </div>
                     </div>

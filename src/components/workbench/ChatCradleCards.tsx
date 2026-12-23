@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Terminal,
+  X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CopyButton } from '../CopyButton'
@@ -157,7 +158,9 @@ export function ChatCradleComposer({
   const [showPermParams, setShowPermParams] = useState(false)
   const [draft, setDraft] = useState('')
   const [showHandoffPrompt, setShowHandoffPrompt] = useState(false)
-  const [handoffCollapsed, setHandoffCollapsed] = useState(false)
+  const [handoffDismissed, setHandoffDismissed] = useState(false)
+  const [handoffTier, setHandoffTier] = useState<'readonly' | 'edit' | 'full'>('edit')
+  const [handoffModeState, setHandoffModeState] = useState<'idle' | 'managed' | 'terminal'>('idle')
 
   const enabledProviderGroups = providers
     .filter((p) => p.enabled)
@@ -188,7 +191,7 @@ export function ChatCradleComposer({
 
   const hasCradleCap =
     (chatMode === 'review' && activePending !== null) ||
-    (chatMode === 'handoff' && Boolean(activeHandoffTarget) && !handoffCollapsed)
+    (chatMode === 'handoff' && Boolean(activeHandoffTarget) && !handoffDismissed)
 
   function resolveItem(id: string, receipt: string) {
     onMarkDirty()
@@ -229,19 +232,22 @@ export function ChatCradleComposer({
           </div>
         )}
 
-        {/* 外部交接收起态：浮于输入框上方，不占外托架 */}
-        {chatMode === 'handoff' && activeHandoffTarget && handoffCollapsed && (
-          <div className="mb-1.5 flex items-center justify-between rounded-[10px] border border-line bg-surface px-3 py-1.5 text-meta">
-            <span className="inline-flex items-center gap-1.5 text-ink2">
+        {/* 外部交接已取消态：轮次下方留一行中性记录，支持演示重开 */}
+        {chatMode === 'handoff' && activeHandoffTarget && handoffDismissed && (
+          <div className="mb-1.5 flex items-center justify-between px-1 text-meta text-ink3">
+            <span className="inline-flex items-center gap-1.5">
               <Terminal className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
-              <span>外部交接 · {activeHandoffTarget.name}</span>
+              <span>已取消交给 {activeHandoffTarget.name}</span>
             </span>
             <button
               type="button"
-              onClick={() => setHandoffCollapsed(false)}
-              className="cursor-pointer rounded-[6px] px-2 py-0.5 text-micro font-medium text-ink transition-colors duration-120 hover:bg-hover"
+              onClick={() => {
+                setHandoffDismissed(false)
+                setHandoffModeState('idle')
+              }}
+              className="cursor-pointer rounded-[6px] px-2 py-0.5 text-micro font-medium text-ink2 transition-colors duration-120 hover:bg-hover"
             >
-              展开卡片
+              重放卡片
             </button>
           </div>
         )}
@@ -481,34 +487,47 @@ export function ChatCradleComposer({
           )}
 
           {/* 顶盖卡 C：外部交接卡（handoff 模式放入同一 bg-cradle 外托架） */}
-          {chatMode === 'handoff' && activeHandoffTarget && !handoffCollapsed && (
+          {chatMode === 'handoff' && activeHandoffTarget && !handoffDismissed && (
             <div className="float-card-enter flex flex-col gap-2 px-3 pt-2.5 pb-1.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-ui font-semibold text-ink">
-                    在 {activeHandoffTarget.name} 中继续？
+                    交给 {activeHandoffTarget.name} 执行？
                   </span>
                   <span className="text-micro text-ink3">
-                    将在 Terminal 中打开此目录，并传入交接指令。
+                    默认由 Ledge 后台托管执行并回传结果，也可以直接在 Terminal 中交互打开。
                   </span>
                 </div>
-                <div className="relative">
-                  <select
-                    aria-label="交接目标"
-                    value={activeHandoffTarget.id}
-                    onChange={(e) => onChangeHandoffTarget(e.target.value)}
-                    className="h-[28px] min-w-[128px] cursor-pointer appearance-none rounded-[7px] border border-line2 bg-bg pr-7 pl-2.5 text-meta text-ink outline-none transition-colors duration-120 hover:bg-hover"
+                <div className="flex items-center gap-1.5">
+                  <div className="relative">
+                    <select
+                      aria-label="交接目标"
+                      value={activeHandoffTarget.id}
+                      onChange={(e) => {
+                        setHandoffModeState('idle')
+                        onChangeHandoffTarget(e.target.value)
+                      }}
+                      className="h-[28px] min-w-[128px] cursor-pointer appearance-none rounded-[7px] border border-line2 bg-bg pr-7 pl-2.5 text-meta text-ink outline-none transition-colors duration-120 hover:bg-hover"
+                    >
+                      {enabledHandoffTargets.map((target) => (
+                        <option key={target.id} value={target.id}>
+                          {target.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronsUpDown
+                      className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
+                      strokeWidth={1.65}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="取消交接"
+                    onClick={() => setHandoffDismissed(true)}
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
                   >
-                    {enabledHandoffTargets.map((target) => (
-                      <option key={target.id} value={target.id}>
-                        {target.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronsUpDown
-                    className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
-                    strokeWidth={1.65}
-                  />
+                    <X className="h-3.5 w-3.5" strokeWidth={1.65} />
+                  </button>
                 </div>
               </div>
 
@@ -525,7 +544,7 @@ export function ChatCradleComposer({
                 </pre>
               )}
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShowHandoffPrompt((v) => !v)}
@@ -533,32 +552,74 @@ export function ChatCradleComposer({
                 >
                   {showHandoffPrompt ? '收起指令' : '查看指令'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setHandoffCollapsed(true)}
-                  className="cursor-pointer rounded-[6px] px-1.5 py-0.5 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
+                <div
+                  role="group"
+                  aria-label="托管权限档位"
+                  className="inline-flex h-6 items-center gap-0.5 rounded-[6px] bg-soft p-[2px]"
                 >
-                  收起
-                </button>
-                {handoffOpenedTarget && (
-                  <span className="text-micro text-ok">
-                    ✓ 已拉起 {handoffOpenedTarget}
+                  {(
+                    [
+                      { id: 'readonly', label: '只读' },
+                      { id: 'edit', label: '允许编辑' },
+                      { id: 'full', label: '全托管' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setHandoffTier(opt.id)}
+                      className={`h-5 cursor-pointer rounded-[4px] px-2 text-micro transition-colors duration-120 ${
+                        handoffTier === opt.id
+                          ? 'bg-surface font-medium text-ink shadow-seg'
+                          : 'text-ink3 hover:bg-hover'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {handoffModeState === 'managed' && (
+                  <span className="text-micro text-ok">✓ 托管完成并已回传对话</span>
+                )}
+                {handoffModeState === 'terminal' && handoffOpenedTarget && (
+                  <span className="text-micro text-ink2">
+                    已在 Terminal 打开 {handoffOpenedTarget}（已挂载单次嗅探）
                   </span>
                 )}
                 <span className="flex-1" />
+                <button
+                  type="button"
+                  onClick={() => setHandoffDismissed(true)}
+                  className="h-7 cursor-pointer rounded-[7px] px-2 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
+                >
+                  取消
+                </button>
                 <CopyButton
                   text={handoffCommandPreview}
                   label="复制"
                   copiedLabel="已复制"
                   size="sm"
-                  className="h-7 rounded-[7px] px-2.5 text-micro"
+                  className="h-7 rounded-[7px] px-2 text-micro"
                 />
                 <button
                   type="button"
-                  onClick={() => onOpenHandoff(activeHandoffTarget.name)}
+                  onClick={() => {
+                    setHandoffModeState('terminal')
+                    onOpenHandoff(activeHandoffTarget.name)
+                  }}
+                  className="h-7 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink transition-colors duration-120 hover:bg-hover"
+                >
+                  在 Terminal 打开
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHandoffModeState('managed')
+                    onOpenHandoff(activeHandoffTarget.name)
+                  }}
                   className="btn-primary h-7 cursor-pointer rounded-[7px] px-3 text-micro font-medium"
                 >
-                  打开
+                  托管执行
                 </button>
               </div>
             </div>

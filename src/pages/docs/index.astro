@@ -217,16 +217,16 @@ const STYLE_COMBOS = [
         </section>
 
         <section id="handoff" class="scroll-mt-20 py-8">
-          <h2 class="text-page font-semibold text-ink">5. 外部交接配置</h2>
+          <h2 class="text-page font-semibold text-ink">5. 外部交接与托管执行</h2>
           <p class="mt-3 text-body leading-[1.7] text-ink2">
-            需要改代码或交付外部工具继续处理时，内置插件「外部交接」会在附着顶盖外托架中生成带上下文的<strong class="font-medium text-ink">交接指令</strong>卡片。默认内置三个目标，同时支持自定义命令行模板：
+            需要改代码或交付外部工具继续处理时，内置插件「外部交接」会在附着顶盖外托架中生成带上下文的<strong class="font-medium text-ink">交接指令</strong>卡片。内置三个主流 CLI 目标（均支持配置可选默认模型与卡片级临时覆盖，留空跟随本机 CLI 默认），同时支持自定义命令行模板：
           </p>
           <div class="mt-4 divide-y divide-line border-y border-line text-ui">
             {[
-              { name: 'Claude Code', cmd: 'claude {{prompt}}', dir: '需工作目录' },
-              { name: 'Codex', cmd: 'codex {{prompt}}', dir: '需工作目录' },
-              { name: 'Antigravity', cmd: 'agy -i {{prompt}}', dir: '需工作目录' },
-              { name: '自定义 Agent', cmd: '在扩展页配置含 {{prompt}} 的模板', dir: '可选工作目录' },
+              { name: 'Claude Code', cmd: 'claude -p / claude -r', dir: '托管流式 · Terminal 接管与 Stop 钩子嗅探' },
+              { name: 'Codex', cmd: 'codex exec / codex resume', dir: '托管流式 · Terminal 接管与会话日志嗅探' },
+              { name: 'Antigravity', cmd: 'agy -p / agy -i / agy -r', dir: '托管流式 · Terminal 接管与 Stop 钩子嗅探' },
+              { name: '自定义 Agent', cmd: '含 {{prompt}} 的命令行模板', dir: '通用托管与退出结果文件监听' },
             ].map((row) => (
               <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span class="font-medium text-ink">{row.name}</span>
@@ -239,8 +239,8 @@ const STYLE_COMBOS = [
               </div>
             ))}
           </div>
-          <p class="mt-3 text-meta text-ink3">
-            任何权限档位下，点击交接卡片上的「打开」均视作确认，随后在 macOS Terminal 中执行并立即清理临时启动脚本。
+          <p class="mt-3 text-meta leading-[1.65] text-ink3">
+            卡片支持三档权限（<strong class="font-medium text-ink2">只读 / 允许编辑 / 全托管</strong>，全托管必须手动确认）与永久取消。默认点击「托管执行」在后台运行并推送实时进度，完成后自动脱敏并将结果回传当前对话，支持 Ledge 代理续聊（连续自动代答上限 3 轮，需拍板时弹出提问卡）与运行中一键「在 Terminal 接管」；主动选「在 Terminal 打开」时通过单次临时配置无污染嗅探结果，不改动用户全局 CLI 配置，并可在卡片上手动「带回对话」。
           </p>
         </section>
 
