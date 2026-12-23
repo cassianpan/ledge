@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleEllipsis,
   Cpu,
+  EyeOff,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -1528,6 +1529,14 @@ export function WorkbenchPreview() {
                           <FolderOpen className="h-3.5 w-3.5 shrink-0 text-ink3" strokeWidth={1.7} />
                         )}
                         <span className="min-w-0 flex-1 truncate">{group.name}</span>
+                        {group.manualSaveOnly && (
+                          <span
+                            title="仅手动保存（不自动沉淀与温故）"
+                            className="inline-flex shrink-0 items-center text-ink4"
+                          >
+                            <EyeOff className="h-3 w-3" strokeWidth={1.7} aria-label="仅手动保存" />
+                          </span>
+                        )}
                         <span className="tnum text-micro font-normal text-ink4">
                           {group.items.length}
                         </span>

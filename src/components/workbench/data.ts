@@ -549,6 +549,7 @@ export interface SidebarConversationItem {
 export interface SidebarGroupItem {
   id: string
   name: string
+  manualSaveOnly?: boolean
   items: SidebarConversationItem[]
 }
 
@@ -706,6 +707,20 @@ export const SIDEBAR_GROUPS: readonly SidebarGroupItem[] = [
         id: 'conv-recall',
         title: '本地向量检索中文召回对比',
         groupName: '产品规划',
+        mode: 'review',
+        indicator: 'idle',
+      },
+    ],
+  },
+  {
+    id: 'grp-scratch',
+    name: '杂事与草稿',
+    manualSaveOnly: true,
+    items: [
+      {
+        id: 'conv-scratch-1',
+        title: '临时测试提示词与格式验证',
+        groupName: '杂事与草稿',
         mode: 'review',
         indicator: 'idle',
       },
