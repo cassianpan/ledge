@@ -217,7 +217,10 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">浏览与研究增强</strong>：支持 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 右上角悬浮页内查找、每标签独立页面缩放（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘+</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘-</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘0</code>）、<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 原生菜单与缩放校准的「检查元素」；工具栏提供划词/块级标注引用到对话、一键抓取存入知识库及 Markdown 预览。AI 协同操作支持按需读取视口压缩截图（仅在当轮内存中送入多模态模型，零 base64 落盘）、悬停/下拉选择/按键导航/等待加载与实时滚动进度，密码框禁写且删除/付费操作在所有档位下均经实况页面校验后确认。
             </li>
             <li>
-              <strong class="font-medium text-ink">长链路调研熔断</strong>：复杂研究场景放宽推理步数上限（主对话 100 步、子任务默认 15 步），并配备连续报错与停滞熔断机制，遇登录墙或验证码时自动挂起并在侧边浏览器交由你手动完成登录后续跑。
+              <strong class="font-medium text-ink">专职浏览器子代理与受阻接力</strong>：多步网页翻页、点击筛选、登录态后台采集与视觉检查可委派给专职内置工具 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">run_browser_agent</code>（也可在输入框以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">/browser &lt;任务&gt;</code> 前缀显式触发），在仅挂载侧边浏览器工具的独立隔离上下文内自动执行，多步页面元素与过程截图不占主对话窗口，完成后回传精炼摘要、已访问网址与受阻清单并可直接衔接知识入库；通用并行只读子任务遇到登录墙、验证码或反爬受阻时也会自动整理接力清单交主对话补采。可在「设置 → 模型与网关 → 浏览器子代理」独立指定响应快的多模态视觉模型（与扩展页权限双向同步，不支持图片时自动降级纯文本与页面元素模式）。
+            </li>
+            <li>
+              <strong class="font-medium text-ink">长链路调研熔断</strong>：复杂研究场景放宽推理步数上限（主对话 100 步、子任务默认 15 步），并配备连续报错与停滞熔断机制，遇登录墙或验证码时自动挂起（暂停子代理超时倒计时）并在侧边浏览器交由你手动完成登录后续跑。
             </li>
           </ul>
         </section>

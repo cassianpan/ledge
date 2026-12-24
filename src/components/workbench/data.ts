@@ -1400,6 +1400,7 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
       { id: 'web_search', name: '联网搜索', risk: '读', permission: '需确认' },
       { id: 'read_browser_tab', name: '读取侧边浏览器标签', risk: '读', permission: '自动执行' },
       { id: 'browser_navigate', name: '控制侧边浏览器导航', risk: '写', permission: '需确认' },
+      { id: 'run_browser_agent', name: '浏览器子代理', risk: '读', permission: '自动执行' },
     ],
   },
   {
