@@ -67,6 +67,8 @@ function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
       return <Globe className="h-4 w-4" strokeWidth={1.65} />
     case 'files':
       return <FileText className="h-4 w-4" strokeWidth={1.65} />
+    case 'terminal':
+      return <Terminal className="h-4 w-4" strokeWidth={1.65} />
     case 'clock':
       return <Clock className="h-4 w-4" strokeWidth={1.65} />
     case 'ask':

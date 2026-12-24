@@ -513,7 +513,16 @@ export interface BuiltinToolGroup {
   id: string
   name: string
   desc: string
-  icon: 'memory' | 'profile' | 'knowledge' | 'web' | 'files' | 'clock' | 'ask' | 'subtask'
+  icon:
+    | 'memory'
+    | 'profile'
+    | 'knowledge'
+    | 'web'
+    | 'files'
+    | 'terminal'
+    | 'clock'
+    | 'ask'
+    | 'subtask'
   tools: { id: string; name: string; risk: '读' | '写'; permission: BuiltinPermission }[]
 }
 
@@ -1390,6 +1399,13 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
       { id: 'read_file', name: '读取本机文件', risk: '读', permission: '需确认' },
       { id: 'list_dir', name: '查看本机目录', risk: '读', permission: '需确认' },
     ],
+  },
+  {
+    id: 'terminal',
+    name: '终端命令',
+    desc: '在受控沙箱内运行终端命令、测试与脚本',
+    icon: 'terminal',
+    tools: [{ id: 'run_command', name: '终端命令', risk: '写', permission: '需确认' }],
   },
   {
     id: 'ask',
