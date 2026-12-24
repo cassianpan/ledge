@@ -195,13 +195,13 @@ const STYLE_COMBOS = [
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
               <div class="text-ui font-semibold text-ink">统一联网搜索与自动回退</div>
               <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
-                对话中的联网检索统一经 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">web_search</code> 工具触发，支持单次批量检索多个同主题关键词及时间范围、域名过滤，在「逐项确认」「低风险自动」「全部放行」等所有权限档位下均可按规则确认执行。系统默认<strong class="font-medium text-ink">优先通过模型原生联网检索</strong>，可在「设置 → 联网与网页」单独指定轻量搜索模型（跨供应商复用），遇到模型不支持或调用失败时自动切换至已配置的外接搜索服务，支持 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。设置页可随时切换「优先模型原生」「优先外接搜索」「仅外接搜索」或关闭模型原生联网。
+                对话中的联网检索统一经 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">web_search</code> 工具触发，支持单次批量检索多个同主题关键词、时间范围与域名过滤，自动对多查询合并结果按规范域名打散避免单一站点刷屏，并在所有权限档位下均可按规则确认执行。系统默认<strong class="font-medium text-ink">优先通过模型原生联网检索</strong>，可在「设置 → 联网与网页」单独指定轻量搜索模型（跨供应商复用），遇到模型不支持或调用失败时自动切换至已配置的外接搜索服务，支持 <strong class="font-medium text-ink">Tavily、Exa、Firecrawl、Jina、博查与 SearXNG</strong>。设置页可随时切换「优先模型原生」「优先外接搜索」「仅外接搜索」或关闭模型原生联网。
               </p>
             </div>
             <div class="rounded-[10px] border border-rc-line bg-rc-well p-4">
               <div class="text-ui font-semibold text-ink">参考来源、正文读取与永久允许站点</div>
               <p class="mt-1.5 text-meta leading-[1.6] text-ink2">
-                每次联网搜索的查询词、命中条数与用时都会显示在对话过程条中，回答底部附带默认收起的可折叠<strong class="font-medium text-ink">参考来源</strong>，展开后点击默认在侧边浏览器打开。读取完整正文由 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">read_webpage</code> 依次尝试本机直连、隐藏侧边浏览器与授权后的网页提取服务。信任站点在「设置 → 联网与网页 → 永久允许站点 → 管理」二级子页中添加、搜索与移除，加入后对话读取该站点免弹窗确认。
+                每次联网搜索的查询词、命中条数与用时都会显示在对话过程条中，回答底部附带默认收起的可折叠<strong class="font-medium text-ink">参考来源</strong>，展开后点击默认在侧边浏览器打开。读取完整正文由 <code class="rounded bg-code px-1 py-0.5 font-mono text-micro">read_webpage</code> 依次尝试本机直连、隐藏侧边浏览器与授权后的网页提取服务，支持已免确认不同站点并发读取、15 分钟同对话短时缓存（可显式强刷）与按关键词聚焦预览核心段落（同时完整落盘全文供按结果编号续读）。信任站点在「设置 → 联网与网页 → 永久允许站点 → 管理」二级子页中添加、搜索与移除，加入后对话读取或导航至该站点免弹窗确认。
               </p>
             </div>
           </div>
@@ -214,7 +214,7 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">按对话隔离、多标签与资源控制</strong>：每个对话及非对话管理视图独立维护最多 8 个网页标签，新对话首条发送后无损承接草稿标签，删除对话立即销毁关联视图与弹窗；全局最多同时挂载 8 个活动原生网页视图，切离对话自动降频保活，超出上限时按 LRU 将非活跃标签休眠为书签（重启后同样按休眠态恢复），点击即按需唤醒加载，AI 侧边浏览器工具也严格锁定在对应对话的标签内。
             </li>
             <li>
-              <strong class="font-medium text-ink">浏览与研究增强</strong>：支持 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 右上角悬浮页内查找、每标签独立页面缩放（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘+</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘-</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘0</code>）、<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 原生菜单与缩放校准的「检查元素」；工具栏提供划词/块级标注引用到对话、一键抓取存入知识库及 Markdown 预览。
+              <strong class="font-medium text-ink">浏览与研究增强</strong>：支持 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘F</code> 右上角悬浮页内查找、每标签独立页面缩放（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘+</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘-</code> / <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⌘0</code>）、<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">⇧+右键</code> 原生菜单与缩放校准的「检查元素」；工具栏提供划词/块级标注引用到对话、一键抓取存入知识库及 Markdown 预览。AI 协同操作支持按需读取视口压缩截图（仅在当轮内存中送入多模态模型，零 base64 落盘）、悬停/下拉选择/按键导航/等待加载与实时滚动进度，密码框禁写且删除/付费操作在所有档位下均经实况页面校验后确认。
             </li>
             <li>
               <strong class="font-medium text-ink">长链路调研熔断</strong>：复杂研究场景放宽推理步数上限（主对话 100 步、子任务默认 15 步），并配备连续报错与停滞熔断机制，遇登录墙或验证码时自动挂起并在侧边浏览器交由你手动完成登录后续跑。
