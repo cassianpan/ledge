@@ -149,7 +149,7 @@ const STYLE_COMBOS = [
               <strong class="font-medium text-ink">分组「仅手动保存」静默模式</strong>：在侧栏任意分组右键或 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">···</code> 菜单开启「仅手动保存」后，分组名旁显示低对比度灰阶小图标，组内对话跳过后台边界沉淀、对话向量索引与温故，且仅在明确要求记住或手动点击「存为知识」时写入记忆与知识库；对话照常读入个人档案与既有记忆，脱离该模式时按水位线从新轮次起恢复扫描，不回溯旧消息，配置与水位线随多设备同步自动生效。
             </li>
             <li>
-              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）；设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「联网与网页」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
+              <strong class="font-medium text-ink">全宽列表、整页下钻与双层设置弹窗</strong>：控制台采用单列节奏流；记忆、知识库与扩展 5 分类采用全宽列表加整页详情下钻，顶栏提供 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1 / N ‹ ›</code> 步进（支持左右方向键切换与 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">Esc</code> 返回）。MCP、Skills 与插件列表及详情展示两档上下文 Token 预估（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">常驻 ~X · 加载后 +Y</code>），本地 stdio MCP 首次采集工具元数据脱敏缓存后即进入<strong class="font-medium text-ink">按需待命</strong>（调用时单飞拉起、连续空闲 5 分钟自动回收子进程），并支持一键轻量「刷新已连接」工具清单。设置采用 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">860×620</code> 双层居中弹窗，左侧外壳色导航切换「通用」「模型与网关」「联网与网页」「偏好与记忆」「同步」。侧栏底栏呼吸灯在完全同步或未开启同步且内核正常时保持隐藏，仅在待同步（黄点呼吸）、同步中（蓝点呼吸）、同步待确认或异常时浮现。
             </li>
           </ul>
         </section>
@@ -256,7 +256,10 @@ const STYLE_COMBOS = [
             个人身份背景与表达协作规范保存在唯一全局档案中（「设置 → 偏好与记忆 → 个人档案与表达规范」），每次修改或采纳提案后都会异步刷新本机只读镜像{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">~/.ledge/profile.md</code>（权限{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">0600</code>），可直接引用、复制或软链到其他工具。在桌面端「设置 → 通用」安装{' '}
-            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具也可以通过 CLI 或按需 MCP 读取档案、记忆与知识库，写回的档案建议和内容均进入待审核队列：
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge</code> 命令行与配套 Skill 后，其他 AI 工具可以通过 CLI 或紧凑低噪的{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge mcp</code> 读取档案、记忆与知识库（默认开放提案写回待审核队列，传入{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">--readonly</code> 则在协议层仅暴露 5 个纯读工具）；编写本地扩展插件时也可通过{' '}
+            <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge plugin check</code> 预检两档 Token 开销与描述截断提醒：
           </p>
           <div class="mt-4">
             <CarbonTerminal client:visible />

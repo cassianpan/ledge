@@ -23,6 +23,7 @@ import { type ReactNode, useState } from 'react'
 import type {
   BuiltinPermission,
   BuiltinToolGroup,
+  DemoTokenEstimate,
   ExtSubTab,
   HandoffTargetItem,
   LocalCommandItem,
@@ -76,6 +77,42 @@ function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
     case 'subtask':
       return <GitFork className="h-4 w-4" strokeWidth={1.65} />
   }
+}
+
+function formatCompactTokens(tokens: number): string {
+  return tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(1)}k`
+}
+
+function TokenEstimateInline({ estimate }: { estimate?: DemoTokenEstimate }) {
+  if (!estimate || (estimate.resident <= 0 && estimate.onLoad <= 0)) return null
+  const label =
+    estimate.onLoad > 0
+      ? `常驻 ~${formatCompactTokens(estimate.resident)} · 加载后 +${formatCompactTokens(estimate.onLoad)}`
+      : `常驻 ~${formatCompactTokens(estimate.resident)}`
+  return (
+    <span className="tnum hidden shrink-0 text-micro whitespace-nowrap text-ink3 md:inline">
+      {label}
+    </span>
+  )
+}
+
+function TokenEstimateDetail({ estimate }: { estimate?: DemoTokenEstimate }) {
+  if (!estimate || (estimate.resident <= 0 && estimate.onLoad <= 0)) return null
+  return (
+    <span className="tnum inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ink">
+      <span>每轮常驻 ~{estimate.resident.toLocaleString('zh-CN')} tokens</span>
+      {estimate.onLoad > 0 && (
+        <>
+          <span aria-hidden="true" className="text-ink4">
+            ·
+          </span>
+          <span className="text-ink2">
+            触发加载后 +{estimate.onLoad.toLocaleString('zh-CN')} tokens
+          </span>
+        </>
+      )}
+    </span>
+  )
 }
 
 function StatusBadge({
@@ -269,7 +306,14 @@ export function ExtensionsView({
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-meta text-ink3">
                     {server.status === 'connected' ? (
-                      <StatusBadge tone="ok" label="已连接" />
+                      <StatusBadge
+                        tone="ok"
+                        label={
+                          isLocal && server.processState === 'sleeping'
+                            ? '已连接 · 按需待命'
+                            : '已连接'
+                        }
+                      />
                     ) : server.status === 'offline' ? (
                       <StatusBadge tone="danger" label="离线" />
                     ) : (
@@ -336,9 +380,19 @@ export function ExtensionsView({
               )}
             </section>
 
-            {/* 环境与工作目录元数据 */}
-            {(server.cwd || (server.envNames && server.envNames.length > 0)) && (
+            {/* 环境、工作目录与上下文开销元数据 */}
+            {(server.cwd ||
+              (server.envNames && server.envNames.length > 0) ||
+              server.tokenEstimate) && (
               <dl className="m-0 flex flex-col divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-subtle text-meta">
+                {server.tokenEstimate && (
+                  <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                    <dt className="text-ink3">上下文开销</dt>
+                    <dd className="m-0">
+                      <TokenEstimateDetail estimate={server.tokenEstimate} />
+                    </dd>
+                  </div>
+                )}
                 {server.cwd && (
                   <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
                     <dt className="text-ink3">工作目录</dt>
@@ -460,6 +514,17 @@ export function ExtensionsView({
                 onChange={() => onToggleSkill(skill.id)}
               />
             </header>
+
+            {skill.tokenEstimate && (
+              <dl className="m-0 flex flex-col divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-subtle text-meta">
+                <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                  <dt className="text-ink3">上下文开销</dt>
+                  <dd className="m-0">
+                    <TokenEstimateDetail estimate={skill.tokenEstimate} />
+                  </dd>
+                </div>
+              </dl>
+            )}
 
             <section className="flex flex-col gap-2">
               <div className="text-meta font-medium text-ink3">SKILL.md 正文预览</div>
@@ -649,6 +714,14 @@ export function ExtensionsView({
           <section className="flex flex-col gap-2">
             <div className="text-meta font-medium text-ink3">提供能力</div>
             <dl className="m-0 flex flex-col divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-subtle text-meta">
+              {plugin.tokenEstimate && (
+                <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                  <dt className="text-ink3">上下文开销</dt>
+                  <dd className="m-0">
+                    <TokenEstimateDetail estimate={plugin.tokenEstimate} />
+                  </dd>
+                </div>
+              )}
               {plugin.provides.map((item) => (
                 <div key={item.area} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
                   <dt className="text-ink3">{item.area}</dt>
@@ -842,6 +915,9 @@ export function ExtensionsView({
                   onOpen={() => onOpenDetail('mcp', server.id)}
                   right={
                     <>
+                      {server.enabled && !isOffline && (
+                        <TokenEstimateInline estimate={server.tokenEstimate} />
+                      )}
                       {isOffline ? (
                         <button
                           type="button"
@@ -856,7 +932,13 @@ export function ExtensionsView({
                       ) : (
                         <StatusBadge
                           tone={isConnected ? 'ok' : 'muted'}
-                          label={isConnected ? '已连接' : '已停用'}
+                          label={
+                            isConnected
+                              ? server.transport === 'local' && server.processState === 'sleeping'
+                                ? '按需待命'
+                                : '已连接'
+                              : '已停用'
+                          }
                         />
                       )}
                       <ToggleSwitch
@@ -892,6 +974,7 @@ export function ExtensionsView({
                   onOpen={() => onOpenDetail('skills', skill.id)}
                   right={
                     <>
+                      {skill.enabled && <TokenEstimateInline estimate={skill.tokenEstimate} />}
                       <StatusBadge
                         tone={skill.enabled ? 'ok' : 'muted'}
                         label={skill.enabled ? '已启用' : '已停用'}
@@ -926,6 +1009,7 @@ export function ExtensionsView({
                     onOpen={() => onOpenDetail('skills', skill.id)}
                     right={
                       <>
+                        {skill.enabled && <TokenEstimateInline estimate={skill.tokenEstimate} />}
                         <StatusBadge
                           tone={skill.enabled ? 'ok' : 'muted'}
                           label={skill.enabled ? '已启用' : '已停用'}
@@ -1004,6 +1088,7 @@ export function ExtensionsView({
                 onOpen={() => onOpenDetail('plugins', plugin.id)}
                 right={
                   <>
+                    {plugin.enabled && <TokenEstimateInline estimate={plugin.tokenEstimate} />}
                     <StatusBadge
                       tone={plugin.enabled ? 'ok' : 'muted'}
                       label={plugin.enabled ? '已打开' : '已关闭'}

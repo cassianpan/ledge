@@ -474,6 +474,11 @@ export interface KnowledgeItem {
   }
 }
 
+export interface DemoTokenEstimate {
+  resident: number
+  onLoad: number
+}
+
 export interface McpToolItem {
   id: string
   name: string
@@ -486,6 +491,7 @@ export interface McpServerItem {
   name: string
   transport: 'local' | 'remote'
   status: 'connected' | 'offline' | 'disabled'
+  processState?: 'running' | 'sleeping'
   enabled: boolean
   description: string
   command?: string
@@ -496,6 +502,7 @@ export interface McpServerItem {
   checkedAt: string
   error?: string
   permission: McpServerPermission
+  tokenEstimate?: DemoTokenEstimate
   tools: McpToolItem[]
 }
 
@@ -533,6 +540,7 @@ export interface PluginItem {
   shortDesc: string
   desc: string
   enabled: boolean
+  tokenEstimate?: DemoTokenEstimate
   provides: { area: string; detail: string }[]
 }
 
@@ -545,6 +553,7 @@ export interface SkillItem {
   path: string
   body: string
   enabled: boolean
+  tokenEstimate?: DemoTokenEstimate
 }
 
 export interface SidebarConversationItem {
@@ -619,7 +628,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'extensions',
     label: '扩展 5 分类',
-    hint: 'MCP、Skills 目录分组、本地命令、内置工具与插件全宽直控与整页详情',
+    hint: '本地 MCP 按需待命、两档 Token 预估、Skills 目录分组、本地命令、内置工具与插件直控详情',
     tab: 'extensions',
     extTab: 'mcp',
   },
@@ -1284,6 +1293,7 @@ export const INITIAL_MCP_SERVERS: McpServerItem[] = [
     name: 'github-mcp',
     transport: 'local',
     status: 'connected',
+    processState: 'sleeping',
     enabled: true,
     description: '读取仓库 Issue、PR 差异与提交历史，并在确认后发表评审评论。',
     command: 'npx',
@@ -1292,6 +1302,7 @@ export const INITIAL_MCP_SERVERS: McpServerItem[] = [
     envNames: ['GITHUB_PERSONAL_ACCESS_TOKEN（钥匙串）'],
     checkedAt: '2 分钟前检查',
     permission: '按风险',
+    tokenEstimate: { resident: 185, onLoad: 920 },
     tools: [
       { id: 'get_pr', name: 'get_pull_request', desc: '读取 PR 描述与变更文件列表', risk: '读' },
       { id: 'list_issues', name: 'list_issues', desc: '按标签与里程碑列出 Issue', risk: '读' },
@@ -1310,6 +1321,7 @@ export const INITIAL_MCP_SERVERS: McpServerItem[] = [
     checkedAt: '刚刚检查',
     error: '连接超时：未在 5 秒内收到远端 SSE 握手响应',
     permission: '按风险',
+    tokenEstimate: { resident: 95, onLoad: 460 },
     tools: [
       { id: 'read_doc', name: 'read_feishu_doc', desc: '读取飞书云文档正文与评论', risk: '读' },
       { id: 'update_doc', name: 'update_feishu_doc', desc: '向指定文档追加评审结论', risk: '写' },
@@ -1455,6 +1467,7 @@ export const INITIAL_PLUGINS: PluginItem[] = [
     shortDesc: '生成交接指令卡片并在终端启动外部 Agent',
     desc: '将任务整理成带上下文的交接指令，确认后在 Terminal 启动 Claude Code、Codex、Antigravity 或自定义外部 Agent。',
     enabled: true,
+    tokenEstimate: { resident: 120, onLoad: 0 },
     provides: [
       { area: '工具', detail: 'handoff_task' },
       { area: '对话', detail: '外托架交接指令卡片' },
@@ -1466,6 +1479,7 @@ export const INITIAL_PLUGINS: PluginItem[] = [
     shortDesc: '控制台的待办清单和对话里记待办',
     desc: '控制台待办列表与对话中提取待办，完成时可写清结果并一键收进记忆或知识库。',
     enabled: true,
+    tokenEstimate: { resident: 145, onLoad: 0 },
     provides: [
       { area: '控制台', detail: '当前事项右栏待办清单' },
       { area: '对话', detail: '静默记录待办与撤销行' },
@@ -1483,6 +1497,7 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.ledge/skills/pr-review-checklist/SKILL.md',
     body: '# PR 审查清单\n1. 数据库迁移是否具备回滚路径与复合索引。\n2. 外部命令与写操作是否经过参数化渲染与二次确认。\n3. 核心路径是否具备最小回归测试。',
     enabled: true,
+    tokenEstimate: { resident: 46, onLoad: 320 },
   },
   {
     id: 'release-notes-draft',
@@ -1493,6 +1508,7 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.ledge/skills/release-notes-draft/SKILL.md',
     body: '# 发布说明起草\n将改动分为「新能力」「体验改进」「问题修复」，避免暴露内部表名或字段名。',
     enabled: true,
+    tokenEstimate: { resident: 38, onLoad: 240 },
   },
   {
     id: 'feishu-prd-sync',
@@ -1503,5 +1519,6 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.claude/skills/feishu-prd-sync/SKILL.md',
     body: '# 飞书需求同步\n提取背景、非目标与关键约束，写入本地知识库待入库草稿供复核。',
     enabled: true,
+    tokenEstimate: { resident: 44, onLoad: 290 },
   },
 ]

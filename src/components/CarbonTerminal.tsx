@@ -42,11 +42,11 @@ const PRESETS: readonly [TerminalPreset, ...TerminalPreset[]] = [
   {
     id: 'mcp',
     label: 'mcp',
-    command: 'ledge mcp',
+    command: 'ledge mcp --readonly',
     output: [
-      'stdio MCP server ready (read: profile / memory / knowledge)',
-      'propose_profile_update / memory / knowledge → pending review queue',
-      'socket connected: desktop UI sync enabled',
+      'stdio MCP server ready (readonly, compact output)',
+      'exposed 5 read tools: profile / memory / knowledge',
+      'omit --readonly to enable propose_profile_update & review queue writes',
     ],
   },
 ]
