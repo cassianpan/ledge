@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -156,6 +157,16 @@ export function ChatCradleComposer({
   const [resolvedMap, setResolvedMap] = useState<Record<string, string>>({})
   const [activeAskOption, setActiveAskOption] = useState(0)
   const [showPermParams, setShowPermParams] = useState(false)
+  const [showDenyReason, setShowDenyReason] = useState(false)
+  const [denyReason, setDenyReason] = useState('')
+  const [bypassActive, setBypassActive] = useState(false)
+  const [showBypassConfirm, setShowBypassConfirm] = useState(false)
+  const [answeredAsk, setAnsweredAsk] = useState<{
+    question: string
+    options: { label: string; recommended?: boolean }[]
+    selectedIndex: number | null
+    other?: string
+  } | null>(null)
   const [draft, setDraft] = useState('')
   const [showHandoffPrompt, setShowHandoffPrompt] = useState(false)
   const [handoffDismissed, setHandoffDismissed] = useState(false)
@@ -197,13 +208,21 @@ export function ChatCradleComposer({
     onMarkDirty()
     setResolvedMap((prev) => ({ ...prev, [id]: receipt }))
     setShowPermParams(false)
+    setShowDenyReason(false)
+    setDenyReason('')
     setActiveAskOption(0)
   }
 
   function handleComposerSubmit() {
     const trimmed = draft.trim()
     if (!trimmed) return
-    if (isAskMode && activePending) {
+    if (isAskMode && activePending && activePending.kind === 'ask') {
+      setAnsweredAsk({
+        question: activePending.question,
+        options: activePending.options,
+        selectedIndex: null,
+        other: trimmed,
+      })
       resolveItem(activePending.id, `已自定义回复：${trimmed}`)
       setDraft('')
       return
@@ -214,6 +233,53 @@ export function ChatCradleComposer({
   return (
     <div className="shrink-0 px-5 pt-1 pb-2.5">
       <div className="mx-auto flex w-full max-w-[620px] flex-col">
+        {/* 已答提问记录块：回答后持久落地对话流，完成态保持中性无色 */}
+        {chatMode === 'review' && answeredAsk && (
+          <div className="mb-2 flex flex-col gap-1.5 rounded-[12px] border border-line bg-surface-subtle px-3.5 py-2.5">
+            <div className="flex items-start gap-2">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[6px] bg-tile text-ink3"
+              >
+                <MessageCircleQuestionMark className="h-3 w-3" strokeWidth={1.7} />
+              </span>
+              <span className="min-w-0 flex-1 text-meta leading-[1.45] font-medium text-ink">
+                {answeredAsk.question}
+              </span>
+              <span className="shrink-0 text-micro text-ink4">已回答</span>
+            </div>
+            {answeredAsk.other ? (
+              <div className="ml-[28px] rounded-[7px] border border-line bg-bg px-2.5 py-1.5 text-meta text-ink">
+                {answeredAsk.other}
+              </div>
+            ) : (
+              <div className="ml-[28px] flex flex-col gap-0.5">
+                {answeredAsk.options.map((opt, idx) => {
+                  const selected = answeredAsk.selectedIndex === idx
+                  return (
+                    <div
+                      key={opt.label}
+                      className={`flex items-center gap-2 rounded-[7px] px-2 py-1 text-micro ${
+                        selected ? 'bg-soft font-medium text-ink' : 'text-ink3'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`tnum flex size-[16px] shrink-0 items-center justify-center rounded-[4px] text-[10px] font-medium ${
+                          selected ? 'bg-btn-primary-bg text-btn-primary-fg' : 'bg-tile text-ink4'
+                        }`}
+                      >
+                        {selected ? <Check className="h-2.5 w-2.5" strokeWidth={2.4} /> : idx + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* 若对话 1 全部顶盖卡都已交互处理，给出一条低调重开入口 */}
         {chatMode === 'review' && pendingItems.length === 0 && (
           <div className="mb-1.5 flex items-center justify-between gap-2 px-1 text-micro text-ink3">
@@ -222,6 +288,7 @@ export function ChatCradleComposer({
               type="button"
               onClick={() => {
                 setResolvedMap({})
+                setAnsweredAsk(null)
                 setQueueIndex(0)
               }}
               className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-ink2 transition-colors duration-120 hover:bg-hover"
@@ -308,7 +375,14 @@ export function ChatCradleComposer({
                       key={opt.label}
                       type="button"
                       onMouseEnter={() => setActiveAskOption(idx)}
-                      onClick={() => resolveItem(activePending.id, `已选：${opt.label}`)}
+                      onClick={() => {
+                        setAnsweredAsk({
+                          question: activePending.question,
+                          options: activePending.options,
+                          selectedIndex: idx,
+                        })
+                        resolveItem(activePending.id, `已选：${opt.label}`)
+                      }}
                       className={`group/opt flex min-h-[32px] cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1 text-left text-meta transition-colors duration-120 ${
                         active
                           ? 'bg-side-active text-ink shadow-side-active'
@@ -438,6 +512,18 @@ export function ChatCradleComposer({
                 )}
               </div>
 
+              {showDenyReason && (
+                <div className="ml-[34px] flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={denyReason}
+                    onChange={(e) => setDenyReason(e.target.value)}
+                    placeholder="可选：告诉模型拒绝原因以便调整方案…"
+                    className="h-7 min-w-0 flex-1 rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink outline-none placeholder:text-ink4"
+                  />
+                </div>
+              )}
+
               <div className="ml-[34px] flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <span className="text-micro text-ink4">
                   {activePending.risk === 'delete'
@@ -447,7 +533,19 @@ export function ChatCradleComposer({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => resolveItem(activePending.id, '已拒绝执行')}
+                    onClick={() => setShowDenyReason((v) => !v)}
+                    className="h-7 cursor-pointer rounded-[7px] px-2 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
+                  >
+                    {showDenyReason ? '收起理由' : '附理由'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      resolveItem(
+                        activePending.id,
+                        denyReason.trim() ? `已拒绝：${denyReason.trim()}` : '已拒绝执行',
+                      )
+                    }
                     className={`h-7 cursor-pointer rounded-[7px] px-2.5 text-meta transition-colors duration-120 ${
                       activePending.risk === 'delete'
                         ? 'border border-line2 bg-bg text-ink2 hover:bg-hover'
@@ -793,47 +891,117 @@ export function ChatCradleComposer({
               )}
             </div>
 
-            {/* 权限档位 Popover */}
+            {/* 权限档位 Popover（含单对话免确认二次确认） */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setShowBypassConfirm(false)
                   setComposerMenu((cur) => (cur === 'permission' ? null : 'permission'))
-                }
+                }}
                 className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 transition-colors duration-120 ${
-                  composerMenu === 'permission' ? 'bg-sel text-ink' : 'hover:bg-hover'
+                  composerMenu === 'permission' ? 'bg-sel' : 'hover:bg-hover'
+                } ${
+                  bypassActive
+                    ? 'text-danger'
+                    : defaultPermission === '全部放行'
+                      ? 'text-warn'
+                      : 'text-ink2'
                 }`}
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
-                <span>{defaultPermission}</span>
-                <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
+                {bypassActive ? (
+                  <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.65} />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                )}
+                <span>{bypassActive ? '免确认' : defaultPermission}</span>
+                <ChevronDown className="h-3 w-3 opacity-70" strokeWidth={1.65} />
               </button>
               {composerMenu === 'permission' && (
-                <div className="panel-fade-in absolute right-0 bottom-7 z-20 w-[184px] rounded-[10px] bg-bg p-1.5 shadow-pop">
-                  {(['逐项确认', '低风险自动', '全部放行'] as const).map((perm) => (
-                    <button
-                      key={perm}
-                      type="button"
-                      onClick={() => {
-                        onMarkDirty()
-                        onChangePermission(perm)
-                        setComposerMenu(null)
-                      }}
-                      className={`flex h-7 w-full cursor-pointer items-center justify-between rounded-[7px] px-2.5 text-left text-micro transition-colors duration-120 ${
-                        defaultPermission === perm
-                          ? 'bg-sel font-medium text-ink'
-                          : 'text-ink2 hover:bg-hover'
-                      }`}
-                    >
-                      <span>{perm}</span>
-                      {defaultPermission === perm && (
-                        <Check className="h-3 w-3 text-ink" strokeWidth={2} />
-                      )}
-                    </button>
-                  ))}
-                  <div className="mt-1 border-t border-line px-2 pt-1.5 text-[10.5px] text-ink3">
-                    删除与付费任何档位均需确认
-                  </div>
+                <div className="panel-fade-in absolute right-0 bottom-7 z-20 w-[256px] rounded-[10px] bg-bg p-1.5 shadow-pop">
+                  {showBypassConfirm ? (
+                    <div className="flex flex-col gap-2 p-1.5">
+                      <span className="text-meta font-semibold text-ink">
+                        仅在本对话开启「免确认」？
+                      </span>
+                      <span className="text-[11px] leading-[1.5] text-ink3">
+                        将放行删除操作并临时覆盖扩展页“先问我”，仍保留付费、跳过沙箱、敏感路径/自身数据目录/提权硬拦截与禁用工具限制。新对话与分支不继承，可随时切回。
+                      </span>
+                      <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowBypassConfirm(false)}
+                          className="h-7 cursor-pointer rounded-[7px] px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onMarkDirty()
+                            setBypassActive(true)
+                            setShowBypassConfirm(false)
+                            setComposerMenu(null)
+                          }}
+                          className="btn-danger-fill h-7 cursor-pointer rounded-[7px] bg-danger-fill px-2.5 text-micro font-medium text-danger-on"
+                        >
+                          确认开启免确认
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {(['逐项确认', '低风险自动', '全部放行'] as const).map((perm) => {
+                        const selected = !bypassActive && defaultPermission === perm
+                        return (
+                          <button
+                            key={perm}
+                            type="button"
+                            onClick={() => {
+                              onMarkDirty()
+                              setBypassActive(false)
+                              onChangePermission(perm)
+                              setComposerMenu(null)
+                            }}
+                            className={`flex h-7 w-full cursor-pointer items-center justify-between rounded-[7px] px-2.5 text-left text-micro transition-colors duration-120 ${
+                              selected
+                                ? 'bg-sel font-medium text-ink'
+                                : 'text-ink2 hover:bg-hover'
+                            }`}
+                          >
+                            <span className={perm === '全部放行' ? 'text-warn' : undefined}>
+                              {perm}
+                            </span>
+                            {selected && <Check className="h-3 w-3 text-ink" strokeWidth={2} />}
+                          </button>
+                        )
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (bypassActive) {
+                            setComposerMenu(null)
+                            return
+                          }
+                          setShowBypassConfirm(true)
+                        }}
+                        className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-[7px] px-2.5 py-1.5 text-left transition-colors duration-120 ${
+                          bypassActive ? 'bg-sel' : 'hover:bg-hover'
+                        }`}
+                      >
+                        <div className="flex w-full items-center justify-between text-micro">
+                          <span className="font-medium text-danger">免确认</span>
+                          {bypassActive && <Check className="h-3 w-3 text-danger" strokeWidth={2} />}
+                        </div>
+                        <span className="text-[10.5px] leading-[1.35] text-ink3">
+                          仅限本对话：放行删除并覆盖“先问我”，保留付费与安全底线
+                        </span>
+                      </button>
+                      <div className="mt-1 border-t border-line px-2 pt-1.5 text-[10.5px] text-ink3">
+                        付费、跳过沙箱与敏感目录全档位硬守卫
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
