@@ -177,7 +177,7 @@ const STYLE_COMBOS = [
 
           <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
             <li>
-              <strong class="font-medium text-ink">自动提示词缓存</strong>：对话与并行子任务按模型接口自动管理提示词缓存，保持系统提示词、全局档案与常驻记忆等固定头部稳定以复用缓存。用量统计统一折算总输入口径，在开发者窗口区分写缓存与命中缓存。
+              <strong class="font-medium text-ink">自动提示词缓存与长对话检查点压缩</strong>：对话与并行子任务按模型接口自动管理提示词缓存，保持系统提示词、全局档案与常驻记忆等固定头部稳定以复用缓存；当长对话逼近单模型上下文高水位（或从对话标题菜单、上下文面板「窗口占用」手动点击「压缩上文」）时，自动将较早轮次浓缩为本机固定字节检查点并保留最近原文与原始历史消息，对话流以中性无色细线分隔提示展示可展开摘要与压缩前后 Token 变化。用量统计统一折算总输入口径，在开发者窗口区分写缓存、命中缓存与上下文压缩记录。
             </li>
             <li>
               <strong class="font-medium text-ink">本地向量混合检索</strong>：在「设置 → 模型与网关」中可选用 <strong class="font-medium text-ink">Ollama</strong> 或 <strong class="font-medium text-ink">LM Studio</strong> 本地预设，或指定沿用某个已启用聊天供应商的密钥，结合内置 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">sqlite-vec</code> 与 FTS5 对记忆、知识库与对话片段建立混合索引。未配置向量服务时，记忆与知识库筛选行右侧以轻量胶囊「关键词检索 · 配置向量」提示。
