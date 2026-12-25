@@ -183,6 +183,11 @@ interface ModelDemoState {
   defaultProviderId: string
   defaultModel: string
   defaultEffort: EffortLevel
+  modelEfforts: Record<string, EffortLevel>
+}
+
+function demoModelEffortKey(providerId: string, modelId: string): string {
+  return `${providerId}::${modelId}`
 }
 
 function createInitialModelDemoState(): ModelDemoState {
@@ -191,34 +196,66 @@ function createInitialModelDemoState(): ModelDemoState {
     defaultProviderId: 'p-anthropic',
     defaultModel: 'claude-sonnet-4-5',
     defaultEffort: '中',
+    modelEfforts: {
+      [demoModelEffortKey('p-anthropic', 'claude-sonnet-4-5')]: '中',
+    },
   }
 }
 
-// 纯函数收敛默认 (供应商, 模型, 思考强度) 目标
+// 纯函数收敛默认 (供应商, 模型, 思考强度) 目标，按 (供应商, 模型) 各自记忆思考强度互不覆盖
 function reconcileModelState(
   providers: DemoProviderItem[],
   curProviderId: string,
   curModelId: string,
   curEffort: EffortLevel,
+  modelEfforts: Record<string, EffortLevel>,
+  options: { explicitEffort?: boolean; previousKey?: string; previousEffort?: EffortLevel } = {},
 ): ModelDemoState {
+  const nextEfforts: Record<string, EffortLevel> = {}
+  const activeProviderIds = new Set(providers.map((p) => p.id))
+  for (const [key, stored] of Object.entries(modelEfforts)) {
+    const sep = key.indexOf('::')
+    if (sep <= 0) continue
+    const pid = key.slice(0, sep)
+    const mid = key.slice(sep + 2)
+    if (!activeProviderIds.has(pid)) continue
+    const provider = providers.find((p) => p.id === pid)
+    const model = provider?.models.find((m) => m.id === mid)
+    nextEfforts[key] = model ? clampEffortLevel(stored, model.supportedEfforts) : stored
+  }
+
+  if (options.previousKey && options.previousEffort && nextEfforts[options.previousKey] === undefined) {
+    nextEfforts[options.previousKey] = options.previousEffort
+  }
+
   const activeProvider = providers.find((p) => p.enabled && p.id === curProviderId)
   const activeModel = activeProvider?.models.find((m) => m.enabled && m.id === curModelId)
   if (activeProvider && activeModel) {
+    const key = demoModelEffortKey(activeProvider.id, activeModel.id)
+    const baseEffort = options.explicitEffort ? curEffort : (nextEfforts[key] ?? curEffort)
+    const clamped = clampEffortLevel(baseEffort, activeModel.supportedEfforts)
+    nextEfforts[key] = clamped
     return {
       providers,
       defaultProviderId: activeProvider.id,
       defaultModel: activeModel.id,
-      defaultEffort: clampEffortLevel(curEffort, activeModel.supportedEfforts),
+      defaultEffort: clamped,
+      modelEfforts: nextEfforts,
     }
   }
   const fallbackProvider = providers.find((p) => p.enabled && p.models.some((m) => m.enabled))
   const fallbackModel = fallbackProvider?.models.find((m) => m.enabled)
   if (fallbackProvider && fallbackModel) {
+    const key = demoModelEffortKey(fallbackProvider.id, fallbackModel.id)
+    const baseEffort = nextEfforts[key] ?? curEffort
+    const clamped = clampEffortLevel(baseEffort, fallbackModel.supportedEfforts)
+    nextEfforts[key] = clamped
     return {
       providers,
       defaultProviderId: fallbackProvider.id,
       defaultModel: fallbackModel.id,
-      defaultEffort: clampEffortLevel(curEffort, fallbackModel.supportedEfforts),
+      defaultEffort: clamped,
+      modelEfforts: nextEfforts,
     }
   }
   return {
@@ -226,6 +263,7 @@ function reconcileModelState(
     defaultProviderId: '',
     defaultModel: '',
     defaultEffort: '关',
+    modelEfforts: nextEfforts,
   }
 }
 
@@ -724,14 +762,34 @@ export function WorkbenchPreview() {
   function changeModelTarget(providerId: string, modelId: string) {
     setDirty(true)
     setModelState((prev) =>
-      reconcileModelState(prev.providers, providerId, modelId, prev.defaultEffort),
+      reconcileModelState(
+        prev.providers,
+        providerId,
+        modelId,
+        prev.defaultEffort,
+        prev.modelEfforts,
+        {
+          previousKey:
+            prev.defaultProviderId && prev.defaultModel
+              ? demoModelEffortKey(prev.defaultProviderId, prev.defaultModel)
+              : undefined,
+          previousEffort: prev.defaultEffort,
+        },
+      ),
     )
   }
 
   function changeDefaultEffort(effort: EffortLevel) {
     setDirty(true)
     setModelState((prev) =>
-      reconcileModelState(prev.providers, prev.defaultProviderId, prev.defaultModel, effort),
+      reconcileModelState(
+        prev.providers,
+        prev.defaultProviderId,
+        prev.defaultModel,
+        effort,
+        prev.modelEfforts,
+        { explicitEffort: true },
+      ),
     )
   }
 
@@ -746,6 +804,7 @@ export function WorkbenchPreview() {
         prev.defaultProviderId,
         prev.defaultModel,
         prev.defaultEffort,
+        prev.modelEfforts,
       )
     })
   }
@@ -782,6 +841,7 @@ export function WorkbenchPreview() {
           prev.defaultProviderId,
           prev.defaultModel,
           prev.defaultEffort,
+          prev.modelEfforts,
         )
       }
       const nextList = prev.providers.map((p) => {
@@ -814,6 +874,7 @@ export function WorkbenchPreview() {
         prev.defaultProviderId,
         prev.defaultModel,
         prev.defaultEffort,
+        prev.modelEfforts,
       )
     })
   }
@@ -828,6 +889,7 @@ export function WorkbenchPreview() {
         prev.defaultProviderId,
         prev.defaultModel,
         prev.defaultEffort,
+        prev.modelEfforts,
       )
     })
   }
@@ -851,6 +913,7 @@ export function WorkbenchPreview() {
         prev.defaultProviderId,
         prev.defaultModel,
         prev.defaultEffort,
+        prev.modelEfforts,
       )
     })
   }
@@ -1838,7 +1901,7 @@ export function WorkbenchPreview() {
                           把 sqlite-vec 冒烟结果、方案对比表、RRF 融合链路和表结构 Diff 整理出来；另外记住本地联调优先走代理，技术对比末尾都要给一句推荐方案。
                         </div>
 
-                        {/* 对话过程条：思考 + 统一「联网搜索」工具步骤（完成态中性无色） */}
+                        {/* 对话过程条：1px 步进轨道 + 思考与统一「联网搜索」步骤（完成态中性无色） */}
                         <div className="flex flex-col">
                           <button
                             type="button"
@@ -1847,40 +1910,50 @@ export function WorkbenchPreview() {
                             className="-ml-2 inline-flex h-[30px] cursor-pointer items-center gap-2 self-start rounded-[8px] px-2 text-ui text-ink3 transition-colors duration-120 hover:bg-hover"
                           >
                             <CircleEllipsis
-                              className="h-[15px] w-[15px] shrink-0 text-ink3"
+                              className="h-[14px] w-[14px] shrink-0 text-ink3"
                               strokeWidth={1.65}
                             />
                             <span className="tnum min-w-0 truncate">
                               已完成，用时 {DEMO_WEB_SEARCH.totalDurationText}
                             </span>
-                            <ChevronRight
-                              className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
-                                processTraceOpen ? 'rotate-90' : ''
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 shrink-0 text-ink4 transition-transform duration-200 ${
+                                processTraceOpen ? 'rotate-180' : ''
                               }`}
-                              strokeWidth={2}
+                              strokeWidth={1.85}
                             />
                           </button>
                           {processTraceOpen && (
-                            <div className="mt-1 mb-0.5 ml-[7px] flex flex-col border-l-2 border-line2 pl-[17px]">
-                              <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
-                                <CircleEllipsis
-                                  className="h-[15px] w-[15px] shrink-0 text-ink3"
-                                  strokeWidth={1.65}
-                                />
-                                <span className="shrink-0 text-ink2">思考</span>
-                                <span className="min-w-0 flex-1 truncate text-ink3">
-                                  {DEMO_WEB_SEARCH.thinkingPreview}
-                                </span>
-                                <span className="tnum shrink-0 text-meta text-ink3">
-                                  {DEMO_WEB_SEARCH.thinkingDurationText}
-                                </span>
-                              </div>
-                              <div className="mb-1 ml-[7px] flex flex-col border-l-[1.5px] border-line pl-[17px]">
-                                <div className="-mx-2 flex min-h-[32px] w-[calc(100%+16px)] items-center gap-2.5 rounded-[6px] px-2 text-ui">
-                                  <Globe
-                                    className="h-[15px] w-[15px] shrink-0 text-ink3"
-                                    strokeWidth={1.65}
+                            <div className="mt-1 mb-0.5 flex flex-col">
+                              <div className="ledge-step-in flex items-stretch">
+                                <div className="relative flex w-5 shrink-0 flex-col items-center">
+                                  <span aria-hidden="true" className="h-[9px] w-px bg-transparent" />
+                                  <span className="z-10 flex size-4 shrink-0 items-center justify-center text-ink3">
+                                    <CircleEllipsis className="h-3.5 w-3.5" strokeWidth={1.65} />
+                                  </span>
+                                  <span
+                                    aria-hidden="true"
+                                    className="ledge-rail-grow min-h-[8px] w-px flex-1 bg-line2"
                                   />
+                                </div>
+                                <div className="flex min-h-[32px] min-w-0 flex-1 items-center gap-2 rounded-[7px] px-2 text-ui">
+                                  <span className="shrink-0 text-ink2">思考</span>
+                                  <span className="min-w-0 flex-1 truncate text-ink3">
+                                    {DEMO_WEB_SEARCH.thinkingPreview}
+                                  </span>
+                                  <span className="tnum shrink-0 text-meta text-ink3">
+                                    {DEMO_WEB_SEARCH.thinkingDurationText}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="ledge-step-in flex items-stretch">
+                                <div className="relative flex w-5 shrink-0 flex-col items-center">
+                                  <span aria-hidden="true" className="h-[9px] w-px bg-line2" />
+                                  <span className="z-10 flex size-4 shrink-0 items-center justify-center text-ink3">
+                                    <Globe className="h-3.5 w-3.5" strokeWidth={1.65} />
+                                  </span>
+                                </div>
+                                <div className="flex min-h-[32px] min-w-0 flex-1 items-center gap-2 rounded-[7px] px-2 text-ui">
                                   <span className="shrink-0 text-ink2">联网搜索</span>
                                   <span className="min-w-0 flex-1 truncate text-ink3">
                                     {DEMO_WEB_SEARCH.query}

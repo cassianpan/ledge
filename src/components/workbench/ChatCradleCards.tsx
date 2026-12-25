@@ -267,19 +267,25 @@ export function ChatCradleComposer({
                   return (
                     <div
                       key={opt.label}
-                      className={`flex items-center gap-2 rounded-[7px] px-2 py-1 text-micro ${
+                      className={`flex items-center gap-2 rounded-[8px] px-2 py-1 text-meta ${
                         selected ? 'bg-soft font-medium text-ink' : 'text-ink3'
                       }`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`tnum flex size-[16px] shrink-0 items-center justify-center rounded-[4px] text-[10px] font-medium ${
+                        className={`tnum flex size-[20px] shrink-0 items-center justify-center rounded-[5px] text-micro font-medium ${
                           selected ? 'bg-btn-primary-bg text-btn-primary-fg' : 'bg-tile text-ink4'
                         }`}
                       >
-                        {selected ? <Check className="h-2.5 w-2.5" strokeWidth={2.4} /> : idx + 1}
+                        {idx + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                      {selected && (
+                        <Check
+                          className="ledge-check-draw h-3.5 w-3.5 shrink-0 text-ink"
+                          strokeWidth={2.2}
+                        />
+                      )}
                     </div>
                   )
                 })}
@@ -375,7 +381,7 @@ export function ChatCradleComposer({
                 )}
               </div>
 
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-1">
                 {activePending.options.map((opt, idx) => {
                   const active = idx === activeAskOption
                   return (
@@ -391,17 +397,17 @@ export function ChatCradleComposer({
                         })
                         resolveItem(activePending.id, `已选：${opt.label}`)
                       }}
-                      className={`group/opt flex min-h-[32px] cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1 text-left text-meta transition-colors duration-120 ${
+                      className={`flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-1.5 text-left text-meta transition-[background-color,transform] duration-120 active:scale-[0.99] motion-reduce:active:scale-100 ${
                         active
                           ? 'bg-side-active text-ink shadow-side-active'
                           : 'bg-transparent text-ink2 hover:bg-hover'
                       }`}
                     >
                       <span
-                        className={`tnum flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-micro font-medium transition-colors duration-120 ${
+                        className={`tnum flex size-[22px] shrink-0 items-center justify-center rounded-[6px] text-micro font-medium transition-colors duration-120 ${
                           active
                             ? 'bg-btn-primary-bg text-btn-primary-fg'
-                            : 'bg-tile text-ink3 group-hover/opt:bg-btn-primary-bg group-hover/opt:text-btn-primary-fg'
+                            : 'bg-tile text-ink3'
                         }`}
                       >
                         {idx + 1}
@@ -410,12 +416,16 @@ export function ChatCradleComposer({
                         {opt.label}
                       </span>
                       {opt.recommended && (
-                        <span className="shrink-0 text-micro font-medium text-ink3">推荐</span>
+                        <span className="shrink-0 rounded-full bg-attn-soft px-1.5 py-0.5 text-micro font-medium text-attn">
+                          推荐
+                        </span>
                       )}
                       {active && (
-                        <span aria-hidden="true" className="shrink-0 text-micro text-ink4">
-                          ↵
-                        </span>
+                        <CornerDownLeft
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-ink3"
+                          strokeWidth={1.85}
+                        />
                       )}
                     </button>
                   )
@@ -757,11 +767,27 @@ export function ChatCradleComposer({
                 onClick={() => setTasksExpanded((v) => !v)}
                 className="flex min-w-0 cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1 text-left transition-colors duration-120 hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
               >
+                {activeTask?.status === 'in_progress' ? (
+                  <span
+                    aria-hidden="true"
+                    className="relative mx-[1.5px] flex size-[10px] shrink-0 items-center justify-center"
+                  >
+                    <span className="ledge-working-halo absolute inset-0 rounded-full bg-ink3" />
+                    <span className="relative size-[6px] rounded-full bg-ink2" />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="mx-[3px] size-[7px] shrink-0 rounded-full bg-ink3"
+                  />
+                )}
                 <span
-                  aria-hidden="true"
-                  className="mx-[3px] size-[7px] shrink-0 rounded-full bg-ink3"
-                />
-                <span className="min-w-0 flex-1 truncate text-meta text-ink2">
+                  className={`min-w-0 flex-1 truncate text-meta ${
+                    activeTask?.status === 'in_progress'
+                      ? 'ledge-shimmer font-medium'
+                      : 'text-ink2'
+                  }`}
+                >
                   {activeTask?.activeForm ?? activeTask?.subject ?? '已完成全部步骤'}
                 </span>
                 {hasHighPriorityCap && (
@@ -783,60 +809,94 @@ export function ChatCradleComposer({
               </button>
 
               {isTasksOpen && (
-                <div className="mt-1 flex max-h-[196px] flex-col gap-0.5 overflow-y-auto border-t border-line px-1 pt-1 pb-0.5">
-                  {DEMO_CONVERSATION_TASKS.map((task) => {
-                    const descOpen = Boolean(openTaskDescMap[task.seq])
-                    const waiting = task.blockedBy.filter(
-                      (dep) =>
-                        DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.status !== 'completed',
-                    )
-                    return (
-                      <div key={task.seq} className="flex flex-col">
-                        <button
-                          type="button"
-                          aria-expanded={descOpen}
-                          onClick={() =>
-                            setOpenTaskDescMap((prev) => ({ ...prev, [task.seq]: !prev[task.seq] }))
-                          }
-                          className="flex items-center gap-2 rounded-[7px] px-2 py-1 text-left transition-colors duration-120 hover:bg-hover"
-                        >
-                          {task.status === 'completed' ? (
-                            <Check className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.9} />
-                          ) : task.status === 'in_progress' ? (
-                            <span className="mx-[2.5px] size-[7px] shrink-0 rounded-full bg-ink3" />
-                          ) : (
-                            <span className="mx-[2px] size-[8px] shrink-0 rounded-full border-[1.5px] border-ink3 opacity-60" />
-                          )}
-                          <span className="tnum shrink-0 text-micro text-ink4">#{task.seq}</span>
+                <div className="mt-1 max-h-[196px] overflow-y-auto border-t border-line px-1 pt-1.5 pb-2">
+                  <div className="relative ml-2.5 flex flex-col gap-0.5 pl-4">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2.5 bottom-2.5 left-0 w-[2px] rounded-full bg-line"
+                    />
+                    {DEMO_CONVERSATION_TASKS.map((task) => {
+                      const descOpen = Boolean(openTaskDescMap[task.seq])
+                      const waiting = task.blockedBy.filter(
+                        (dep) =>
+                          DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.status !==
+                          'completed',
+                      )
+                      const waitingTitle =
+                        waiting.length > 0
+                          ? `等待：${waiting
+                              .map(
+                                (dep) =>
+                                  DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.subject ??
+                                  '前置步骤',
+                              )
+                              .join('、')}`
+                          : undefined
+                      return (
+                        <div key={task.seq} className="ledge-step-in relative flex flex-col">
                           <span
-                            className={`min-w-0 flex-1 truncate text-meta ${
-                              task.status === 'completed'
-                                ? 'text-ink3 line-through'
-                                : 'text-ink'
-                            }`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-[11px] -left-[21px] z-10 flex size-3 items-center justify-center rounded-full bg-cradle ring-2 ring-cradle"
                           >
-                            {task.subject}
+                            {task.status === 'completed' ? (
+                              <span className="flex size-3 items-center justify-center rounded-full bg-ink3 text-bg">
+                                <Check className="h-2 w-2" strokeWidth={2.6} />
+                              </span>
+                            ) : task.status === 'in_progress' ? (
+                              <span className="relative flex size-2.5 items-center justify-center">
+                                <span className="ledge-working-halo absolute inset-0 rounded-full bg-ink3" />
+                                <span className="relative size-[6px] rounded-full bg-ink2" />
+                              </span>
+                            ) : (
+                              <span className="size-[7px] rounded-full border-[1.5px] border-ink4 bg-cradle" />
+                            )}
                           </span>
-                          {waiting.length > 0 && (
-                            <span className="tnum shrink-0 text-micro text-ink3">
-                              等待 {waiting.map((n) => `#${n}`).join('、')}
+                          <button
+                            type="button"
+                            aria-expanded={descOpen}
+                            onClick={() =>
+                              setOpenTaskDescMap((prev) => ({
+                                ...prev,
+                                [task.seq]: !prev[task.seq],
+                              }))
+                            }
+                            className="flex items-center gap-2 rounded-[7px] px-2 py-1 text-left transition-colors duration-120 hover:bg-hover"
+                          >
+                            <span
+                              className={`min-w-0 flex-1 truncate text-meta ${
+                                task.status === 'completed'
+                                  ? 'text-ink3'
+                                  : task.status === 'in_progress'
+                                    ? 'ledge-shimmer font-medium'
+                                    : 'text-ink'
+                              }`}
+                            >
+                              {task.subject}
                             </span>
+                            {waiting.length > 0 && (
+                              <span
+                                title={waitingTitle}
+                                className="shrink-0 rounded-[5px] bg-soft px-1.5 py-0.5 text-micro text-ink3"
+                              >
+                                等待前置
+                              </span>
+                            )}
+                            <ChevronRight
+                              className={`h-3 w-3 shrink-0 text-ink4 transition-transform duration-120 ${
+                                descOpen ? 'rotate-90' : ''
+                              }`}
+                              strokeWidth={1.7}
+                            />
+                          </button>
+                          {descOpen && (
+                            <p className="m-0 pt-0.5 pr-2 pb-1.5 pl-2 text-micro leading-[1.55] text-ink3">
+                              {task.description}
+                            </p>
                           )}
-                          <ChevronRight
-                            className={`h-3 w-3 shrink-0 text-ink4 transition-transform duration-120 ${
-                              descOpen ? 'rotate-90' : ''
-                            }`}
-                            strokeWidth={1.7}
-                          />
-                        </button>
-                        {descOpen && (
-                          <div className="mx-2 mb-1 ml-7 rounded-[7px] border border-line bg-bg px-2.5 py-1.5 text-micro leading-[1.5] text-ink2">
-                            {task.description}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
             </div>

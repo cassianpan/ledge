@@ -569,7 +569,7 @@ export function ChatContextPanel({
                 <div className="tnum px-1.5 pb-0.5 text-micro text-ink3">
                   已完成 2 · 进行中 1 · 待开始 1
                 </div>
-                {DEMO_CONVERSATION_TASKS.map((task) => {
+                {DEMO_CONVERSATION_TASKS.map((task, idx) => {
                   const open = Boolean(openContextTaskSeqs[task.seq])
                   const waiting = task.blockedBy.filter(
                     (dep) =>
@@ -583,66 +583,109 @@ export function ChatContextPanel({
                             DEMO_CONVERSATION_TASKS.find((t) => t.seq === seq)?.status !==
                             'completed',
                         )
+                  const isFirst = idx === 0
+                  const isLast = idx === DEMO_CONVERSATION_TASKS.length - 1
+                  const walked = task.status === 'completed'
                   const meta = [
-                    task.status === 'completed'
-                      ? '已完成'
-                      : task.status === 'in_progress'
-                        ? '进行中'
-                        : '待开始',
-                    ...(waiting.length > 0 ? [`等待 ${waiting.map((n) => `#${n}`).join('、')}`] : []),
-                    ...(blocking.length > 0
-                      ? [`阻塞 ${blocking.map((n) => `#${n}`).join('、')}`]
-                      : []),
+                    walked ? '已完成' : task.status === 'in_progress' ? '进行中' : '待开始',
+                    ...(waiting.length > 0 ? ['等待前置'] : []),
+                    ...(blocking.length > 0 ? ['阻塞后续'] : []),
                   ]
+                  const tipParts: string[] = []
+                  if (waiting.length > 0) {
+                    tipParts.push(
+                      `等待：${waiting
+                        .map(
+                          (dep) =>
+                            DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.subject ??
+                            '前置步骤',
+                        )
+                        .join('、')}`,
+                    )
+                  }
+                  if (blocking.length > 0) {
+                    tipParts.push(
+                      `阻塞：${blocking
+                        .map(
+                          (seq) =>
+                            DEMO_CONVERSATION_TASKS.find((t) => t.seq === seq)?.subject ??
+                            '后续步骤',
+                        )
+                        .join('、')}`,
+                    )
+                  }
+                  const metaTooltip = tipParts.length > 0 ? tipParts.join(' · ') : undefined
                   return (
-                    <div key={task.seq} className="flex flex-col">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() =>
-                          setOpenContextTaskSeqs((prev) => ({
-                            ...prev,
-                            [task.seq]: !prev[task.seq],
-                          }))
-                        }
-                        className="flex w-full cursor-pointer items-start gap-2 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
-                      >
-                        <span className="mt-[3px] flex size-4 shrink-0 items-center justify-center text-ink2">
-                          {task.status === 'completed' ? (
-                            <Check className="h-3.5 w-3.5 text-ink3" strokeWidth={1.8} />
+                    <div key={task.seq} className="flex items-stretch">
+                      <div className="relative ml-1 flex w-5 shrink-0 flex-col items-center">
+                        <span
+                          aria-hidden="true"
+                          className={`h-[9px] w-[2px] ${
+                            isFirst
+                              ? 'bg-transparent'
+                              : walked || task.status === 'in_progress'
+                                ? 'bg-line2'
+                                : 'bg-line'
+                          }`}
+                        />
+                        <span className="z-10 mt-[3px] flex size-4 shrink-0 items-center justify-center text-ink2">
+                          {walked ? (
+                            <span className="flex size-3.5 items-center justify-center rounded-full bg-bg ring-2 ring-bg">
+                              <Check className="h-3.5 w-3.5 text-ink3" strokeWidth={1.8} />
+                            </span>
                           ) : task.status === 'in_progress' ? (
-                            <span className="size-[7px] rounded-full bg-ink3" />
+                            <span className="size-[7px] rounded-full bg-ink3 ring-2 ring-bg" />
                           ) : (
-                            <span className="size-[8px] rounded-full border-[1.5px] border-ink3 opacity-60" />
+                            <span className="size-[7px] rounded-full border-[1.5px] border-line2 bg-bg ring-2 ring-bg" />
                           )}
                         </span>
-                        <span className="min-w-0 flex-1">
+                        {!isLast && (
                           <span
-                            className={`block truncate text-ui ${
-                              task.status === 'completed'
-                                ? 'text-ink3 line-through'
-                                : 'font-medium text-ink'
+                            aria-hidden="true"
+                            className={`min-h-[10px] w-[2px] flex-1 ${walked ? 'bg-line2' : 'bg-line'}`}
+                          />
+                        )}
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() =>
+                            setOpenContextTaskSeqs((prev) => ({
+                              ...prev,
+                              [task.seq]: !prev[task.seq],
+                            }))
+                          }
+                          className="flex w-full cursor-pointer items-start gap-1.5 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={`block truncate text-ui ${
+                                walked ? 'text-ink3' : 'font-medium text-ink'
+                              }`}
+                            >
+                              {task.subject}
+                            </span>
+                            <span
+                              title={metaTooltip}
+                              className="block truncate text-micro text-ink3"
+                            >
+                              {meta.join(' · ')}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className={`mt-1 h-3.5 w-3.5 shrink-0 text-ink4 transition-transform duration-150 ${
+                              open ? 'rotate-90' : ''
                             }`}
-                          >
-                            <span className="tnum mr-1 font-normal text-ink4">#{task.seq}</span>
-                            {task.subject}
-                          </span>
-                          <span className="tnum block truncate text-micro text-ink3">
-                            {meta.join(' · ')}
-                          </span>
-                        </span>
-                        <ChevronRight
-                          className={`mt-1 h-3.5 w-3.5 shrink-0 text-ink4 transition-transform duration-150 ${
-                            open ? 'rotate-90' : ''
-                          }`}
-                          strokeWidth={1.65}
-                        />
-                      </button>
-                      {open && (
-                        <div className="pr-2 pb-1.5 pl-7 text-micro leading-[1.55] text-ink3">
-                          {task.description}
-                        </div>
-                      )}
+                            strokeWidth={1.65}
+                          />
+                        </button>
+                        {open && (
+                          <div className="pr-2 pb-1.5 pl-1.5 text-micro leading-[1.55] text-ink3">
+                            {task.description}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )
                 })}

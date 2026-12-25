@@ -1346,7 +1346,7 @@ export function ModelSettingsModal({
                       <div>
                         <div className="font-medium text-ink">默认思考强度</div>
                         <div className="text-micro text-ink3">
-                          按所选模型匹配可用档位，可在对话输入框临时调整
+                          按模型各自记住上次选用的档位，互不覆盖
                         </div>
                       </div>
                       <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
