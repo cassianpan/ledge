@@ -521,7 +521,7 @@ export function ChatCradleComposer({
               </div>
 
               {showDenyReason && (
-                <div className="ml-[34px] flex items-center gap-1.5">
+                <div className="ml-[34px] flex items-center gap-1">
                   <input
                     type="text"
                     value={denyReason}
@@ -529,6 +529,14 @@ export function ChatCradleComposer({
                     placeholder="可选：告诉模型拒绝原因以便调整方案…"
                     className="h-7 min-w-0 flex-1 rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink outline-none placeholder:text-ink4"
                   />
+                  <button
+                    type="button"
+                    aria-label="收起拒绝理由"
+                    onClick={() => setShowDenyReason(false)}
+                    className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={1.65} />
+                  </button>
                 </div>
               )}
 
@@ -539,13 +547,15 @@ export function ChatCradleComposer({
                     : '本对话内允许仅放行此工具'}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowDenyReason((v) => !v)}
-                    className="h-7 cursor-pointer rounded-[7px] px-2 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
-                  >
-                    {showDenyReason ? '收起理由' : '附理由'}
-                  </button>
+                  {!showDenyReason && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDenyReason(true)}
+                      className="h-7 cursor-pointer rounded-[7px] px-2 text-micro text-ink3 transition-colors duration-120 hover:bg-hover"
+                    >
+                      附理由
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -1034,7 +1044,7 @@ export function ChatCradleComposer({
                         仅在本对话开启「免确认」？
                       </span>
                       <span className="text-[11px] leading-[1.5] text-ink3">
-                        将放行删除操作并临时覆盖扩展页“先问我”，仍保留付费、跳过沙箱、敏感路径/自身数据目录/提权硬拦截与禁用工具限制。新对话与分支不继承，可随时切回。
+                        开启后将跳过常规与删除确认（覆盖扩展页「先问我」设置）；付费操作、跳过沙箱运行、隐私目录（含 ~/.ledge/）与提权保护以及已禁用工具限制仍然生效。新对话与分支不继承，可随时切回。
                       </span>
                       <div className="flex items-center justify-end gap-1.5 pt-0.5">
                         <button
@@ -1103,11 +1113,11 @@ export function ChatCradleComposer({
                           {bypassActive && <Check className="h-3 w-3 text-danger" strokeWidth={2} />}
                         </div>
                         <span className="text-[10.5px] leading-[1.35] text-ink3">
-                          仅限本对话：放行删除并覆盖“先问我”，保留付费与安全底线
+                          仅本对话生效：跳过常规与删除确认；付费、无沙箱运行与隐私目录仍受保护
                         </span>
                       </button>
                       <div className="mt-1 border-t border-line px-2 pt-1.5 text-[10.5px] text-ink3">
-                        付费、跳过沙箱与敏感目录全档位硬守卫
+                        付费、跳过沙箱运行与隐私目录在所有档位下均受保护
                       </div>
                     </>
                   )}

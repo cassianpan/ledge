@@ -605,9 +605,9 @@ export function ChatContextPanel({
                             [task.seq]: !prev[task.seq],
                           }))
                         }
-                        className="flex w-full cursor-pointer items-start gap-2.5 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
+                        className="flex w-full cursor-pointer items-start gap-2 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
                       >
-                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-soft text-ink2">
+                        <span className="mt-[3px] flex size-4 shrink-0 items-center justify-center text-ink2">
                           {task.status === 'completed' ? (
                             <Check className="h-3.5 w-3.5 text-ink3" strokeWidth={1.8} />
                           ) : task.status === 'in_progress' ? (
@@ -639,7 +639,7 @@ export function ChatContextPanel({
                         />
                       </button>
                       {open && (
-                        <div className="mx-1.5 mb-1 ml-9 rounded-[8px] border border-line bg-surface p-2 text-micro leading-[1.55] text-ink2">
+                        <div className="pr-2 pb-1.5 pl-7 text-micro leading-[1.55] text-ink3">
                           {task.description}
                         </div>
                       )}
