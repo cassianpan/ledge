@@ -23,6 +23,7 @@ import { type ReactNode, useState } from 'react'
 import type {
   BuiltinPermission,
   BuiltinToolGroup,
+  DemoSkillLoadMode,
   DemoTokenEstimate,
   ExtSubTab,
   HandoffTargetItem,
@@ -54,6 +55,7 @@ interface ExtensionsViewProps {
   onTogglePlugin: (id: string) => void
   skills: SkillItem[]
   onToggleSkill: (id: string) => void
+  onSetSkillLoadMode?: (id: string, mode: DemoSkillLoadMode) => void
 }
 
 function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
@@ -83,8 +85,30 @@ function formatCompactTokens(tokens: number): string {
   return tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(1)}k`
 }
 
-function TokenEstimateInline({ estimate }: { estimate?: DemoTokenEstimate }) {
-  if (!estimate || (estimate.resident <= 0 && estimate.onLoad <= 0)) return null
+function TokenEstimateInline({
+  estimate,
+  skillLoadMode,
+}: {
+  estimate?: DemoTokenEstimate
+  skillLoadMode?: DemoSkillLoadMode
+}) {
+  if (!estimate || skillLoadMode === 'off') return null
+  if (skillLoadMode === 'manual') {
+    return (
+      <span className="tnum hidden shrink-0 text-micro whitespace-nowrap text-ink3 md:inline">
+        {`常驻 0 · 加载后 +${formatCompactTokens(estimate.onLoad)}`}
+      </span>
+    )
+  }
+  if (skillLoadMode === 'always') {
+    const bodyTokens = estimate.onLoad > 0 ? estimate.onLoad : estimate.resident
+    return (
+      <span className="tnum hidden shrink-0 text-micro font-medium whitespace-nowrap text-warn md:inline">
+        {`每轮常驻 ~${formatCompactTokens(bodyTokens)}`}
+      </span>
+    )
+  }
+  if (estimate.resident <= 0 && estimate.onLoad <= 0) return null
   const label =
     estimate.onLoad > 0
       ? `常驻 ~${formatCompactTokens(estimate.resident)} · 加载后 +${formatCompactTokens(estimate.onLoad)}`
@@ -273,6 +297,7 @@ export function ExtensionsView({
   onTogglePlugin,
   skills,
   onToggleSkill,
+  onSetSkillLoadMode,
 }: ExtensionsViewProps) {
   const [editingCmdNotice, setEditingCmdNotice] = useState(false)
 
@@ -475,10 +500,24 @@ export function ExtensionsView({
       )
     }
 
-    // 2. Skill 详情（含 SKILL.md 单底色凹槽预览）
+    // 2. Skill 详情（含 4 档载入模式、作用范围与 SKILL.md 单底色凹槽预览）
     if (subTab === 'skills') {
       const skill = skills.find((s) => s.id === detailId) ?? skills[0]
       if (!skill) return null
+      const sourceLabel =
+        skill.source === 'desk'
+          ? 'Ledge 目录'
+          : skill.source === 'antigravity'
+            ? 'Antigravity'
+            : skill.source === 'codex'
+              ? 'Codex'
+              : 'Claude Code'
+      const modeLabel: Record<DemoSkillLoadMode, string> = {
+        auto: '智能按需',
+        manual: '手动调用',
+        always: '始终生效',
+        off: '已停用',
+      }
       return (
         <main className="panel-fade-in flex min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-6 pt-6 pb-10 xl:px-10">
           <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
@@ -493,13 +532,18 @@ export function ExtensionsView({
                       {skill.name}
                     </h3>
                     <span className="rounded-[5px] bg-soft px-1.5 py-0.5 text-micro text-ink3">
-                      {skill.source === 'desk' ? 'Ledge 目录' : '外部引用'}
+                      {sourceLabel}
                     </span>
+                    {skill.scopeLabel && skill.scopeLabel !== '全部对话' && (
+                      <span className="rounded-[5px] bg-soft px-1.5 py-0.5 text-micro text-ink2">
+                        分组：{skill.scopeLabel}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-meta text-ink3">
                     <StatusBadge
-                      tone={skill.enabled ? 'ok' : 'muted'}
-                      label={skill.enabled ? '已启用' : '已停用'}
+                      tone={skill.loadMode !== 'off' ? 'ok' : 'muted'}
+                      label={modeLabel[skill.loadMode]}
                     />
                     <span>·</span>
                     <span className="truncate font-mono text-micro">{skill.path}</span>
@@ -507,24 +551,53 @@ export function ExtensionsView({
                   <p className="m-0 mt-2 text-ui leading-[1.6] text-ink2">{skill.desc}</p>
                 </div>
               </div>
-              <ToggleSwitch
-                checked={skill.enabled}
-                size="md"
-                label={`启用 ${skill.name}`}
-                onChange={() => onToggleSkill(skill.id)}
-              />
+              <select
+                aria-label={`${skill.name} 的载入模式`}
+                value={skill.loadMode}
+                onChange={(e) => {
+                  const next = e.target.value as DemoSkillLoadMode
+                  if (onSetSkillLoadMode) onSetSkillLoadMode(skill.id, next)
+                  else onToggleSkill(skill.id)
+                }}
+                className={`h-8 cursor-pointer rounded-[7px] border border-line bg-surface-subtle px-2.5 text-meta outline-none hover:bg-hover ${
+                  skill.loadMode === 'always'
+                    ? 'font-medium text-warn'
+                    : skill.loadMode === 'off'
+                      ? 'text-ink3'
+                      : 'text-ink2'
+                }`}
+              >
+                <option value="auto">智能按需</option>
+                <option value="manual">手动调用</option>
+                <option value="always">始终生效</option>
+                <option value="off">已停用</option>
+              </select>
             </header>
 
-            {skill.tokenEstimate && (
-              <dl className="m-0 flex flex-col divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-subtle text-meta">
+            <dl className="m-0 flex flex-col divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface-subtle text-meta">
+              <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                <dt className="text-ink3">作用范围</dt>
+                <dd className="m-0 text-ink2">{skill.scopeLabel ?? '全部对话'}</dd>
+              </div>
+              {skill.tokenEstimate && (
                 <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5">
                   <dt className="text-ink3">上下文开销</dt>
                   <dd className="m-0">
-                    <TokenEstimateDetail estimate={skill.tokenEstimate} />
+                    {skill.loadMode === 'manual' ? (
+                      <span className="tnum text-ink2">
+                        每轮常驻 0 tokens · 手动挂载后 +{skill.tokenEstimate.onLoad.toLocaleString('zh-CN')} tokens
+                      </span>
+                    ) : skill.loadMode === 'always' ? (
+                      <span className="tnum font-medium text-warn">
+                        每轮常驻全文 ~{skill.tokenEstimate.onLoad.toLocaleString('zh-CN')} tokens
+                      </span>
+                    ) : (
+                      <TokenEstimateDetail estimate={skill.tokenEstimate} />
+                    )}
                   </dd>
                 </div>
-              </dl>
-            )}
+              )}
+            </dl>
 
             <section className="flex flex-col gap-2">
               <div className="text-meta font-medium text-ink3">SKILL.md 正文预览</div>
@@ -969,21 +1042,41 @@ export function ExtensionsView({
                   icon={<BookMarked className="h-4 w-4" strokeWidth={1.65} />}
                   name={skill.name}
                   mono
-                  dim={!skill.enabled}
+                  badge={
+                    skill.scopeLabel && skill.scopeLabel !== '全部对话'
+                      ? skill.scopeLabel
+                      : undefined
+                  }
+                  dim={skill.loadMode === 'off'}
                   desc={skill.desc}
                   onOpen={() => onOpenDetail('skills', skill.id)}
                   right={
                     <>
-                      {skill.enabled && <TokenEstimateInline estimate={skill.tokenEstimate} />}
-                      <StatusBadge
-                        tone={skill.enabled ? 'ok' : 'muted'}
-                        label={skill.enabled ? '已启用' : '已停用'}
+                      <TokenEstimateInline
+                        estimate={skill.tokenEstimate}
+                        skillLoadMode={skill.loadMode}
                       />
-                      <ToggleSwitch
-                        checked={skill.enabled}
-                        label={`启用 ${skill.name}`}
-                        onChange={() => onToggleSkill(skill.id)}
-                      />
+                      <select
+                        aria-label={`${skill.name} 的载入模式`}
+                        value={skill.loadMode}
+                        onChange={(e) => {
+                          const next = e.target.value as DemoSkillLoadMode
+                          if (onSetSkillLoadMode) onSetSkillLoadMode(skill.id, next)
+                          else onToggleSkill(skill.id)
+                        }}
+                        className={`h-7 cursor-pointer rounded-[6px] border border-line bg-surface-subtle px-2 text-meta outline-none hover:bg-hover ${
+                          skill.loadMode === 'always'
+                            ? 'font-medium text-warn'
+                            : skill.loadMode === 'off'
+                              ? 'text-ink3'
+                              : 'text-ink2'
+                        }`}
+                      >
+                        <option value="auto">智能按需</option>
+                        <option value="manual">手动调用</option>
+                        <option value="always">始终生效</option>
+                        <option value="off">已停用</option>
+                      </select>
                     </>
                   }
                 />
@@ -993,7 +1086,7 @@ export function ExtensionsView({
             {externalSkills.length > 0 && (
               <ExtensionSection
                 title="外部引用"
-                pathPill="~/.claude/skills"
+                pathPill="~/.claude/skills · ~/.gemini/config/skills"
                 count={`${externalSkills.length} 项`}
                 surface="plain"
               >
@@ -1004,21 +1097,41 @@ export function ExtensionsView({
                     name={skill.name}
                     mono
                     plain
-                    dim={!skill.enabled}
+                    badge={
+                      skill.scopeLabel && skill.scopeLabel !== '全部对话'
+                        ? skill.scopeLabel
+                        : undefined
+                    }
+                    dim={skill.loadMode === 'off'}
                     desc={skill.desc}
                     onOpen={() => onOpenDetail('skills', skill.id)}
                     right={
                       <>
-                        {skill.enabled && <TokenEstimateInline estimate={skill.tokenEstimate} />}
-                        <StatusBadge
-                          tone={skill.enabled ? 'ok' : 'muted'}
-                          label={skill.enabled ? '已启用' : '已停用'}
+                        <TokenEstimateInline
+                          estimate={skill.tokenEstimate}
+                          skillLoadMode={skill.loadMode}
                         />
-                        <ToggleSwitch
-                          checked={skill.enabled}
-                          label={`启用 ${skill.name}`}
-                          onChange={() => onToggleSkill(skill.id)}
-                        />
+                        <select
+                          aria-label={`${skill.name} 的载入模式`}
+                          value={skill.loadMode}
+                          onChange={(e) => {
+                            const next = e.target.value as DemoSkillLoadMode
+                            if (onSetSkillLoadMode) onSetSkillLoadMode(skill.id, next)
+                            else onToggleSkill(skill.id)
+                          }}
+                          className={`h-7 cursor-pointer rounded-[6px] border border-line bg-surface-subtle px-2 text-meta outline-none hover:bg-hover ${
+                            skill.loadMode === 'always'
+                              ? 'font-medium text-warn'
+                              : skill.loadMode === 'off'
+                                ? 'text-ink3'
+                                : 'text-ink2'
+                          }`}
+                        >
+                          <option value="auto">智能按需</option>
+                          <option value="manual">手动调用</option>
+                          <option value="always">始终生效</option>
+                          <option value="off">已停用</option>
+                        </select>
                       </>
                     }
                   />

@@ -544,15 +544,19 @@ export interface PluginItem {
   provides: { area: string; detail: string }[]
 }
 
+export type DemoSkillLoadMode = 'auto' | 'manual' | 'always' | 'off'
+
 export interface SkillItem {
   id: string
   name: string
   desc: string
-  source: 'desk' | 'claude' | 'codex'
+  source: 'desk' | 'claude' | 'codex' | 'antigravity'
   dir: string
   path: string
   body: string
   enabled: boolean
+  loadMode: DemoSkillLoadMode
+  scopeLabel?: string
   tokenEstimate?: DemoTokenEstimate
 }
 
@@ -1498,6 +1502,8 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.ledge/skills/pr-review-checklist/SKILL.md',
     body: '# PR 审查清单\n1. 数据库迁移是否具备回滚路径与复合索引。\n2. 外部命令与写操作是否经过参数化渲染与二次确认。\n3. 核心路径是否具备最小回归测试。',
     enabled: true,
+    loadMode: 'auto',
+    scopeLabel: '全部对话',
     tokenEstimate: { resident: 46, onLoad: 320 },
   },
   {
@@ -1509,7 +1515,9 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.ledge/skills/release-notes-draft/SKILL.md',
     body: '# 发布说明起草\n将改动分为「新能力」「体验改进」「问题修复」，避免暴露内部表名或字段名。',
     enabled: true,
-    tokenEstimate: { resident: 38, onLoad: 240 },
+    loadMode: 'manual',
+    scopeLabel: '全部对话',
+    tokenEstimate: { resident: 0, onLoad: 240 },
   },
   {
     id: 'feishu-prd-sync',
@@ -1520,6 +1528,21 @@ export const INITIAL_SKILLS: SkillItem[] = [
     path: '~/.claude/skills/feishu-prd-sync/SKILL.md',
     body: '# 飞书需求同步\n提取背景、非目标与关键约束，写入本地知识库待入库草稿供复核。',
     enabled: true,
+    loadMode: 'auto',
+    scopeLabel: '产品规划',
     tokenEstimate: { resident: 44, onLoad: 290 },
+  },
+  {
+    id: 'agent-engineering',
+    name: 'agent-engineering',
+    desc: '从 Antigravity 目录引用：评估与编排多步骤工具调用、权限门控与上下文状态边界。',
+    source: 'antigravity',
+    dir: '~/.gemini/config/skills',
+    path: '~/.gemini/config/skills/agent-engineering/SKILL.md',
+    body: '# Agent 工程审查\n核对工具风险分级、上下文增量注入与失败恢复，不在系统头部混入单轮临时载荷。',
+    enabled: true,
+    loadMode: 'manual',
+    scopeLabel: '研发架构',
+    tokenEstimate: { resident: 0, onLoad: 360 },
   },
 ]

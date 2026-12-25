@@ -1272,7 +1272,32 @@ export function WorkbenchPreview() {
 
   function toggleSkill(id: string) {
     setDirty(true)
-    setSkills((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)))
+    setSkills((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              enabled: !s.enabled,
+              loadMode: !s.enabled ? 'auto' : 'off',
+            }
+          : s,
+      ),
+    )
+  }
+
+  function setSkillLoadMode(id: string, loadMode: 'auto' | 'manual' | 'always' | 'off') {
+    setDirty(true)
+    setSkills((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              loadMode,
+              enabled: loadMode !== 'off',
+            }
+          : s,
+      ),
+    )
   }
 
   const chatPendingMemory = memories.find((m) => m.id === 'm-pending-1')
@@ -2426,6 +2451,7 @@ export function WorkbenchPreview() {
                 onTogglePlugin={togglePlugin}
                 skills={skills}
                 onToggleSkill={toggleSkill}
+                onSetSkillLoadMode={setSkillLoadMode}
               />
             )}
           </div>
