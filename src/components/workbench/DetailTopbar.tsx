@@ -270,7 +270,7 @@ export function DetailTopbar({
         {/* 文档标签区：激活标签展全称，非激活标签折为 28px 图标；收起时仅留克制的 [+] */}
         {browserDock?.open ? (
           <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-initial">
-            <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
+            <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {browserDock.tabs.map((tab) => {
                 const active = browserDock.activeTabId === tab.id
                 const initial = tab.title.trim().charAt(0).toUpperCase()
@@ -320,16 +320,16 @@ export function DetailTopbar({
                   </div>
                 )
               })}
-              <button
-                type="button"
-                onClick={browserDock.onToggleOpen}
-                aria-label="新建网页标签"
-                title="新建网页标签"
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
-              >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={browserDock.onToggleOpen}
+              aria-label="新建网页标签"
+              title="新建网页标签"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
             <div className="min-w-6 flex-1" aria-hidden="true" />
             <button
               type="button"
