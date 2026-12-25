@@ -239,7 +239,11 @@ export function ChatCradleComposer({
   }
 
   return (
-    <div className="shrink-0 px-5 pt-1 pb-2.5">
+    <div className="relative shrink-0 bg-bg px-5 pt-1 pb-2.5">
+      <div
+        aria-hidden="true"
+        className="composer-top-fade pointer-events-none absolute right-0 bottom-full left-0 h-10"
+      />
       <div className="mx-auto flex w-full max-w-[620px] flex-col">
         {/* 已答提问记录块：回答后持久落地对话流，完成态保持中性无色 */}
         {chatMode === 'review' && answeredAsk && (
@@ -383,7 +387,8 @@ export function ChatCradleComposer({
 
               <div className="flex flex-col gap-1">
                 {activePending.options.map((opt, idx) => {
-                  const active = idx === activeAskOption
+                  const typingYield = draft.trim().length > 0
+                  const active = !typingYield && idx === activeAskOption
                   return (
                     <button
                       key={opt.label}
@@ -434,9 +439,22 @@ export function ChatCradleComposer({
             </div>
           )}
 
-          {/* 顶盖卡 B：PermissionCard（普通写操作 & 高危删除确认） */}
+          {/* 顶盖卡 B：PermissionCard（普通写操作 & 高危删除确认 + 物理叠卡幽灵层） */}
           {activePending?.kind === 'permission' && (
-            <div className="float-card-enter flex flex-col gap-2 px-3 pt-2.5 pb-1.5">
+            <div className="flex flex-col">
+              {pendingItems.length > 2 && (
+                <div
+                  aria-hidden="true"
+                  className="mx-5 h-[4px] rounded-t-[8px] border-x border-t border-line bg-bg/55"
+                />
+              )}
+              {pendingItems.length > 1 && (
+                <div
+                  aria-hidden="true"
+                  className="mx-2.5 h-[5px] rounded-t-[9px] border-x border-t border-line bg-bg/80"
+                />
+              )}
+              <div className="float-card-enter flex flex-col gap-2 px-3 pt-2.5 pb-1.5">
               <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
@@ -608,6 +626,7 @@ export function ChatCradleComposer({
                     {activePending.risk === 'delete' ? '确认删除' : '允许一次'}
                   </button>
                 </div>
+              </div>
               </div>
             </div>
           )}
@@ -902,290 +921,333 @@ export function ChatCradleComposer({
             </div>
           )}
 
-          {/* 常驻白底主输入框（Ask 激活时切换为「直接输入其他回答…」） */}
-          <div className="flex items-center gap-2 rounded-[12px] border border-line2 bg-bg py-1.5 pr-2 pl-3.5 shadow-input">
-            <input
-              type="text"
-              aria-label={isAskMode ? '输入其他回答' : '输入消息'}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleComposerSubmit()
+          {/* 一体化双层写作卡（#60）：日常态底栏收拢权限与模型菜单，Ask 激活时底栏 170ms 平滑收起让位 */}
+          <div
+            className={`composer-card flex flex-col bg-bg ${
+              hasCradleCap ? 'rounded-[12px] shadow-side-active' : 'rounded-[14px]'
+            }`}
+          >
+            {!hasCradleCap && <span aria-hidden="true" className="composer-drop-layer" />}
+            <div className="flex items-center gap-2 py-2 pr-2 pl-3.5">
+              <input
+                type="text"
+                aria-label={isAskMode ? '输入其他回答' : '输入消息'}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleComposerSubmit()
+                  }
+                }}
+                placeholder={
+                  isAskMode
+                    ? '或直接输入其他回答…'
+                    : chatMode === 'new'
+                      ? '有什么要处理的？'
+                      : '回复…'
                 }
-              }}
-              placeholder={
-                isAskMode
-                  ? '或直接输入其他回答…'
-                  : chatMode === 'new'
-                    ? '有什么要处理的？'
-                    : '回复…'
-              }
-              className="min-w-0 flex-1 border-0 bg-transparent py-1 text-ui text-ink outline-none placeholder:text-ink3"
-            />
-            <button
-              type="button"
-              disabled={!draft.trim()}
-              onClick={handleComposerSubmit}
-              aria-label="发送"
-              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] transition-colors duration-120 ${
-                draft.trim()
-                  ? 'cursor-pointer bg-btn-primary-bg text-btn-primary-fg'
-                  : 'cursor-default text-line2'
-              }`}
-            >
-              <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          </div>
-        </div>
-
-        {/* 框外下方模型与权限栏 */}
-        <div className="relative mt-1.5 flex items-center justify-between gap-2 px-1 text-micro text-ink2">
-          <div className="truncate text-ink3">
-            {chatMode === 'review' && Object.keys(resolvedMap).length > 0
-              ? Object.values(resolvedMap).slice(-1)[0]
-              : isAskMode
-                ? '点选上方编号项，或在输入框直接回复'
-                : ''}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {/* 模型与思考强度 Popover（按供应商分组 + 5 档思考动态灰置，输入框不加联网开关） */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="模型与思考强度"
-                aria-expanded={composerMenu === 'model'}
-                onClick={() => setComposerMenu((cur) => (cur === 'model' ? null : 'model'))}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 transition-colors duration-120 ${
-                  composerMenu === 'model' ? 'bg-sel text-ink' : 'hover:bg-hover'
-                }`}
-              >
-                <span className="max-w-[160px] truncate font-medium">
-                  {hasResolvedModel ? resolvedModelEntry?.id : '暂无可用模型'}
-                </span>
-                {hasResolvedModel && resolvedEffort !== '关' && (
-                  <span className="text-ink3">· {resolvedEffort}</span>
-                )}
-                <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
-              </button>
-              {composerMenu === 'model' && (
-                <div
-                  role="dialog"
-                  aria-label="选择模型"
-                  className="panel-fade-in absolute right-0 bottom-7 z-20 w-[308px] max-w-[calc(100vw-48px)] rounded-[12px] bg-bg p-1.5 shadow-pop"
+                className="min-w-0 flex-1 border-0 bg-transparent py-0.5 text-ui text-ink outline-none placeholder:text-ink3"
+              />
+              {isAskMode && (
+                <button
+                  type="button"
+                  disabled={!draft.trim()}
+                  onClick={handleComposerSubmit}
+                  aria-label="发送"
+                  className={`ui-press-icon inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] transition-colors duration-120 ${
+                    draft.trim()
+                      ? 'cursor-pointer bg-btn-primary-bg text-btn-primary-fg'
+                      : 'cursor-default bg-soft text-ink4'
+                  }`}
                 >
-                  <div className="max-h-[250px] overflow-y-auto px-0.5">
-                    {enabledProviderGroups.length === 0 ? (
-                      <div className="px-2 py-3 text-center text-micro text-ink3">
-                        暂无已勾选模型，请在「模型与网关」勾选
-                      </div>
-                    ) : (
-                      enabledProviderGroups.map(({ provider, models: items }, idx) => (
-                        <div key={provider.id} className={idx > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
-                          <div className="flex items-center justify-between gap-2 px-2 py-1 text-micro text-ink3">
-                            <span className="truncate font-medium">{provider.name}</span>
-                          </div>
-                          <div className="flex flex-col gap-0.5">
-                            {items.map((m) => {
-                              const selected =
-                                resolvedProvider?.id === provider.id &&
-                                (resolvedModelEntry?.id ?? defaultModel) === m.id
-                              return (
-                                <button
-                                  key={`${provider.id}::${m.id}`}
-                                  type="button"
-                                  onClick={() => {
-                                    onMarkDirty()
-                                    onChangeModelTarget(provider.id, m.id)
-                                  }}
-                                  className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-[7px] px-2 text-left text-micro transition-colors duration-120 ${
-                                    selected
-                                      ? 'bg-sel font-medium text-ink'
-                                      : 'text-ink2 hover:bg-hover'
-                                  }`}
-                                >
-                                  <span className="inline-flex w-3 shrink-0 items-center justify-center">
-                                    {selected && <Check className="h-3 w-3 text-ink" strokeWidth={2.2} />}
-                                  </span>
-                                  <span className="min-w-0 flex-1 truncate font-mono">{m.id}</span>
-                                  <span className="tnum shrink-0 font-mono text-[10.5px] text-ink3">
-                                    {m.context}
-                                  </span>
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="mt-1.5 border-t border-line pt-2 px-1">
-                    <div className="flex items-center justify-between gap-2 pb-1.5">
-                      <span className="pl-1 text-micro text-ink2">思考强度</span>
-                      <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5">
-                        {EFFORT_LEVELS.map((lvl) => {
-                          const supported =
-                            hasResolvedModel && resolvedSupportedEfforts.includes(lvl)
-                          const tip = hasResolvedModel
-                            ? effortDisabledTip(lvl, resolvedSupportedEfforts)
-                            : '请先启用至少一个供应商并勾选模型'
-                          return (
-                            <button
-                              key={lvl}
-                              type="button"
-                              disabled={!supported}
-                              title={tip}
-                              onClick={() => {
-                                onMarkDirty()
-                                onChangeEffort(lvl)
-                              }}
-                              className={`h-6 rounded px-2 text-center text-micro transition-colors duration-120 ${
-                                !supported
-                                  ? 'cursor-not-allowed text-ink4 opacity-40'
-                                  : resolvedEffort === lvl
-                                    ? 'cursor-pointer bg-surface font-medium text-ink shadow-seg'
-                                    : 'cursor-pointer text-ink3 hover:bg-sel'
-                              }`}
-                            >
-                              {lvl}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setComposerMenu(null)
-                        onOpenModelSettings()
-                      }}
-                      className="flex h-7 w-full cursor-pointer items-center rounded-[7px] px-2 text-left text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                    >
-                      模型与网关设置…
-                    </button>
-                  </div>
-                </div>
+                  <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+                </button>
               )}
             </div>
 
-            {/* 权限档位 Popover（含单对话免确认二次确认） */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowBypassConfirm(false)
-                  setComposerMenu((cur) => (cur === 'permission' ? null : 'permission'))
-                }}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 transition-colors duration-120 ${
-                  composerMenu === 'permission' ? 'bg-sel' : 'hover:bg-hover'
-                } ${
-                  bypassActive
-                    ? 'text-danger'
-                    : defaultPermission === '全部放行'
-                      ? 'text-warn'
-                      : 'text-ink2'
-                }`}
-              >
-                {bypassActive ? (
-                  <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.65} />
-                ) : (
-                  <ShieldCheck className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
-                )}
-                <span>{bypassActive ? '免确认' : defaultPermission}</span>
-                <ChevronDown className="h-3 w-3 opacity-70" strokeWidth={1.65} />
-              </button>
-              {composerMenu === 'permission' && (
-                <div className="panel-fade-in absolute right-0 bottom-7 z-20 w-[256px] rounded-[10px] bg-bg p-1.5 shadow-pop">
-                  {showBypassConfirm ? (
-                    <div className="flex flex-col gap-2 p-1.5">
-                      <span className="text-meta font-semibold text-ink">
-                        仅在本对话开启「免确认」？
-                      </span>
-                      <span className="text-[11px] leading-[1.5] text-ink3">
-                        开启后将跳过常规与删除确认（覆盖扩展页「先问我」设置）；付费操作、跳过沙箱运行、隐私目录（含 ~/.ledge/）与提权保护以及已禁用工具限制仍然生效。新对话与分支不继承，可随时切回。
-                      </span>
-                      <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setShowBypassConfirm(false)}
-                          className="h-7 cursor-pointer rounded-[7px] px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
-                        >
-                          取消
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onMarkDirty()
-                            setBypassActive(true)
-                            setShowBypassConfirm(false)
-                            setComposerMenu(null)
-                          }}
-                          className="btn-danger-fill h-7 cursor-pointer rounded-[7px] bg-danger-fill px-2.5 text-micro font-medium text-danger-on"
-                        >
-                          确认开启免确认
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {(['逐项确认', '低风险自动', '全部放行'] as const).map((perm) => {
-                        const selected = !bypassActive && defaultPermission === perm
-                        return (
-                          <button
-                            key={perm}
-                            type="button"
-                            onClick={() => {
-                              onMarkDirty()
-                              setBypassActive(false)
-                              onChangePermission(perm)
-                              setComposerMenu(null)
-                            }}
-                            className={`flex h-7 w-full cursor-pointer items-center justify-between rounded-[7px] px-2.5 text-left text-micro transition-colors duration-120 ${
-                              selected
-                                ? 'bg-sel font-medium text-ink'
-                                : 'text-ink2 hover:bg-hover'
-                            }`}
-                          >
-                            <span className={perm === '全部放行' ? 'text-warn' : undefined}>
-                              {perm}
-                            </span>
-                            {selected && <Check className="h-3 w-3 text-ink" strokeWidth={2} />}
-                          </button>
-                        )
-                      })}
+            <div
+              data-toolbar-open={isAskMode ? 'false' : 'true'}
+              className="composer-toolbar-collapse"
+            >
+              <div className="overflow-hidden">
+                {!isAskMode && (
+                  <div className="relative flex items-center justify-between gap-2 px-2.5 pt-0.5 pb-2 text-micro text-ink2">
+                    {/* 左区：权限档位 */}
+                    <div className="relative">
                       <button
                         type="button"
                         onClick={() => {
-                          if (bypassActive) {
-                            setComposerMenu(null)
-                            return
-                          }
-                          setShowBypassConfirm(true)
+                          setShowBypassConfirm(false)
+                          setComposerMenu((cur) => (cur === 'permission' ? null : 'permission'))
                         }}
-                        className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-[7px] px-2.5 py-1.5 text-left transition-colors duration-120 ${
-                          bypassActive ? 'bg-sel' : 'hover:bg-hover'
+                        className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] px-2 transition-colors duration-120 ${
+                          composerMenu === 'permission' ? 'bg-sel' : 'hover:bg-hover'
+                        } ${
+                          bypassActive
+                            ? 'text-danger'
+                            : defaultPermission === '全部放行'
+                              ? 'text-warn'
+                              : 'text-ink2'
                         }`}
                       >
-                        <div className="flex w-full items-center justify-between text-micro">
-                          <span className="font-medium text-danger">免确认</span>
-                          {bypassActive && <Check className="h-3 w-3 text-danger" strokeWidth={2} />}
-                        </div>
-                        <span className="text-[10.5px] leading-[1.35] text-ink3">
-                          仅本对话生效：跳过常规与删除确认；付费、无沙箱运行与隐私目录仍受保护
-                        </span>
+                        {bypassActive ? (
+                          <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.65} />
+                        ) : (
+                          <ShieldCheck className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                        )}
+                        <span>{bypassActive ? '免确认' : defaultPermission}</span>
+                        <ChevronDown className="h-3 w-3 opacity-70" strokeWidth={1.65} />
                       </button>
-                      <div className="mt-1 border-t border-line px-2 pt-1.5 text-[10.5px] text-ink3">
-                        付费、跳过沙箱运行与隐私目录在所有档位下均受保护
+                      {composerMenu === 'permission' && (
+                        <div className="panel-fade-in absolute bottom-8 left-0 z-20 w-[256px] rounded-[10px] bg-bg p-1.5 shadow-pop">
+                          {showBypassConfirm ? (
+                            <div className="flex flex-col gap-2 p-1.5">
+                              <span className="text-meta font-semibold text-ink">
+                                仅在本对话开启「免确认」？
+                              </span>
+                              <span className="text-[11px] leading-[1.5] text-ink3">
+                                开启后将跳过常规与删除确认（覆盖扩展页「先问我」设置）；付费操作、跳过沙箱运行、隐私目录（含 ~/.ledge/）与提权保护以及已禁用工具限制仍然生效。新对话与分支不继承，可随时切回。
+                              </span>
+                              <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setShowBypassConfirm(false)}
+                                  className="h-7 cursor-pointer rounded-[7px] px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                                >
+                                  取消
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onMarkDirty()
+                                    setBypassActive(true)
+                                    setShowBypassConfirm(false)
+                                    setComposerMenu(null)
+                                  }}
+                                  className="btn-danger-fill h-7 cursor-pointer rounded-[7px] bg-danger-fill px-2.5 text-micro font-medium text-danger-on"
+                                >
+                                  确认开启免确认
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              {(['逐项确认', '低风险自动', '全部放行'] as const).map((perm) => {
+                                const selected = !bypassActive && defaultPermission === perm
+                                return (
+                                  <button
+                                    key={perm}
+                                    type="button"
+                                    onClick={() => {
+                                      onMarkDirty()
+                                      setBypassActive(false)
+                                      onChangePermission(perm)
+                                      setComposerMenu(null)
+                                    }}
+                                    className={`flex h-7 w-full cursor-pointer items-center justify-between rounded-[7px] px-2.5 text-left text-micro transition-colors duration-120 ${
+                                      selected
+                                        ? 'bg-sel font-medium text-ink'
+                                        : 'text-ink2 hover:bg-hover'
+                                    }`}
+                                  >
+                                    <span className={perm === '全部放行' ? 'text-warn' : undefined}>
+                                      {perm}
+                                    </span>
+                                    {selected && <Check className="h-3 w-3 text-ink" strokeWidth={2} />}
+                                  </button>
+                                )
+                              })}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (bypassActive) {
+                                    setComposerMenu(null)
+                                    return
+                                  }
+                                  setShowBypassConfirm(true)
+                                }}
+                                className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-[7px] px-2.5 py-1.5 text-left transition-colors duration-120 ${
+                                  bypassActive ? 'bg-sel' : 'hover:bg-hover'
+                                }`}
+                              >
+                                <div className="flex w-full items-center justify-between text-micro">
+                                  <span className="font-medium text-danger">免确认</span>
+                                  {bypassActive && (
+                                    <Check className="h-3 w-3 text-danger" strokeWidth={2} />
+                                  )}
+                                </div>
+                                <span className="text-[10.5px] leading-[1.35] text-ink3">
+                                  仅本对话生效：跳过常规与删除确认；付费、无沙箱运行与隐私目录仍受保护
+                                </span>
+                              </button>
+                              <div className="mt-1 border-t border-line px-2 pt-1.5 text-[10.5px] text-ink3">
+                                付费、跳过沙箱运行与隐私目录在所有档位下均受保护
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 右区：模型菜单 + 主发送键 */}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="relative">
+                        <button
+                          type="button"
+                          aria-label="模型与思考强度"
+                          aria-expanded={composerMenu === 'model'}
+                          onClick={() => setComposerMenu((cur) => (cur === 'model' ? null : 'model'))}
+                          className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] px-2 transition-colors duration-120 ${
+                            composerMenu === 'model' ? 'bg-sel text-ink' : 'hover:bg-hover'
+                          }`}
+                        >
+                          <span className="max-w-[150px] truncate font-medium">
+                            {hasResolvedModel ? resolvedModelEntry?.id : '暂无可用模型'}
+                          </span>
+                          {hasResolvedModel && resolvedEffort !== '关' && (
+                            <span className="text-ink3">· {resolvedEffort}</span>
+                          )}
+                          <ChevronDown className="h-3 w-3 text-ink3" strokeWidth={1.65} />
+                        </button>
+                        {composerMenu === 'model' && (
+                          <div
+                            role="dialog"
+                            aria-label="选择模型"
+                            className="panel-fade-in absolute right-0 bottom-8 z-20 w-[308px] max-w-[calc(100vw-48px)] rounded-[12px] bg-bg p-1.5 shadow-pop"
+                          >
+                            <div className="max-h-[250px] overflow-y-auto px-0.5">
+                              {enabledProviderGroups.length === 0 ? (
+                                <div className="px-2 py-3 text-center text-micro text-ink3">
+                                  暂无已勾选模型，请在「模型与网关」勾选
+                                </div>
+                              ) : (
+                                enabledProviderGroups.map(({ provider, models: items }, idx) => (
+                                  <div
+                                    key={provider.id}
+                                    className={idx > 0 ? 'mt-1 border-t border-line pt-1' : ''}
+                                  >
+                                    <div className="flex items-center justify-between gap-2 px-2 py-1 text-micro text-ink3">
+                                      <span className="truncate font-medium">{provider.name}</span>
+                                    </div>
+                                    <div className="flex flex-col gap-0.5">
+                                      {items.map((m) => {
+                                        const selected =
+                                          resolvedProvider?.id === provider.id &&
+                                          (resolvedModelEntry?.id ?? defaultModel) === m.id
+                                        return (
+                                          <button
+                                            key={`${provider.id}::${m.id}`}
+                                            type="button"
+                                            onClick={() => {
+                                              onMarkDirty()
+                                              onChangeModelTarget(provider.id, m.id)
+                                            }}
+                                            className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-[7px] px-2 text-left text-micro transition-colors duration-120 ${
+                                              selected
+                                                ? 'bg-sel font-medium text-ink'
+                                                : 'text-ink2 hover:bg-hover'
+                                            }`}
+                                          >
+                                            <span className="inline-flex w-3 shrink-0 items-center justify-center">
+                                              {selected && (
+                                                <Check className="h-3 w-3 text-ink" strokeWidth={2.2} />
+                                              )}
+                                            </span>
+                                            <span className="min-w-0 flex-1 truncate font-mono">
+                                              {m.id}
+                                            </span>
+                                            <span className="tnum shrink-0 font-mono text-[10.5px] text-ink3">
+                                              {m.context}
+                                            </span>
+                                          </button>
+                                        )
+                                      })}
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+
+                            <div className="mt-1.5 border-t border-line px-1 pt-2">
+                              <div className="flex items-center justify-between gap-2 pb-1.5">
+                                <span className="pl-1 text-micro text-ink2">思考强度</span>
+                                <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5">
+                                  {EFFORT_LEVELS.map((lvl) => {
+                                    const supported =
+                                      hasResolvedModel && resolvedSupportedEfforts.includes(lvl)
+                                    const tip = hasResolvedModel
+                                      ? effortDisabledTip(lvl, resolvedSupportedEfforts)
+                                      : '请先启用至少一个供应商并勾选模型'
+                                    return (
+                                      <button
+                                        key={lvl}
+                                        type="button"
+                                        disabled={!supported}
+                                        title={tip}
+                                        onClick={() => {
+                                          onMarkDirty()
+                                          onChangeEffort(lvl)
+                                        }}
+                                        className={`h-6 rounded px-2 text-center text-micro transition-colors duration-120 ${
+                                          !supported
+                                            ? 'cursor-not-allowed text-ink4 opacity-40'
+                                            : resolvedEffort === lvl
+                                              ? 'cursor-pointer bg-surface font-medium text-ink shadow-seg'
+                                              : 'cursor-pointer text-ink3 hover:bg-sel'
+                                        }`}
+                                      >
+                                        {lvl}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setComposerMenu(null)
+                                  onOpenModelSettings()
+                                }}
+                                className="flex h-7 w-full cursor-pointer items-center rounded-[7px] px-2 text-left text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                              >
+                                模型与网关设置…
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </>
-                  )}
-                </div>
-              )}
+                      <button
+                        type="button"
+                        disabled={!draft.trim()}
+                        onClick={handleComposerSubmit}
+                        aria-label="发送"
+                        className={`ui-press-icon inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] transition-colors duration-120 ${
+                          draft.trim()
+                            ? 'cursor-pointer bg-btn-primary-bg text-btn-primary-fg'
+                            : 'cursor-default bg-soft text-ink4'
+                        }`}
+                      >
+                        <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
+
+        {/* 卡片下方仅按需留一条极克制的单行元提示 */}
+        {(chatMode === 'review' && Object.keys(resolvedMap).length > 0) || isAskMode ? (
+          <div className="mt-1.5 flex items-center px-1.5 text-micro text-ink3">
+            <span className="truncate">
+              {chatMode === 'review' && Object.keys(resolvedMap).length > 0
+                ? Object.values(resolvedMap).slice(-1)[0]
+                : '点选上方编号项，或在输入框直接回复'}
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   )

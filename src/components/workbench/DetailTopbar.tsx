@@ -9,6 +9,7 @@ import {
   PanelLeft,
   PanelRight,
   Pin,
+  Plus,
   Sparkles,
   Trash2,
   X,
@@ -211,71 +212,12 @@ export function DetailTopbar({
         ) : null}
       </div>
 
-      {/* 右端：侧边浏览器顶栏标签 / 详情步进器 + 侧边浏览器与上下文栏开关 */}
+      {/* 右端：#60 极简顶栏（[◫] 模式按钮 + 激活全称/非激活 28px 图标折叠标签 + [+] + 拖拽留白 + [⤢]） */}
       <div
-        className={`flex h-full items-center justify-end gap-1.5 pr-3 ${
+        className={`flex h-full items-center justify-end gap-1 pr-3 ${
           browserDock?.open ? 'min-w-0 flex-1 lg:flex-initial' : 'shrink-0'
         }`}
       >
-        {browserDock?.open && (
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1 lg:flex-initial">
-            <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {browserDock.tabs.map((tab) => {
-                const active = browserDock.activeTabId === tab.id
-                return (
-                  <div
-                    key={tab.id}
-                    className={`flex h-[28px] max-w-[132px] shrink-0 items-center gap-1 rounded-[7px] pr-1 pl-2 transition-colors duration-120 sm:max-w-[152px] ${
-                      active
-                        ? 'bg-side-active text-ink shadow-side-active'
-                        : 'text-ink3 hover:bg-hover'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => browserDock.onSelectTab(tab.id)}
-                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
-                    >
-                      <Globe className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
-                      <span
-                        className={`min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] tracking-[-0.01em] -translate-y-[0.5px] ${
-                          active ? 'font-medium' : 'font-normal'
-                        }`}
-                      >
-                        {tab.title}
-                      </span>
-                    </button>
-                    {active && (
-                      <button
-                        type="button"
-                        aria-label="关闭侧边浏览器"
-                        onClick={browserDock.onClose}
-                        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
-                      >
-                        <X className="h-2.5 w-2.5" strokeWidth={1.8} />
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={browserDock.onToggleExpand}
-              aria-label={browserDock.expanded ? '还原分栏' : '展开全宽'}
-              title={browserDock.expanded ? '还原分栏' : '展开全宽'}
-              className="hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover lg:inline-flex"
-            >
-              {browserDock.expanded ? (
-                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
-              )}
-            </button>
-            <span aria-hidden="true" className="mx-0.5 h-3.5 w-px shrink-0 bg-line2" />
-          </div>
-        )}
-
         {stepper && stepper.total > 0 && (
           <>
             <div className="flex items-center gap-0.5">
@@ -307,43 +249,115 @@ export function DetailTopbar({
           </>
         )}
 
-        {browserDock && (
-          <button
-            type="button"
-            onClick={browserDock.onToggleOpen}
-            aria-pressed={browserDock.open}
-            aria-label="侧边浏览器"
-            title="侧边浏览器"
-            className={`inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-120 ${
-              browserDock.open ? 'bg-sel text-ink' : 'text-ink3 hover:bg-hover'
-            }`}
-          >
-            <Globe className="h-4 w-4" strokeWidth={1.65} />
-          </button>
-        )}
-
-        {rightPanel ? (
+        {/* 最左固定上下文模式按钮 ◫（不是可关闭标签，无 ×） */}
+        {rightPanel && (
           <button
             type="button"
             onClick={rightPanel.onToggle}
             aria-pressed={rightPanel.open}
             aria-label="切换上下文面板"
-            title="上下文面板"
+            title={rightPanel.open ? '收起或回到上一文档' : '上下文面板'}
             className={`hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-120 lg:inline-flex ${
-              rightPanel.open ? 'bg-sel text-ink' : 'text-ink3 hover:bg-hover'
+              rightPanel.open
+                ? 'bg-side-active text-ink shadow-side-active'
+                : 'text-ink3 hover:bg-hover'
             }`}
           >
             <PanelRight className="h-4 w-4" strokeWidth={1.65} />
           </button>
+        )}
+
+        {/* 文档标签区：激活标签展全称，非激活标签折为 28px 图标；收起时仅留克制的 [+] */}
+        {browserDock?.open ? (
+          <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-initial">
+            <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
+              {browserDock.tabs.map((tab) => {
+                const active = browserDock.activeTabId === tab.id
+                const initial = tab.title.trim().charAt(0).toUpperCase()
+                if (!active) {
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      title={tab.title}
+                      aria-label={tab.title}
+                      onClick={() => browserDock.onSelectTab(tab.id)}
+                      className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                    >
+                      {initial && /[A-Z0-9]/.test(initial) ? (
+                        <span className="inline-flex size-4 items-center justify-center rounded-[4px] bg-soft text-[10px] font-semibold text-ink2">
+                          {initial}
+                        </span>
+                      ) : (
+                        <Globe className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                      )}
+                    </button>
+                  )
+                }
+                return (
+                  <div
+                    key={tab.id}
+                    className="flex h-[28px] max-w-[160px] shrink-0 items-center gap-1 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => browserDock.onSelectTab(tab.id)}
+                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
+                    >
+                      <Globe className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
+                      <span className="min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
+                        {tab.title}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="关闭侧边浏览器"
+                      onClick={browserDock.onClose}
+                      className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                    >
+                      <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                )
+              })}
+              <button
+                type="button"
+                onClick={browserDock.onToggleOpen}
+                aria-label="新建网页标签"
+                title="新建网页标签"
+                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+            <div className="min-w-6 flex-1" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={browserDock.onToggleExpand}
+              aria-label={browserDock.expanded ? '还原分栏' : '展开全宽'}
+              title={browserDock.expanded ? '还原分栏' : '展开全宽'}
+              className="hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover lg:inline-flex"
+            >
+              {browserDock.expanded ? (
+                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+              )}
+            </button>
+          </div>
         ) : (
-          <button
-            type="button"
-            disabled
-            aria-label="右侧辅助面板"
-            className="hidden size-7 shrink-0 cursor-default items-center justify-center rounded-[7px] text-ink4 opacity-60 lg:inline-flex"
-          >
-            <PanelRight className="h-4 w-4" strokeWidth={1.65} />
-          </button>
+          browserDock && (
+            <button
+              type="button"
+              onClick={browserDock.onToggleOpen}
+              aria-pressed={false}
+              aria-label="打开侧边浏览器"
+              title="新建网页标签"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.7} />
+            </button>
+          )
         )}
       </div>
     </header>

@@ -263,6 +263,7 @@ export function ModelSettingsModal({
   const [editorAdvancedOpen, setEditorAdvancedOpen] = useState(false)
 
   const [devMode, setDevMode] = useState(true)
+  const [contentScrolled, setContentScrolled] = useState(false)
   const [syncDemoState, setSyncDemoState] = useState<'synced' | 'pending' | 'syncing'>('synced')
   const [syncDemoBackend, setSyncDemoBackend] = useState<'s3' | 'server'>('s3')
   const [runsDisclosureOpen, setRunsDisclosureOpen] = useState(false)
@@ -283,7 +284,8 @@ export function ModelSettingsModal({
 
   useEffect(() => {
     if (section !== 'model') setEditingProviderId(null)
-  }, [section])
+    setContentScrolled(false)
+  }, [section, subview])
 
   useEffect(() => {
     if (!editingProviderId) return
@@ -561,7 +563,11 @@ export function ModelSettingsModal({
 
         {/* 右内容区（bg-bg 与主工作板同色） */}
         <div className="flex min-w-0 flex-1 flex-col bg-bg">
-          <div className="flex h-[54px] shrink-0 items-center justify-between pr-[18px] pl-7">
+          <div
+            className={`flex h-[54px] shrink-0 items-center justify-between border-b pr-[18px] pl-7 transition-colors duration-[140ms] ${
+              contentScrolled ? 'border-line' : 'border-transparent'
+            }`}
+          >
             <h4 className="m-0 flex-1 text-section font-semibold tracking-[-0.01em] text-ink">
               {headerTitle}
             </h4>
@@ -602,7 +608,15 @@ export function ModelSettingsModal({
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui">
+          <div
+            onScroll={(e) => {
+              const next = e.currentTarget.scrollTop > 4
+              if (next !== contentScrolled) setContentScrolled(next)
+            }}
+            className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui ${
+              contentScrolled ? 'scroll-fade-y' : ''
+            }`}
+          >
             {/* 1. 通用页：个人资料 → 外观与界面风格 → 数据与调试 → 本机文件访问 → 命令行与外部接入 → 关于 */}
             {section === 'general' && subview === null && (
               <>

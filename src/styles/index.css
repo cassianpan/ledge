@@ -193,6 +193,90 @@ button.bg-danger:not(:disabled):focus-visible {
 .ui-pressable:not(:disabled):active {
   transform: scale(0.97);
 }
+.ui-press-icon {
+  transition:
+    background-color var(--dur-fast) ease,
+    transform 90ms ease;
+}
+.ui-press-icon:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+/* 8 阶非线性垂直滚动边缘渐隐工具类（#60） */
+.scroll-fade-y {
+  --scroll-fade-size: 16px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--ink) 18%, transparent) calc(var(--scroll-fade-size) * 0.25),
+    color-mix(in srgb, var(--ink) 62%, transparent) calc(var(--scroll-fade-size) * 0.62),
+    var(--ink) var(--scroll-fade-size),
+    var(--ink) calc(100% - var(--scroll-fade-size)),
+    color-mix(in srgb, var(--ink) 62%, transparent) calc(100% - var(--scroll-fade-size) * 0.62),
+    color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - var(--scroll-fade-size) * 0.25),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--ink) 18%, transparent) calc(var(--scroll-fade-size) * 0.25),
+    color-mix(in srgb, var(--ink) 62%, transparent) calc(var(--scroll-fade-size) * 0.62),
+    var(--ink) var(--scroll-fade-size),
+    var(--ink) calc(100% - var(--scroll-fade-size)),
+    color-mix(in srgb, var(--ink) 62%, transparent) calc(100% - var(--scroll-fade-size) * 0.62),
+    color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - var(--scroll-fade-size) * 0.25),
+    transparent 100%
+  );
+}
+
+/* 一体化双层写作卡（#60）：顶部 40px smoothstep 渐隐、三层无硬边影、:has() 悬停隔离、零重绘焦态合成层 */
+.composer-top-fade {
+  background-image: linear-gradient(
+    to top,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 84%, transparent) 25%,
+    color-mix(in srgb, var(--bg) 50%, transparent) 50%,
+    color-mix(in srgb, var(--bg) 16%, transparent) 75%,
+    transparent 100%
+  );
+}
+.composer-card {
+  position: relative;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent);
+  transition:
+    box-shadow 180ms var(--ease-enter),
+    background-color 180ms var(--ease-enter);
+}
+.composer-card:hover:not(:has(button:hover, a:hover, [role="button"]:hover)) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.composer-card:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--attn) 30%, var(--line2));
+}
+.composer-drop-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: var(--shadow);
+  opacity: 0.5;
+  transition: opacity 200ms var(--ease-enter);
+}
+.composer-card:focus-within .composer-drop-layer {
+  opacity: 1;
+}
+.composer-toolbar-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 170ms var(--ease-enter),
+    opacity 130ms var(--ease-enter);
+}
+.composer-toolbar-collapse[data-toolbar-open="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
 
 /* 浅深色自适应品牌图标 */
 .brand-icon-dark {
@@ -230,15 +314,25 @@ button.bg-danger:not(:disabled):focus-visible {
   transform-origin: 50% 50%;
 }
 
-@keyframes syncDotBreath {
+@keyframes ledgeDotActive {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes ledgeDotCalm {
   0%,
   100% {
     transform: scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(0.68);
-    opacity: 0.32;
+    transform: scale(0.86);
+    opacity: 0.45;
   }
 }
 
@@ -262,10 +356,10 @@ button.bg-danger:not(:disabled):focus-visible {
   will-change: transform, opacity;
 }
 .sync-dot-pending {
-  animation: syncDotBreath 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: ledgeDotCalm 2.8s ease-in-out infinite;
 }
 .sync-dot-syncing {
-  animation: syncDotBreath 0.95s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: ledgeDotActive 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -335,8 +429,8 @@ button.bg-danger:not(:disabled):focus-visible {
       transform: scale(1);
     }
     50% {
-      opacity: 0.32;
-      transform: scale(1.75);
+      opacity: 0.28;
+      transform: scale(1.5);
     }
   }
   @keyframes ledgeCheckDraw {
@@ -353,11 +447,18 @@ button.bg-danger:not(:disabled):focus-visible {
   .float-card-enter {
     animation: floatCardIn var(--dur-base) var(--ease-enter);
   }
+  /* 9 停点高斯钟形曲线扫光（#60） */
   .ledge-shimmer {
     background-image: linear-gradient(
       120deg,
       var(--ink3) 37.5%,
+      color-mix(in srgb, var(--ink) 12%, var(--ink3)) 41%,
+      color-mix(in srgb, var(--ink) 38%, var(--ink3)) 44%,
+      color-mix(in srgb, var(--ink) 74%, var(--ink3)) 47%,
       var(--ink) 50%,
+      color-mix(in srgb, var(--ink) 74%, var(--ink3)) 53%,
+      color-mix(in srgb, var(--ink) 38%, var(--ink3)) 56%,
+      color-mix(in srgb, var(--ink) 12%, var(--ink3)) 59%,
       var(--ink3) 62.5%
     );
     background-size: 400% 100%;
