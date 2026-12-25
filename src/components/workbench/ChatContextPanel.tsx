@@ -13,10 +13,11 @@ import {
   SlidersHorizontal,
   Terminal,
 } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import {
   type ChatViewMode,
   CONTEXT_SEGMENTS,
+  DEMO_CONVERSATION_TASKS,
   type HandoffTargetItem,
   type KnowledgeItem,
   type LocalCommandItem,
@@ -134,6 +135,7 @@ export function ChatContextPanel({
     skills.filter((s) => s.enabled).length +
     commands.filter((c) => c.enabled).length +
     handoffTargets.filter((t) => t.enabled).length
+  const [openContextTaskSeqs, setOpenContextTaskSeqs] = useState<Record<number, boolean>>({})
 
   // 下钻视图 1：记忆详情
   if (drillView?.kind === 'memory') {
@@ -557,7 +559,97 @@ export function ChatContextPanel({
               )}
             </section>
 
-            {/* 2. 子任务 */}
+            {/* 2. 执行步骤（与底部折叠条同源同步，按对话隔离） */}
+            {chatMode === 'review' && (
+              <section aria-label="执行步骤" className="flex flex-col gap-1">
+                <div className="flex items-center justify-between px-1.5 pb-0.5 text-meta font-medium text-ink3">
+                  <span>执行步骤</span>
+                  <span className="tnum">{DEMO_CONVERSATION_TASKS.length}</span>
+                </div>
+                <div className="tnum px-1.5 pb-0.5 text-micro text-ink3">
+                  已完成 2 · 进行中 1 · 待开始 1
+                </div>
+                {DEMO_CONVERSATION_TASKS.map((task) => {
+                  const open = Boolean(openContextTaskSeqs[task.seq])
+                  const waiting = task.blockedBy.filter(
+                    (dep) =>
+                      DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.status !== 'completed',
+                  )
+                  const blocking =
+                    task.status === 'completed'
+                      ? []
+                      : task.blocks.filter(
+                          (seq) =>
+                            DEMO_CONVERSATION_TASKS.find((t) => t.seq === seq)?.status !==
+                            'completed',
+                        )
+                  const meta = [
+                    task.status === 'completed'
+                      ? '已完成'
+                      : task.status === 'in_progress'
+                        ? '进行中'
+                        : '待开始',
+                    ...(waiting.length > 0 ? [`等待 ${waiting.map((n) => `#${n}`).join('、')}`] : []),
+                    ...(blocking.length > 0
+                      ? [`阻塞 ${blocking.map((n) => `#${n}`).join('、')}`]
+                      : []),
+                  ]
+                  return (
+                    <div key={task.seq} className="flex flex-col">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() =>
+                          setOpenContextTaskSeqs((prev) => ({
+                            ...prev,
+                            [task.seq]: !prev[task.seq],
+                          }))
+                        }
+                        className="flex w-full cursor-pointer items-start gap-2.5 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
+                      >
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-soft text-ink2">
+                          {task.status === 'completed' ? (
+                            <Check className="h-3.5 w-3.5 text-ink3" strokeWidth={1.8} />
+                          ) : task.status === 'in_progress' ? (
+                            <span className="size-[7px] rounded-full bg-ink3" />
+                          ) : (
+                            <span className="size-[8px] rounded-full border-[1.5px] border-ink3 opacity-60" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block truncate text-ui ${
+                              task.status === 'completed'
+                                ? 'text-ink3 line-through'
+                                : 'font-medium text-ink'
+                            }`}
+                          >
+                            <span className="tnum mr-1 font-normal text-ink4">#{task.seq}</span>
+                            {task.subject}
+                          </span>
+                          <span className="tnum block truncate text-micro text-ink3">
+                            {meta.join(' · ')}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className={`mt-1 h-3.5 w-3.5 shrink-0 text-ink4 transition-transform duration-150 ${
+                            open ? 'rotate-90' : ''
+                          }`}
+                          strokeWidth={1.65}
+                        />
+                      </button>
+                      {open && (
+                        <div className="mx-1.5 mb-1 ml-9 rounded-[8px] border border-line bg-surface p-2 text-micro leading-[1.55] text-ink2">
+                          {task.description}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </section>
+            )}
+
+            {/* 3. 子任务 */}
             {chatMode === 'review' && (
               <section aria-label="子任务" className="flex flex-col gap-1">
                 <div className="flex items-center justify-between px-1.5 pb-0.5 text-meta font-medium text-ink3">

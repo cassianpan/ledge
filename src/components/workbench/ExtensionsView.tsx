@@ -11,6 +11,7 @@ import {
   Globe,
   Laptop,
   Layers,
+  ListTodo,
   MessageCircleQuestionMark,
   PencilLine,
   Plus,
@@ -78,6 +79,8 @@ function BuiltinIcon({ icon }: { icon: BuiltinToolGroup['icon'] }) {
       return <MessageCircleQuestionMark className="h-4 w-4" strokeWidth={1.65} />
     case 'subtask':
       return <GitFork className="h-4 w-4" strokeWidth={1.65} />
+    case 'tasks':
+      return <ListTodo className="h-4 w-4" strokeWidth={1.65} />
   }
 }
 

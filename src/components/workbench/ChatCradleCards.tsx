@@ -18,6 +18,7 @@ import { CopyButton } from '../CopyButton'
 import {
   clampEffortLevel,
   type ChatViewMode,
+  DEMO_CONVERSATION_TASKS,
   type DemoProviderItem,
   EFFORT_LEVELS,
   type EffortLevel,
@@ -172,6 +173,8 @@ export function ChatCradleComposer({
   const [handoffDismissed, setHandoffDismissed] = useState(false)
   const [handoffTier, setHandoffTier] = useState<'readonly' | 'edit' | 'full'>('edit')
   const [handoffModeState, setHandoffModeState] = useState<'idle' | 'managed' | 'terminal'>('idle')
+  const [tasksExpanded, setTasksExpanded] = useState(false)
+  const [openTaskDescMap, setOpenTaskDescMap] = useState<Record<number, boolean>>({})
 
   const enabledProviderGroups = providers
     .filter((p) => p.enabled)
@@ -200,9 +203,14 @@ export function ChatCradleComposer({
   const activePending = chatMode === 'review' ? (pendingItems[safeIdx] ?? null) : null
   const isAskMode = activePending?.kind === 'ask'
 
-  const hasCradleCap =
+  const hasHighPriorityCap =
     (chatMode === 'review' && activePending !== null) ||
     (chatMode === 'handoff' && Boolean(activeHandoffTarget) && !handoffDismissed)
+  const showTasksBar = chatMode === 'review'
+  const hasCradleCap = hasHighPriorityCap || showTasksBar
+  const isTasksOpen = showTasksBar && tasksExpanded && !hasHighPriorityCap
+  const completedTaskCount = DEMO_CONVERSATION_TASKS.filter((t) => t.status === 'completed').length
+  const activeTask = DEMO_CONVERSATION_TASKS.find((t) => t.status === 'in_progress') ?? null
 
   function resolveItem(id: string, receipt: string) {
     onMarkDirty()
@@ -720,6 +728,107 @@ export function ChatCradleComposer({
                   托管执行
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* 执行步骤紧凑折叠条：存在提问/权限/交接卡时自动收起为单行退让，清空后可展开查看依赖与说明 */}
+          {showTasksBar && (
+            <div
+              data-composer-tasks="true"
+              data-tasks-yielded={hasHighPriorityCap ? 'true' : undefined}
+              className={`flex flex-col px-1.5 py-0.5 ${
+                hasHighPriorityCap ? 'border-t border-line pt-1' : ''
+              }`}
+            >
+              <button
+                type="button"
+                aria-expanded={isTasksOpen}
+                disabled={hasHighPriorityCap}
+                onClick={() => setTasksExpanded((v) => !v)}
+                className="flex min-w-0 cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1 text-left transition-colors duration-120 hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mx-[3px] size-[7px] shrink-0 rounded-full bg-ink3"
+                />
+                <span className="min-w-0 flex-1 truncate text-meta text-ink2">
+                  {activeTask?.activeForm ?? activeTask?.subject ?? '已完成全部步骤'}
+                </span>
+                {hasHighPriorityCap && (
+                  <span className="hidden shrink-0 text-micro text-ink4 sm:inline">
+                    待确认后继续
+                  </span>
+                )}
+                <span className="tnum shrink-0 text-micro text-ink3">
+                  {completedTaskCount} / {DEMO_CONVERSATION_TASKS.length}
+                </span>
+                {!hasHighPriorityCap && (
+                  <ChevronRight
+                    className={`h-3 w-3 shrink-0 text-ink3 transition-transform duration-150 ${
+                      isTasksOpen ? 'rotate-90' : ''
+                    }`}
+                    strokeWidth={1.8}
+                  />
+                )}
+              </button>
+
+              {isTasksOpen && (
+                <div className="mt-1 flex max-h-[196px] flex-col gap-0.5 overflow-y-auto border-t border-line px-1 pt-1 pb-0.5">
+                  {DEMO_CONVERSATION_TASKS.map((task) => {
+                    const descOpen = Boolean(openTaskDescMap[task.seq])
+                    const waiting = task.blockedBy.filter(
+                      (dep) =>
+                        DEMO_CONVERSATION_TASKS.find((t) => t.seq === dep)?.status !== 'completed',
+                    )
+                    return (
+                      <div key={task.seq} className="flex flex-col">
+                        <button
+                          type="button"
+                          aria-expanded={descOpen}
+                          onClick={() =>
+                            setOpenTaskDescMap((prev) => ({ ...prev, [task.seq]: !prev[task.seq] }))
+                          }
+                          className="flex items-center gap-2 rounded-[7px] px-2 py-1 text-left transition-colors duration-120 hover:bg-hover"
+                        >
+                          {task.status === 'completed' ? (
+                            <Check className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.9} />
+                          ) : task.status === 'in_progress' ? (
+                            <span className="mx-[2.5px] size-[7px] shrink-0 rounded-full bg-ink3" />
+                          ) : (
+                            <span className="mx-[2px] size-[8px] shrink-0 rounded-full border-[1.5px] border-ink3 opacity-60" />
+                          )}
+                          <span className="tnum shrink-0 text-micro text-ink4">#{task.seq}</span>
+                          <span
+                            className={`min-w-0 flex-1 truncate text-meta ${
+                              task.status === 'completed'
+                                ? 'text-ink3 line-through'
+                                : 'text-ink'
+                            }`}
+                          >
+                            {task.subject}
+                          </span>
+                          {waiting.length > 0 && (
+                            <span className="tnum shrink-0 text-micro text-ink3">
+                              等待 {waiting.map((n) => `#${n}`).join('、')}
+                            </span>
+                          )}
+                          <ChevronRight
+                            className={`h-3 w-3 shrink-0 text-ink4 transition-transform duration-120 ${
+                              descOpen ? 'rotate-90' : ''
+                            }`}
+                            strokeWidth={1.7}
+                          />
+                        </button>
+                        {descOpen && (
+                          <div className="mx-2 mb-1 ml-7 rounded-[7px] border border-line bg-bg px-2.5 py-1.5 text-micro leading-[1.5] text-ink2">
+                            {task.description}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
 

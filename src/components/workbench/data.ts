@@ -530,8 +530,55 @@ export interface BuiltinToolGroup {
     | 'clock'
     | 'ask'
     | 'subtask'
+    | 'tasks'
   tools: { id: string; name: string; risk: '读' | '写'; permission: BuiltinPermission }[]
 }
+
+export interface DemoConversationTask {
+  seq: number
+  subject: string
+  activeForm?: string
+  description: string
+  status: 'completed' | 'in_progress' | 'pending'
+  blockedBy: number[]
+  blocks: number[]
+}
+
+export const DEMO_CONVERSATION_TASKS: readonly DemoConversationTask[] = [
+  {
+    seq: 1,
+    subject: '对齐 sqlite-vec 与 FTS5 RRF 混合检索参数',
+    description: '核对中文 2 字短词 trigram 分段策略与 RRF k=60 融合权重。',
+    status: 'completed',
+    blockedBy: [],
+    blocks: [3],
+  },
+  {
+    seq: 2,
+    subject: '校验固定头部与尾部上下文的前缀缓存字节稳定性',
+    description: '确认动态时间、检索记忆与当前执行步骤均放入本轮尾部上下文。',
+    status: 'completed',
+    blockedBy: [],
+    blocks: [3],
+  },
+  {
+    seq: 3,
+    subject: '整理飞书评审文档结论与全局规范修订草案',
+    activeForm: '正在整理评审结论与规范修订草案',
+    description: '汇总混合检索延迟对比数据，生成飞书结论小节与档案提案。',
+    status: 'in_progress',
+    blockedBy: [1, 2],
+    blocks: [4],
+  },
+  {
+    seq: 4,
+    subject: '同步回写评审纪要并归档检索基准知识条目',
+    description: '待权限确认通过后写入飞书结论小节，并将基准测试存为待入库知识。',
+    status: 'pending',
+    blockedBy: [3],
+    blocks: [],
+  },
+]
 
 export interface PluginItem {
   id: string
@@ -1437,6 +1484,17 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
     desc: '拆成几个子任务并行做',
     icon: 'subtask',
     tools: [{ id: 'run_subtasks', name: '运行子任务', risk: '读', permission: '自动执行' }],
+  },
+  {
+    id: 'tasks',
+    name: '步骤清单',
+    desc: '拆解复杂任务并实时跟踪执行进度',
+    icon: 'tasks',
+    tools: [
+      { id: 'task_create', name: '新增执行步骤', risk: '写', permission: '自动执行' },
+      { id: 'task_update', name: '更新执行步骤', risk: '写', permission: '自动执行' },
+      { id: 'task_list', name: '查看执行步骤', risk: '读', permission: '自动执行' },
+    ],
   },
 ]
 
