@@ -508,7 +508,7 @@ export function ExtensionsView({
       const skill = skills.find((s) => s.id === detailId) ?? skills[0]
       if (!skill) return null
       const sourceLabel =
-        skill.source === 'desk'
+        skill.source === 'ledge'
           ? 'Ledge 目录'
           : skill.source === 'antigravity'
             ? 'Antigravity'
@@ -886,8 +886,8 @@ export function ExtensionsView({
   const enabledCmdCount = commands.filter((c) => c.enabled).length
   const enabledPluginCount = plugins.filter((p) => p.enabled).length
 
-  const deskSkills = skills.filter((s) => s.source === 'desk')
-  const externalSkills = skills.filter((s) => s.source !== 'desk')
+  const ledgeSkills = skills.filter((s) => s.source === 'ledge')
+  const externalSkills = skills.filter((s) => s.source !== 'ledge')
 
   const subtitle =
     subTab === 'skills'
@@ -1036,10 +1036,10 @@ export function ExtensionsView({
             <ExtensionSection
               title="Ledge 目录"
               pathPill="~/.ledge/skills"
-              count={`${deskSkills.length} 项`}
+              count={`${ledgeSkills.length} 项`}
               surface="card"
             >
-              {deskSkills.map((skill) => (
+              {ledgeSkills.map((skill) => (
                 <ExtensionRow
                   key={skill.id}
                   icon={<BookMarked className="h-4 w-4" strokeWidth={1.65} />}

@@ -597,7 +597,7 @@ export interface SkillItem {
   id: string
   name: string
   desc: string
-  source: 'desk' | 'claude' | 'codex' | 'antigravity'
+  source: 'ledge' | 'claude' | 'codex' | 'antigravity'
   dir: string
   path: string
   body: string
@@ -1314,7 +1314,7 @@ export const INITIAL_KNOWLEDGE: KnowledgeItem[] = [
     staleReason: '来源网页正文较上次抓取发生变化（新增独立分区权限隔离与缩放章节）',
     summary:
       '使用 WebContentsView 挂载独立持久化分区 persist:side-browser，配合 electron-builder 附带 Bun 内核二进制与原生动态库。',
-    body: '### 核心要点\n1. 使用 `WebContentsView` 与 `persist:side-browser` 独立分区隔离登录态与设备权限；\n2. 通过 `bun build --compile` 输出 `desk-core` 单文件内核并随 `extraResources` 打包；\n3. 打包后执行 `codesign --verify --deep --strict` 校验签名完整性。',
+    body: '### 核心要点\n1. 使用 `WebContentsView` 与 `persist:side-browser` 独立分区隔离登录态与设备权限；\n2. 通过 `bun build --compile` 输出 `ledge-core` 单文件内核并随 `extraResources` 打包；\n3. 打包后执行 `codesign --verify --deep --strict` 校验签名完整性。',
     meta: '可能过时 · 第 1 版 · 1 块',
     time: '12 月 15 日',
     sourceType: 'url',
@@ -1555,7 +1555,7 @@ export const INITIAL_SKILLS: SkillItem[] = [
     id: 'pr-review-checklist',
     name: 'pr-review-checklist',
     desc: '审查 PR 时按数据迁移、权限边界与回归风险逐项核对，输出结论先行清单。',
-    source: 'desk',
+    source: 'ledge',
     dir: '~/.ledge/skills',
     path: '~/.ledge/skills/pr-review-checklist/SKILL.md',
     body: '# PR 审查清单\n1. 数据库迁移是否具备回滚路径与复合索引。\n2. 外部命令与写操作是否经过参数化渲染与二次确认。\n3. 核心路径是否具备最小回归测试。',
@@ -1568,7 +1568,7 @@ export const INITIAL_SKILLS: SkillItem[] = [
     id: 'release-notes-draft',
     name: 'release-notes-draft',
     desc: '按里程碑提交与决策记录生成面向用户的版本更新说明。',
-    source: 'desk',
+    source: 'ledge',
     dir: '~/.ledge/skills',
     path: '~/.ledge/skills/release-notes-draft/SKILL.md',
     body: '# 发布说明起草\n将改动分为「新能力」「体验改进」「问题修复」，避免暴露内部表名或字段名。',

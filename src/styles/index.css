@@ -220,13 +220,13 @@ button.bg-danger:not(:disabled):focus-visible {
   animation-timing-function: var(--ease-enter);
 }
 
-@keyframes deskSpin {
+@keyframes ledgeSpin {
   to {
     transform: rotate(360deg);
   }
 }
-.desk-spin {
-  animation: deskSpin 0.9s linear infinite;
+.ledge-spin {
+  animation: ledgeSpin 0.9s linear infinite;
   transform-origin: 50% 50%;
 }
 
@@ -311,7 +311,7 @@ button.bg-danger:not(:disabled):focus-visible {
   .ui-pressable:not(:disabled):active {
     transform: none;
   }
-  .desk-spin {
+  .ledge-spin {
     animation-duration: 3s;
   }
   .sync-beacon {

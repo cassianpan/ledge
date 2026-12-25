@@ -349,7 +349,7 @@ sync.example.com {
 
           <ul class="mt-4 space-y-2 text-body leading-[1.65] text-ink2">
             <li>
-              <strong class="font-medium text-ink">新设备免手抄接入</strong>：在首台设备「设置 → 同步 → 查看凭据」复制单串<strong class="font-medium text-ink">同步配置码</strong>（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">LGSYNC1:...</code>），或点击「存入密码管理器」通过浏览器 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">/vault</code> 页保存至苹果密码 / 1Password；新设备粘贴一串或自动填充即可恢复。双端均有数据时，首次合并前会自动备份本机 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">desk.db</code> 至 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>。
+              <strong class="font-medium text-ink">新设备免手抄接入</strong>：在首台设备「设置 → 同步 → 查看凭据」复制单串<strong class="font-medium text-ink">同步配置码</strong>（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">LGSYNC1:...</code>），或点击「存入密码管理器」通过浏览器 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">/vault</code> 页保存至苹果密码 / 1Password；新设备粘贴一串或自动填充即可恢复。双端均有数据时，首次合并前会自动备份本机 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">ledge.db</code> 至 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>。
             </li>
             <li>
               <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。

@@ -397,8 +397,8 @@ export function WorkbenchPreview() {
       ? mcpServers.map((s) => s.id)
       : extSubTab === 'skills'
         ? [
-            ...skills.filter((s) => s.source === 'desk'),
-            ...skills.filter((s) => s.source !== 'desk'),
+            ...skills.filter((s) => s.source === 'ledge'),
+            ...skills.filter((s) => s.source !== 'ledge'),
           ].map((s) => s.id)
         : extSubTab === 'commands'
           ? commands.map((c) => c.id)

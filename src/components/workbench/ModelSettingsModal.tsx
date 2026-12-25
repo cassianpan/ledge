@@ -2226,7 +2226,7 @@ export function ModelSettingsModal({
                       className="btn-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-meta font-medium disabled:cursor-default disabled:opacity-45"
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 ${syncDemoState === 'syncing' ? 'desk-spin' : ''}`}
+                        className={`h-3.5 w-3.5 ${syncDemoState === 'syncing' ? 'ledge-spin' : ''}`}
                         strokeWidth={1.65}
                       />
                       {syncDemoState === 'syncing'
