@@ -22,9 +22,9 @@ export interface ReleaseEntry {
 export const RELEASES: ReleaseEntry[] = releasesFile.releases
 
 const LATEST_RELEASE = RELEASES[0] ?? {
-  version: '0.2.0',
-  tag: 'v0.2.0',
-  date: '2026-12-11',
+  version: '0.3.0',
+  tag: 'v0.3.0',
+  date: '2026-12-26',
   title: '',
   summary: '',
   sections: [],
