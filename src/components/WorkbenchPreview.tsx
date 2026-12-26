@@ -105,6 +105,7 @@ import {
   INITIAL_BROWSER_TABS,
   SideBrowserPreview,
 } from './workbench/SideBrowserPreview'
+import { TerminalDockPreview } from './workbench/TerminalDockPreview'
 import { type SiteStyle, type SiteTheme, useSiteAppearance } from './workbench/theme'
 
 const DEMO_CODE_LINES: readonly (readonly CodeLineToken[])[] = [
@@ -289,6 +290,7 @@ export function WorkbenchPreview() {
   const [showContext, setShowContext] = useState(true)
   const [contextDrill, setContextDrill] = useState<ContextDrillView | null>(null)
   const [browserOpen, setBrowserOpen] = useState(false)
+  const [terminalOpen, setTerminalOpen] = useState(false)
   const [browserExpanded, setBrowserExpanded] = useState(false)
   const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
   const [openBrowserTabs, setOpenBrowserTabs] = useState<BrowserDemoTab[]>(() => [
@@ -1419,12 +1421,13 @@ export function WorkbenchPreview() {
           rightPanel={
             activeTab === 'chat'
               ? {
-                  open: showContext && !browserOpen,
+                  open: showContext && !browserOpen && !terminalOpen,
                   onToggle: () => {
-                    if (showContext && !browserOpen) {
+                    if (showContext && !browserOpen && !terminalOpen) {
                       setShowContext(false)
                     } else {
                       setBrowserOpen(false)
+                      setTerminalOpen(false)
                       setBrowserExpanded(false)
                       setShowContext(true)
                     }
@@ -1435,27 +1438,31 @@ export function WorkbenchPreview() {
           browserDock={
             activeTab === 'chat'
               ? {
-                  open: browserOpen,
+                  open: browserOpen || terminalOpen,
+                  terminalOpen,
                   expanded: browserExpanded,
                   activeTabId: browserTabId,
                   tabs: openBrowserTabs,
                   onToggleOpen: () => {
-                    if (browserOpen) {
-                      setBrowserOpen(false)
-                      setBrowserExpanded(false)
-                    } else {
-                      setShowContext(false)
-                      setBrowserOpen(true)
-                    }
+                    setTerminalOpen(false)
+                    setShowContext(false)
+                    setBrowserOpen(true)
+                  },
+                  onOpenTerminal: () => {
+                    setBrowserOpen(false)
+                    setShowContext(false)
+                    setTerminalOpen(true)
                   },
                   onSelectTab: (id) => {
                     setBrowserTabId(id)
+                    setTerminalOpen(false)
                     setBrowserOpen(true)
                     setShowContext(false)
                   },
                   onToggleExpand: () => setBrowserExpanded((v) => !v),
                   onClose: () => {
                     setBrowserOpen(false)
+                    setTerminalOpen(false)
                     setBrowserExpanded(false)
                   },
                 }
@@ -2363,8 +2370,16 @@ export function WorkbenchPreview() {
                   />
                 </main>
 
-                {/* 侧边浏览器或同底色右侧上下文栏（统一右侧工作区） */}
-                {browserOpen ? (
+                {/* 侧边浏览器、内嵌终端或同底色右侧上下文栏（统一右侧工作区） */}
+                {terminalOpen ? (
+                  <TerminalDockPreview
+                    expanded={browserExpanded}
+                    onClose={() => {
+                      setTerminalOpen(false)
+                      setBrowserExpanded(false)
+                    }}
+                  />
+                ) : browserOpen ? (
                   <SideBrowserPreview
                     key={demoVersion}
                     activeTabId={browserTabId}

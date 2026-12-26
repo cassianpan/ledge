@@ -11,6 +11,7 @@ import {
   Pin,
   Plus,
   Sparkles,
+  Terminal,
   Trash2,
   X,
 } from 'lucide-react'
@@ -47,10 +48,12 @@ export interface DetailTopbarProps {
   } | null
   browserDock?: {
     open: boolean
+    terminalOpen?: boolean
     expanded: boolean
     activeTabId: string
     tabs: readonly { id: string; title: string }[]
     onToggleOpen: () => void
+    onOpenTerminal?: () => void
     onSelectTab: (id: string) => void
     onToggleExpand: () => void
     onClose: () => void
@@ -68,6 +71,7 @@ export function DetailTopbar({
   browserDock,
 }: DetailTopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [newMenuOpen, setNewMenuOpen] = useState(false)
   const canPrev = stepper ? stepper.index > 0 : false
   const canNext = stepper ? stepper.index < stepper.total - 1 : false
 
@@ -267,69 +271,136 @@ export function DetailTopbar({
           </button>
         )}
 
-        {/* 文档标签区：激活标签展全称，非激活标签折为 28px 图标；收起时仅留克制的 [+] */}
+        {/* 文档标签区：激活标签展全称，非激活标签折为 28px 图标；[+ ▾] 支持新建网页或新建终端（#61） */}
         {browserDock?.open ? (
           <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-initial">
             <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {browserDock.tabs.map((tab) => {
-                const active = browserDock.activeTabId === tab.id
-                const initial = tab.title.trim().charAt(0).toUpperCase()
-                if (!active) {
+              {browserDock.terminalOpen ? (
+                <div className="flex h-[28px] max-w-[180px] shrink-0 items-center gap-1 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120">
+                  <Terminal className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
+                  <span className="truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
+                    终端
+                  </span>
+                  <span className="truncate font-mono text-[11px] text-ink4">ledge-app</span>
+                  <button
+                    type="button"
+                    aria-label="关闭终端"
+                    onClick={browserDock.onClose}
+                    className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                  </button>
+                </div>
+              ) : (
+                browserDock.tabs.map((tab) => {
+                  const active = browserDock.activeTabId === tab.id
+                  const initial = tab.title.trim().charAt(0).toUpperCase()
+                  if (!active) {
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        title={tab.title}
+                        aria-label={tab.title}
+                        onClick={() => browserDock.onSelectTab(tab.id)}
+                        className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                      >
+                        {initial && /[A-Z0-9]/.test(initial) ? (
+                          <span className="inline-flex size-4 items-center justify-center rounded-[4px] bg-soft text-[10px] font-semibold text-ink2">
+                            {initial}
+                          </span>
+                        ) : (
+                          <Globe className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                        )}
+                      </button>
+                    )
+                  }
                   return (
-                    <button
+                    <div
                       key={tab.id}
-                      type="button"
-                      title={tab.title}
-                      aria-label={tab.title}
-                      onClick={() => browserDock.onSelectTab(tab.id)}
-                      className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                      className="flex h-[28px] max-w-[160px] shrink-0 items-center gap-1 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120"
                     >
-                      {initial && /[A-Z0-9]/.test(initial) ? (
-                        <span className="inline-flex size-4 items-center justify-center rounded-[4px] bg-soft text-[10px] font-semibold text-ink2">
-                          {initial}
+                      <button
+                        type="button"
+                        onClick={() => browserDock.onSelectTab(tab.id)}
+                        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
+                      >
+                        <Globe className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
+                        <span className="min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
+                          {tab.title}
                         </span>
-                      ) : (
-                        <Globe className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
-                      )}
-                    </button>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="关闭侧边浏览器"
+                        onClick={browserDock.onClose}
+                        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                      >
+                        <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                      </button>
+                    </div>
                   )
-                }
-                return (
+                })
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNewMenuOpen((v) => !v)}
+                aria-label="新建标签页"
+                title="新建网页或终端"
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-[7px] px-1.5 text-ink3 transition-colors duration-120 hover:bg-hover"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <ChevronDown className="h-2.5 w-2.5 text-ink4" strokeWidth={1.75} />
+              </button>
+              {newMenuOpen && (
+                <>
                   <div
-                    key={tab.id}
-                    className="flex h-[28px] max-w-[160px] shrink-0 items-center gap-1 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120"
+                    aria-hidden="true"
+                    onClick={() => setNewMenuOpen(false)}
+                    className="fixed inset-0 z-10"
+                  />
+                  <div
+                    role="menu"
+                    className="panel-fade-in absolute top-full right-0 z-20 mt-1 flex w-[156px] flex-col gap-0.5 rounded-[10px] bg-bg p-1 text-ui shadow-pop"
                   >
                     <button
                       type="button"
-                      onClick={() => browserDock.onSelectTab(tab.id)}
-                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
+                      role="menuitem"
+                      onClick={() => {
+                        setNewMenuOpen(false)
+                        browserDock.onToggleOpen()
+                      }}
+                      className="flex h-7 w-full cursor-pointer items-center justify-between rounded-[6px] px-2 text-left text-ink transition-colors duration-120 hover:bg-hover"
                     >
-                      <Globe className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
-                        {tab.title}
+                      <span className="inline-flex items-center gap-2">
+                        <Globe className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                        <span>新建网页</span>
                       </span>
+                      <span className="text-micro text-ink4">⌘T</span>
                     </button>
-                    <button
-                      type="button"
-                      aria-label="关闭侧边浏览器"
-                      onClick={browserDock.onClose}
-                      className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
-                    >
-                      <X className="h-2.5 w-2.5" strokeWidth={1.8} />
-                    </button>
+                    {browserDock.onOpenTerminal && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setNewMenuOpen(false)
+                          browserDock.onOpenTerminal?.()
+                        }}
+                        className="flex h-7 w-full cursor-pointer items-center justify-between rounded-[6px] px-2 text-left text-ink transition-colors duration-120 hover:bg-hover"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Terminal className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                          <span>新建终端</span>
+                        </span>
+                        <span className="text-micro text-ink4">⌘J</span>
+                      </button>
+                    )}
                   </div>
-                )
-              })}
+                </>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={browserDock.onToggleOpen}
-              aria-label="新建网页标签"
-              title="新建网页标签"
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
             <div className="min-w-6 flex-1" aria-hidden="true" />
             <button
               type="button"
@@ -347,16 +418,65 @@ export function DetailTopbar({
           </div>
         ) : (
           browserDock && (
-            <button
-              type="button"
-              onClick={browserDock.onToggleOpen}
-              aria-pressed={false}
-              aria-label="打开侧边浏览器"
-              title="新建网页标签"
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.7} />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNewMenuOpen((v) => !v)}
+                aria-pressed={false}
+                aria-label="新建标签页"
+                title="新建网页或终端"
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-[7px] px-1.5 text-ink3 transition-colors duration-120 hover:bg-hover"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <ChevronDown className="h-2.5 w-2.5 text-ink4" strokeWidth={1.75} />
+              </button>
+              {newMenuOpen && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setNewMenuOpen(false)}
+                    className="fixed inset-0 z-10"
+                  />
+                  <div
+                    role="menu"
+                    className="panel-fade-in absolute top-full right-0 z-20 mt-1 flex w-[156px] flex-col gap-0.5 rounded-[10px] bg-bg p-1 text-ui shadow-pop"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setNewMenuOpen(false)
+                        browserDock.onToggleOpen()
+                      }}
+                      className="flex h-7 w-full cursor-pointer items-center justify-between rounded-[6px] px-2 text-left text-ink transition-colors duration-120 hover:bg-hover"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Globe className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                        <span>新建网页</span>
+                      </span>
+                      <span className="text-micro text-ink4">⌘T</span>
+                    </button>
+                    {browserDock.onOpenTerminal && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setNewMenuOpen(false)
+                          browserDock.onOpenTerminal?.()
+                        }}
+                        className="flex h-7 w-full cursor-pointer items-center justify-between rounded-[6px] px-2 text-left text-ink transition-colors duration-120 hover:bg-hover"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Terminal className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                          <span>新建终端</span>
+                        </span>
+                        <span className="text-micro text-ink4">⌘J</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           )
         )}
       </div>

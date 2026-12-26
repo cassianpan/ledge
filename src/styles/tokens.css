@@ -111,6 +111,30 @@
   --lh-body: 1.55;
   --lh-prose: 1.65;
 
+  /* 内嵌交互式终端色板（D70） */
+  --term-bg: #ffffff;
+  --term-fg: #1d1d1f;
+  --term-cursor: #1d1d1f;
+  --term-cursor-accent: #ffffff;
+  --term-selection: rgb(61 111 214 / 0.18);
+  --term-selection-inactive: rgb(29 29 31 / 0.1);
+  --term-black: #1d1d1f;
+  --term-red: #c62828;
+  --term-green: #1e7a34;
+  --term-yellow: #9a5b08;
+  --term-blue: #2b5bb8;
+  --term-magenta: #7444a8;
+  --term-cyan: #15737a;
+  --term-white: #6e6e73;
+  --term-bright-black: #6e6e73;
+  --term-bright-red: #d92d20;
+  --term-bright-green: #248a3d;
+  --term-bright-yellow: #b06c10;
+  --term-bright-blue: #3d6fd6;
+  --term-bright-magenta: #8b56c4;
+  --term-bright-cyan: #1e8891;
+  --term-bright-white: #1d1d1f;
+
   /* 动效时长与缓动 */
   --dur-fast: 120ms;
   --dur-base: 160ms;
@@ -207,6 +231,28 @@
   --ctx-notes: #6f6f6a;
   --ctx-skills: #93938d;
   --ctx-memory: #b4b4ae;
+  --term-bg: #fcfcfa;
+  --term-fg: #1f1f1d;
+  --term-cursor: #1f1f1d;
+  --term-cursor-accent: #fcfcfa;
+  --term-selection: rgb(166 96 15 / 0.18);
+  --term-selection-inactive: rgb(31 31 29 / 0.1);
+  --term-black: #1f1f1d;
+  --term-red: #c42b23;
+  --term-green: #287a4a;
+  --term-yellow: #96570c;
+  --term-blue: #2e5ba8;
+  --term-magenta: #73479e;
+  --term-cyan: #1e7375;
+  --term-white: #73736d;
+  --term-bright-black: #73736d;
+  --term-bright-red: #d92d20;
+  --term-bright-green: #338c58;
+  --term-bright-yellow: #ad6812;
+  --term-bright-blue: #3d6fd6;
+  --term-bright-magenta: #8a5ab8;
+  --term-bright-cyan: #24888a;
+  --term-bright-white: #1f1f1d;
   color-scheme: light;
 }
 
@@ -296,6 +342,28 @@
     --ctx-notes: #98989d;
     --ctx-skills: #7a7a80;
     --ctx-memory: #5c5c61;
+    --term-bg: #16161a;
+    --term-fg: #f5f5f7;
+    --term-cursor: #f5f5f7;
+    --term-cursor-accent: #16161a;
+    --term-selection: rgb(109 151 236 / 0.28);
+    --term-selection-inactive: rgb(245 245 247 / 0.14);
+    --term-black: #3a3a40;
+    --term-red: #ff6961;
+    --term-green: #4cd97b;
+    --term-yellow: #e8b366;
+    --term-blue: #7ca4f4;
+    --term-magenta: #c49ef5;
+    --term-cyan: #59c4cc;
+    --term-white: #d1d1d6;
+    --term-bright-black: #8e8e93;
+    --term-bright-red: #ff857e;
+    --term-bright-green: #6ae693;
+    --term-bright-yellow: #f2c680;
+    --term-bright-blue: #99baf8;
+    --term-bright-magenta: #d6b8fa;
+    --term-bright-cyan: #7ad6dd;
+    --term-bright-white: #f5f5f7;
     color-scheme: dark;
   }
 }
@@ -385,6 +453,28 @@
   --ctx-notes: #98989d;
   --ctx-skills: #7a7a80;
   --ctx-memory: #5c5c61;
+  --term-bg: #16161a;
+  --term-fg: #f5f5f7;
+  --term-cursor: #f5f5f7;
+  --term-cursor-accent: #16161a;
+  --term-selection: rgb(109 151 236 / 0.28);
+  --term-selection-inactive: rgb(245 245 247 / 0.14);
+  --term-black: #3a3a40;
+  --term-red: #ff6961;
+  --term-green: #4cd97b;
+  --term-yellow: #e8b366;
+  --term-blue: #7ca4f4;
+  --term-magenta: #c49ef5;
+  --term-cyan: #59c4cc;
+  --term-white: #d1d1d6;
+  --term-bright-black: #8e8e93;
+  --term-bright-red: #ff857e;
+  --term-bright-green: #6ae693;
+  --term-bright-yellow: #f2c680;
+  --term-bright-blue: #99baf8;
+  --term-bright-magenta: #d6b8fa;
+  --term-bright-cyan: #7ad6dd;
+  --term-bright-white: #f5f5f7;
   color-scheme: dark;
 }
 
@@ -474,6 +564,28 @@
     --ctx-notes: #a3a39d;
     --ctx-skills: #82827c;
     --ctx-memory: #64645f;
+    --term-bg: #161614;
+    --term-fg: #ededea;
+    --term-cursor: #ededea;
+    --term-cursor-accent: #161614;
+    --term-selection: rgb(232 168 94 / 0.28);
+    --term-selection-inactive: rgb(237 237 234 / 0.14);
+    --term-black: #3b3b37;
+    --term-red: #ff6e66;
+    --term-green: #5ad488;
+    --term-yellow: #e8b068;
+    --term-blue: #7ea4ef;
+    --term-magenta: #c59ff2;
+    --term-cyan: #62c2c4;
+    --term-white: #cfcfc9;
+    --term-bright-black: #969690;
+    --term-bright-red: #ff8a84;
+    --term-bright-green: #78e2a0;
+    --term-bright-yellow: #f2c482;
+    --term-bright-blue: #9bbbf6;
+    --term-bright-magenta: #d7baf8;
+    --term-bright-cyan: #82d4d6;
+    --term-bright-white: #ededea;
     color-scheme: dark;
   }
 }
@@ -563,6 +675,28 @@
   --ctx-notes: #a3a39d;
   --ctx-skills: #82827c;
   --ctx-memory: #64645f;
+  --term-bg: #161614;
+  --term-fg: #ededea;
+  --term-cursor: #ededea;
+  --term-cursor-accent: #161614;
+  --term-selection: rgb(232 168 94 / 0.28);
+  --term-selection-inactive: rgb(237 237 234 / 0.14);
+  --term-black: #3b3b37;
+  --term-red: #ff6e66;
+  --term-green: #5ad488;
+  --term-yellow: #e8b068;
+  --term-blue: #7ea4ef;
+  --term-magenta: #c59ff2;
+  --term-cyan: #62c2c4;
+  --term-white: #cfcfc9;
+  --term-bright-black: #969690;
+  --term-bright-red: #ff8a84;
+  --term-bright-green: #78e2a0;
+  --term-bright-yellow: #f2c482;
+  --term-bright-blue: #9bbbf6;
+  --term-bright-magenta: #d7baf8;
+  --term-bright-cyan: #82d4d6;
+  --term-bright-white: #ededea;
   color-scheme: dark;
 }
 
