@@ -3,6 +3,7 @@ import {
   BookMarked,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -135,6 +136,7 @@ export function ChatContextPanel({
     skills.filter((s) => s.enabled).length +
     commands.filter((c) => c.enabled).length +
     handoffTargets.filter((t) => t.enabled).length
+  const [contextTasksExpanded, setContextTasksExpanded] = useState(true)
   const [openContextTaskSeqs, setOpenContextTaskSeqs] = useState<Record<number, boolean>>({})
 
   // 下钻视图 1：记忆详情
@@ -559,17 +561,45 @@ export function ChatContextPanel({
               )}
             </section>
 
-            {/* 2. 执行步骤（与底部折叠条同源同步，按对话隔离） */}
+            {/* 2. 执行步骤（与主对话底部固定任务卡同源同步，支持手动折叠，完成后自动收起单行） */}
             {chatMode === 'review' && (
               <section aria-label="执行步骤" className="flex flex-col gap-1">
-                <div className="flex items-center justify-between px-1.5 pb-0.5 text-meta font-medium text-ink3">
-                  <span>执行步骤</span>
-                  <span className="tnum">{DEMO_CONVERSATION_TASKS.length}</span>
-                </div>
-                <div className="tnum px-1.5 pb-0.5 text-micro text-ink3">
-                  已完成 2 · 进行中 1 · 待开始 1
-                </div>
-                {DEMO_CONVERSATION_TASKS.map((task, idx) => {
+                {contextTasksExpanded ? (
+                  <button
+                    type="button"
+                    aria-expanded="true"
+                    onClick={() => setContextTasksExpanded(false)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[7px] px-1.5 py-1 text-left text-meta font-medium text-ink3 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <span>执行步骤</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="tnum">{DEMO_CONVERSATION_TASKS.length}</span>
+                      <ChevronDown className="h-3 w-3 rotate-180 text-ink4" strokeWidth={1.75} />
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded="false"
+                    onClick={() => setContextTasksExpanded(true)}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-1.5 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
+                  >
+                    <span className="size-[7px] shrink-0 rounded-full bg-ink3" />
+                    <span className="min-w-0 flex-1 truncate text-meta text-ink2">
+                      执行步骤 · 补充方案对比与时间排期
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="tnum text-micro text-ink3">2 / 4</span>
+                      <ChevronDown className="h-3 w-3 text-ink4" strokeWidth={1.75} />
+                    </span>
+                  </button>
+                )}
+                {contextTasksExpanded && (
+                  <>
+                    <div className="tnum px-1.5 pb-0.5 text-micro text-ink3">
+                      已完成 2 · 进行中 1 · 待开始 1
+                    </div>
+                    {DEMO_CONVERSATION_TASKS.map((task, idx) => {
                   const open = Boolean(openContextTaskSeqs[task.seq])
                   const waiting = task.blockedBy.filter(
                     (dep) =>
@@ -689,6 +719,8 @@ export function ChatContextPanel({
                     </div>
                   )
                 })}
+                  </>
+                )}
               </section>
             )}
 
