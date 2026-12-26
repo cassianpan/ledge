@@ -973,31 +973,31 @@ export function ChatCradleComposer({
               <div className="overflow-hidden">
                 {!isAskMode && (
                   <div className="relative flex items-center justify-between gap-2 px-2.5 pt-0.5 pb-2 text-micro text-ink2">
-                    {/* 左区：权限档位 */}
+                    {/* 左区：权限档位（纯图标触发，悬停与菜单展示档位说明） */}
                     <div className="relative">
                       <button
                         type="button"
+                        aria-label={`工具权限：${bypassActive ? '免确认' : defaultPermission}`}
+                        title={`工具权限：${bypassActive ? '免确认' : defaultPermission}`}
                         onClick={() => {
                           setShowBypassConfirm(false)
                           setComposerMenu((cur) => (cur === 'permission' ? null : 'permission'))
                         }}
-                        className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] px-2 transition-colors duration-120 ${
+                        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-120 ${
                           composerMenu === 'permission' ? 'bg-sel' : 'hover:bg-hover'
                         } ${
                           bypassActive
                             ? 'text-danger'
                             : defaultPermission === '全部放行'
                               ? 'text-warn'
-                              : 'text-ink2'
+                              : 'text-ink3'
                         }`}
                       >
                         {bypassActive ? (
                           <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.65} />
                         ) : (
-                          <ShieldCheck className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
+                          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.65} />
                         )}
-                        <span>{bypassActive ? '免确认' : defaultPermission}</span>
-                        <ChevronDown className="h-3 w-3 opacity-70" strokeWidth={1.65} />
                       </button>
                       {composerMenu === 'permission' && (
                         <div className="panel-fade-in absolute bottom-8 left-0 z-20 w-[256px] rounded-[10px] bg-bg p-1.5 shadow-pop">
