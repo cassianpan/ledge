@@ -1916,10 +1916,9 @@ export function WorkbenchPreview() {
                             onClick={() => setProcessTraceOpen((v) => !v)}
                             className="-ml-2 inline-flex h-[30px] cursor-pointer items-center gap-2 self-start rounded-[8px] px-2 text-ui text-ink3 transition-colors duration-120 hover:bg-hover"
                           >
-                            <CircleEllipsis
-                              className="h-[14px] w-[14px] shrink-0 text-ink3"
-                              strokeWidth={1.65}
-                            />
+                            <span className="flex h-4 w-5 shrink-0 items-center justify-center text-ink3">
+                              <CircleEllipsis className="h-[14px] w-[14px]" strokeWidth={1.65} />
+                            </span>
                             <span className="tnum min-w-0 truncate">
                               已完成，用时 {DEMO_WEB_SEARCH.totalDurationText}
                             </span>
@@ -1981,7 +1980,7 @@ export function WorkbenchPreview() {
                         <RichTerminalPreview
                           command="bun run smoke --sqlite-vec --profile=arm64"
                           output={DEMO_TERMINAL_OUTPUT}
-                          summary="通过"
+                          summary="已完成"
                           duration="1.4s"
                         />
 

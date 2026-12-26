@@ -16,7 +16,7 @@ import { CopyIconButton } from './primitives'
 export function RichTerminalPreview({
   command,
   output,
-  summary = '通过',
+  summary = '已完成',
   duration = '1.4s',
   defaultOpen = false,
 }: {
@@ -36,7 +36,7 @@ export function RichTerminalPreview({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2 text-left transition-colors duration-120 hover:bg-hover"
+        className="flex w-full cursor-pointer items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors duration-120 hover:bg-hover"
       >
         <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           <Terminal className="h-[13px] w-[13px] shrink-0 text-ink4" strokeWidth={1.65} />
@@ -58,13 +58,8 @@ export function RichTerminalPreview({
           </code>
         </span>
         <span className="tnum flex shrink-0 items-center gap-1.5 font-sans text-micro text-ink4">
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" className="font-semibold text-ok">
-              ✓
-            </span>
-            <span>
-              {summary} · {duration}
-            </span>
+          <span className="text-ink3">
+            {summary} · {duration}
           </span>
           {open ? (
             <ChevronUp className="h-[13px] w-[13px] text-ink4" strokeWidth={1.65} />
@@ -74,7 +69,7 @@ export function RichTerminalPreview({
         </span>
       </button>
       {open && (
-        <pre className="m-0 overflow-x-auto border-t border-rc-line pt-2 pr-3.5 pb-2.5 pl-8 font-mono whitespace-pre text-ink2">
+        <pre className="m-0 overflow-x-auto border-t border-rc-line px-3 py-2.5 font-mono whitespace-pre text-ink2">
           {lines.map((line, i) => {
             const trimmed = line.trimStart()
             const lead = trimmed.charAt(0)
