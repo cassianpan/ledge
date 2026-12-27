@@ -1,7 +1,7 @@
 export type WorkbenchTab = 'chat' | 'console' | 'memory' | 'knowledge' | 'extensions'
 export type ChatViewMode = 'new' | 'review' | 'handoff'
 export type ExtSubTab = 'mcp' | 'skills' | 'commands' | 'builtin' | 'plugins'
-export type SettingsSection = 'general' | 'model' | 'web' | 'memory' | 'sync'
+export type SettingsSection = 'general' | 'storage' | 'model' | 'web' | 'memory' | 'sync'
 export type SettingsSubview = 'style' | 'allowed-sites' | 'allowed-dirs' | null
 export type InjectionMode = '每轮常驻' | '按需检索' | '不参与对话'
 export type BuiltinPermission = '自动执行' | '需确认' | '禁用'
@@ -685,7 +685,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   },
   {
     id: 'web-research',
-    label: '联网与网页',
+    label: '联网与接入',
     hint: '模型原生联网与外接搜索优先级、网页提取、永久允许站点与侧边浏览器登录态',
     tab: 'chat',
     chatMode: 'review',
@@ -1443,7 +1443,7 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
   },
   {
     id: 'web',
-    name: '联网与网页',
+    name: '联网与接入',
     desc: '联网搜索、常驻读网页与侧边浏览器协同',
     icon: 'web',
     tools: [

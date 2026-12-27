@@ -96,6 +96,14 @@
   --ctx-skills: #8e8e93;
   --ctx-memory: #aeaeb2;
 
+  /* 本机存储占用分类色：语义别名，复用上下文分类调色板 */
+  --storage-database: var(--ctx-messages);
+  --storage-knowledge: var(--ctx-builtin);
+  --storage-attachments: var(--ctx-system);
+  --storage-backups: var(--ctx-skills);
+  --storage-browser: var(--ctx-notes);
+  --storage-other: var(--ctx-memory);
+
   /* 字号与行高阶梯（与明暗主题无关） */
   --fs-hero: 22px;
   --fs-page: 20px;

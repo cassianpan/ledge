@@ -68,6 +68,12 @@
   --color-ctx-notes: var(--ctx-notes);
   --color-ctx-skills: var(--ctx-skills);
   --color-ctx-memory: var(--ctx-memory);
+  --color-storage-database: var(--storage-database);
+  --color-storage-knowledge: var(--storage-knowledge);
+  --color-storage-attachments: var(--storage-attachments);
+  --color-storage-backups: var(--storage-backups);
+  --color-storage-browser: var(--storage-browser);
+  --color-storage-other: var(--storage-other);
   --color-dot-close: var(--dot-close);
   --color-dot-min: var(--dot-min);
   --color-dot-max: var(--dot-max);

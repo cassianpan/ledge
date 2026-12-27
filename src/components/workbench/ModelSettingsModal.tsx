@@ -7,6 +7,7 @@ import {
   ChevronsUpDown,
   Cloud,
   Cpu,
+  Database,
   ExternalLink,
   Globe,
   Layers,
@@ -485,13 +486,15 @@ export function ModelSettingsModal({
   const headerTitle =
     section === 'general'
       ? '通用'
-      : section === 'model'
-        ? '模型与网关'
-        : section === 'web'
-          ? '联网与网页'
-          : section === 'memory'
-            ? '偏好与记忆'
-            : '同步'
+      : section === 'storage'
+        ? '存储与数据'
+        : section === 'model'
+          ? '模型与网关'
+          : section === 'web'
+            ? '联网与接入'
+            : section === 'memory'
+              ? '偏好与记忆'
+              : '同步'
 
   const styleSummaryLine =
     profile.rules
@@ -528,8 +531,9 @@ export function ModelSettingsModal({
           {(
             [
               { id: 'general' as const, label: '通用', icon: Settings },
+              { id: 'storage' as const, label: '存储与数据', icon: Database },
               { id: 'model' as const, label: '模型与网关', icon: Cpu },
-              { id: 'web' as const, label: '联网与网页', icon: Globe },
+              { id: 'web' as const, label: '联网与接入', icon: Globe },
               { id: 'memory' as const, label: '偏好与记忆', icon: Layers },
               { id: 'sync' as const, label: '同步', icon: Cloud },
             ] as const
@@ -577,6 +581,7 @@ export function ModelSettingsModal({
                 {(
                   [
                     { id: 'general' as const, label: '通用' },
+                    { id: 'storage' as const, label: '存储' },
                     { id: 'model' as const, label: '模型' },
                     { id: 'web' as const, label: '联网' },
                     { id: 'memory' as const, label: '偏好' },
@@ -617,7 +622,7 @@ export function ModelSettingsModal({
               contentScrolled ? 'scroll-fade-y' : ''
             }`}
           >
-            {/* 1. 通用页：个人资料 → 外观与界面风格 → 数据与调试 → 本机文件访问 → 命令行与外部接入 → 关于 */}
+            {/* 1. 通用页：仅保留高频个人资料与外观与界面风格 */}
             {section === 'general' && subview === null && (
               <>
                 <section className="flex flex-col">
@@ -784,141 +789,187 @@ export function ModelSettingsModal({
                   </div>
                 </section>
 
-                {/* 数据与调试 */}
+              </>
+            )}
+
+            {/* 1.2 存储与数据页：本机存储占用分段长条 → 浏览数据 → 运行记录 → 开发者 */}
+            {section === 'storage' && subview === null && (
+              <>
                 <section className="flex flex-col">
-                  <div className="pb-2 text-ui font-semibold text-ink">数据与调试</div>
+                  <div className="flex items-center justify-between pb-2">
+                    <span className="text-ui font-semibold text-ink">本机存储占用</span>
+                    <span className="tnum text-meta font-medium text-ink2">总计 128.4 MB</span>
+                  </div>
                   <div className="divide-y divide-line border-t border-line">
+                    <div className="flex flex-col gap-3 py-3.5">
+                      <div
+                        role="img"
+                        aria-label="本机存储占用 128.4 MB：数据库 18.2 MB，知识库附件 19.0 MB，聊天附件 12.3 MB，备份 36.0 MB，浏览缓存 40.1 MB，其他 2.8 MB"
+                        className="flex h-[7px] w-full gap-[1.5px] overflow-hidden rounded-full bg-line"
+                      >
+                        {[
+                          { key: 'db', label: '数据库', mb: 18.2, cls: 'bg-storage-database' },
+                          { key: 'kb', label: '知识库附件', mb: 19.0, cls: 'bg-storage-knowledge' },
+                          { key: 'att', label: '聊天附件', mb: 12.3, cls: 'bg-storage-attachments' },
+                          { key: 'bak', label: '备份', mb: 36.0, cls: 'bg-storage-backups' },
+                          { key: 'cache', label: '浏览缓存', mb: 40.1, cls: 'bg-storage-browser' },
+                          { key: 'other', label: '其他', mb: 2.8, cls: 'bg-storage-other' },
+                        ].map((seg) => (
+                          <span
+                            key={seg.key}
+                            title={`${seg.label} · ${seg.mb} MB`}
+                            className={`h-full first:rounded-l-full last:rounded-r-full ${seg.cls}`}
+                            style={{ flexGrow: seg.mb, flexBasis: 0, minWidth: 2 }}
+                          />
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                        {[
+                          { key: 'db', label: '数据库', val: '18.2 MB', pct: '14%', cls: 'bg-storage-database' },
+                          { key: 'kb', label: '知识库附件', val: '19.0 MB', pct: '15%', cls: 'bg-storage-knowledge' },
+                          { key: 'att', label: '聊天附件', val: '12.3 MB', pct: '10%', cls: 'bg-storage-attachments' },
+                          { key: 'bak', label: '备份', val: '36.0 MB', pct: '28%', cls: 'bg-storage-backups' },
+                          { key: 'cache', label: '浏览缓存', val: '40.1 MB', pct: '31%', cls: 'bg-storage-browser' },
+                          { key: 'other', label: '其他', val: '2.8 MB', pct: '2%', cls: 'bg-storage-other' },
+                        ].map((item) => (
+                          <div key={item.key} className="flex items-center justify-between gap-3 text-meta">
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                              <span className={`size-2 shrink-0 rounded-[2px] ${item.cls}`} />
+                              <span className="truncate text-ink2">{item.label}</span>
+                            </span>
+                            <span className="tnum inline-flex shrink-0 items-center gap-2">
+                              <span className="font-medium text-ink">{item.val}</span>
+                              <span className="w-8 text-right text-ink3">{item.pct}</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="m-0 text-micro text-ink3">
+                        数据库含对话、记忆、知识与运行记录；其他包含登录态、扩展与日志等文件。
+                      </p>
+                    </div>
                     <div className="flex items-center justify-between gap-4 py-3">
                       <div className="min-w-0">
                         <div className="font-medium text-ink">数据目录</div>
                         <div className="truncate font-mono text-meta text-ink3">
-                          ~/Library/Application Support/dev.ledge.workbench
+                          ~/Library/Application Support/Ledge
                         </div>
                       </div>
                       <span className="shrink-0 text-micro text-ink3">本机 SQLite</span>
                     </div>
-                    <div className="flex items-center justify-between gap-4 py-3">
-                      <div className="min-w-0">
-                        <div className="font-medium text-ink">开发者模式</div>
-                        <div className="text-meta text-ink3">消息下显示「查看这一轮」</div>
-                      </div>
-                      <ToggleSwitch
-                        checked={devMode}
-                        size="md"
-                        label="开发者模式"
-                        onChange={() => setDevMode((v) => !v)}
-                      />
-                    </div>
-                    <div className="py-2">
-                      <button
-                        type="button"
-                        aria-expanded={runsDisclosureOpen}
-                        onClick={() => setRunsDisclosureOpen((v) => !v)}
-                        className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[7px] px-1 text-left transition-colors duration-120 hover:bg-hover"
-                      >
-                        <span className="font-medium text-ink">运行记录管理</span>
-                        <span className="inline-flex items-center gap-1.5 text-meta text-ink3">
-                          <span className="tnum">保留 30 天</span>
-                          {runsDisclosureOpen ? (
-                            <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.65} />
-                          ) : (
-                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.65} />
-                          )}
-                        </span>
-                      </button>
-                      {runsDisclosureOpen && (
-                        <div className="mt-1 ml-2 flex flex-col divide-y divide-line border-l border-line pl-4">
-                          <div className="flex items-center justify-between py-2.5 text-meta">
-                            <span className="text-ink2">清空运行记录（不影响对话、记忆与知识库）</span>
-                            <button
-                              type="button"
-                              className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:bg-sel"
-                            >
-                              清空…
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </section>
 
-                {/* 本机文件访问 */}
                 <section className="flex flex-col">
-                  <div className="pb-2 text-ui font-semibold text-ink">本机文件访问</div>
+                  <div className="pb-2 text-ui font-semibold text-ink">浏览数据（侧边浏览器）</div>
                   <div className="divide-y divide-line border-t border-line">
-                    <div
-                      onClick={() => {
-                        setDirDraft('')
-                        setDirSearch('')
-                        onChangeSection('general', 'allowed-dirs')
-                      }}
-                      className="flex cursor-pointer items-center justify-between gap-4 rounded-[8px] px-1 py-3 transition-colors duration-120 hover:bg-hover"
-                    >
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-ink">清理浏览缓存</div>
+                        <div className="text-meta text-ink3">仅清缓存，保留侧边浏览器登录态</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                      >
+                        清理浏览缓存
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-ink">长期可信目录</div>
+                        <div className="font-medium text-ink">登录态与站点数据</div>
                         <div className="text-micro text-ink3">
-                          对话读取已允许目录及其子目录内文件时免弹窗确认，仅存于本机
+                          同时清除侧边浏览器登录态与站点本地数据，不影响系统浏览器与已存知识
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2.5">
-                        <span className="tnum text-meta text-ink3">
-                          {allowedDirs.length} 个目录
-                        </span>
+                        {cookiesCleared && <span className="text-micro text-ink3">已清除</span>}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setDirDraft('')
-                            setDirSearch('')
-                            onChangeSection('general', 'allowed-dirs')
-                          }}
-                          className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
+                          onClick={onClearCookies}
+                          className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:bg-sel"
                         >
-                          管理
+                          清除登录态
                         </button>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* 命令行与外部接入 */}
                 <section className="flex flex-col">
-                  <div className="pb-2 text-ui font-semibold text-ink">命令行与外部接入</div>
+                  <div className="pb-2 text-ui font-semibold text-ink">运行记录</div>
                   <div className="divide-y divide-line border-t border-line">
-                    <div className="flex items-center justify-between gap-4 py-3">
-                      <div className="min-w-0">
-                        <div className="font-medium text-ink">ledge 命令行与 Skill</div>
-                        <div className="font-mono text-meta text-ink3">
-                          ~/.local/bin/ledge · 已连接本机 Socket
+                    <div className="flex items-center justify-between py-3 text-meta">
+                      <span className="text-ink2">保留天数</span>
+                      <span className="tnum text-ink3">30 天</span>
+                    </div>
+                    <div className="flex items-center justify-between py-3 text-meta">
+                      <span className="text-ink2">清空运行记录（不影响对话、记忆与知识库）</span>
+                      <button
+                        type="button"
+                        className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:bg-sel"
+                      >
+                        清空…
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="flex flex-col">
+                  <div className="border-t border-line py-2">
+                    <button
+                      type="button"
+                      aria-expanded={runsDisclosureOpen}
+                      onClick={() => setRunsDisclosureOpen((v) => !v)}
+                      className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[7px] px-1 text-left transition-colors duration-120 hover:bg-hover"
+                    >
+                      <span className="font-medium text-ink">开发者</span>
+                      <span className="inline-flex items-center gap-1.5 text-meta text-ink3">
+                        <span>{devMode ? '已开启' : '已关闭'}</span>
+                        {runsDisclosureOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.65} />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+                        )}
+                      </span>
+                    </button>
+                    {runsDisclosureOpen && (
+                      <div className="mt-1 ml-2 flex flex-col divide-y divide-line border-l border-line pl-4">
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink">开发者模式</div>
+                            <div className="text-meta text-ink3">消息下显示「查看这一轮」</div>
+                          </div>
+                          <ToggleSwitch
+                            checked={devMode}
+                            size="md"
+                            label="开发者模式"
+                            onChange={() => setDevMode((v) => !v)}
+                          />
                         </div>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-micro text-ok">
-                        <AttentionDot tone="ok" />
-                        <span>已就绪</span>
-                      </span>
-                    </div>
+                    )}
                   </div>
                 </section>
               </>
             )}
 
             {/* 1b. 长期可信目录二级子视图 */}
-            {section === 'general' && subview === 'allowed-dirs' && (
+            {section === 'web' && subview === 'allowed-dirs' && (
               <div className="flex flex-col gap-5">
                 <div className="-mt-1 -ml-2 flex items-center gap-1">
                   <button
                     type="button"
-                    aria-label="返回通用"
+                    aria-label="返回联网与接入"
                     onClick={() => {
                       setDirDraft('')
                       setDirSearch('')
-                      onChangeSection('general', null)
+                      onChangeSection('web', null)
                     }}
                     className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] pr-2 pl-1 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
                   >
                     <ChevronLeft className="h-4 w-4 text-ink3" strokeWidth={1.75} />
-                    <span>通用</span>
+                    <span>联网与接入</span>
                   </button>
                   <span className="tnum ml-auto text-meta text-ink3">
                     {allowedDirs.length} 个目录
@@ -1743,24 +1794,60 @@ export function ModelSettingsModal({
                         </button>
                       </div>
                     </div>
+                  </div>
+                </section>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                {/* 本机文件访问 */}
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">本机文件访问</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div
+                      onClick={() => {
+                        setDirDraft('')
+                        setDirSearch('')
+                        onChangeSection('web', 'allowed-dirs')
+                      }}
+                      className="flex cursor-pointer items-center justify-between gap-4 rounded-[8px] px-1 py-3 transition-colors duration-120 hover:bg-hover"
+                    >
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-ink">独立登录态与 Cookie</div>
+                        <div className="font-medium text-ink">长期可信目录</div>
                         <div className="text-micro text-ink3">
-                          侧边浏览器使用独立本地容器保存站点登录态，不参与多设备同步
+                          对话读取已允许目录及其子目录内文件时免弹窗确认，仅存于本机
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2.5">
-                        {cookiesCleared && <span className="text-micro text-ink2">已清除</span>}
+                        <span className="tnum text-meta text-ink3">
+                          {allowedDirs.length} 个目录
+                        </span>
                         <button
                           type="button"
-                          onClick={onClearCookies}
-                          className="h-7 cursor-pointer rounded-[7px] bg-danger-soft px-2.5 text-micro font-medium text-danger-ink transition-colors duration-120 hover:bg-sel"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setDirDraft('')
+                            setDirSearch('')
+                            onChangeSection('web', 'allowed-dirs')
+                          }}
+                          className="h-7 shrink-0 cursor-pointer rounded-[7px] border border-line2 bg-bg px-2.5 text-micro text-ink2 transition-colors duration-120 hover:bg-hover"
                         >
-                          清除登录态
+                          管理
                         </button>
                       </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 命令行与外部接入 */}
+                <section className="flex flex-col">
+                  <div className="pb-2 text-ui font-semibold text-ink">命令行与外部接入</div>
+                  <div className="divide-y divide-line border-t border-line">
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-ink">ledge 命令行与 Skill</div>
+                        <div className="font-mono text-meta text-ink3">
+                          ~/.local/bin/ledge · 已连接本机 Socket
+                        </div>
+                      </div>
+                      <span className="text-micro text-ink3">已就绪</span>
                     </div>
                   </div>
                 </section>
@@ -1773,7 +1860,7 @@ export function ModelSettingsModal({
                 <div className="-mt-1 -ml-2 flex items-center gap-1">
                   <button
                     type="button"
-                    aria-label="返回联网与网页"
+                    aria-label="返回联网与接入"
                     onClick={() => {
                       setSiteDraft('')
                       setSiteSearch('')
@@ -1782,7 +1869,7 @@ export function ModelSettingsModal({
                     className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] pr-2 pl-1 text-ui text-ink2 transition-colors duration-120 hover:bg-hover"
                   >
                     <ChevronLeft className="h-4 w-4 text-ink3" strokeWidth={1.75} />
-                    <span>联网与网页</span>
+                    <span>联网与接入</span>
                   </button>
                   <span className="tnum ml-auto text-meta text-ink3">
                     {allowedSites.length} 个站点
