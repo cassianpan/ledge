@@ -137,7 +137,7 @@ const STYLE_COMBOS = [
 
           <ul class="mt-5 space-y-2.5 text-body leading-[1.65] text-ink2">
             <li>
-              <strong class="font-medium text-ink">双风格四组合</strong>：在「设置 → 通用 → 外观与界面风格」或侧栏底栏账户菜单切换明暗模式（浅色 / 深色 / 跟随系统）与净灰 / 暖纸风格，并实时同步至独立开发者窗口；两套风格下主按钮统一黑白高对比，删除与付费确认保持克制红，在线状态保持柔绿。
+              <strong class="font-medium text-ink">双风格四组合与独立开发者窗口</strong>：在「设置 → 通用 → 外观与界面风格」或侧栏底栏账户菜单切换明暗模式（浅色 / 深色 / 跟随系统）与净灰 / 暖纸风格，并实时同步至独立开发者窗口；两套风格下主按钮统一黑白高对比，删除与付费确认保持克制红，在线状态保持柔绿。开发者窗口顶栏并列提供「运行记录」与「诊断」两个标签，支持按 5 类链路（启动与崩溃、消息流式、记忆与接入、多设备同步、扩展与终端）、状态与时间范围筛选本机诊断事件，凭关联编号一步反查完整时间轴或按记忆编号回溯「存库态 → 检索态 → 入请求态 → 跨轮留存与压缩态」四段事实，并支持与运行记录详情双向跳转、复制 JSON 与一键清空本机诊断日志。
             </li>
             <li>
               <strong class="font-medium text-ink">统一右侧工作区、富内容凹槽与多模态输入</strong>：同底色右侧工作区以 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">1px</code> 可拖动分割线隔开，按对话独立隔离展开状态、拖动宽度与所有标签（上下文栏、侧边浏览器多标签及知识/记忆详情），本机记住最近 100 个对话的工作区并在顶栏支持一键最大化全宽展开与还原分栏；提问卡、权限确认卡、外部交接卡与待发队列统一停靠在常驻输入框上方的附着顶盖外托架中——提问卡回答后在对话流对应时间位置落地中性无色的已答提问记录块（随消息同步并支持导出），权限确认卡展示面向人的调用意图说明与可展开原始参数、支持一键拒绝或附带拒绝理由，单对话权限菜单还支持经二次确认临时开启「免确认」档位（放行删除并覆盖“先问我”，严格保留付费、跳过沙箱、敏感路径/自身数据目录/提权硬拦截与禁用工具底线，新对话与分支不继承）。输入框左下提供统一 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">+</code> 号轻量菜单，支持选取、粘贴或拖入整个对话区（带全区半透明磨砂投递遮罩）添加最多 20 张图片与 10 个通用文件（PDF / Word / Excel / PPT / HTML / 文本与代码），或向右级联展开快搜选择本轮要使用的 Skill；在输入框行首或空白后输入 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">/&lt;技能名&gt;</code> 也可快捷联想挂载单轮最多 5 个 Skill（正文仅注入本轮尾部上下文，不击穿系统前缀缓存）：图片点击灯箱查看原图并在上下文层按需压缩，文件点击弹窗预览提取正文并支持短文件全文内联、大文件摘要加按需分段/按页/按表/按词检索；回复进行中按 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">↵</code> 或点击发送图标加入待发队列，在上方队列条直接点击「直接发」即可打断当前回复并插队发送，手动停止时原子暂停待发队列；发送与重发自动滚底，长对话按完整轮次倒序分页加载，上翻历史自动无跳动续读并浮出「回到底部」，流式回复期间页面重载或断线重连自动接回当前进度与待处理卡片。终端、代码、Diff、流程图、柱图、表格与提示卡统一采用单底色软凹槽配右上角纯图标操作。
@@ -358,7 +358,7 @@ sync.example.com {
               <strong class="font-medium text-ink">并发合并与冲突保护</strong>：普通字段按混合逻辑时钟（HLC）无损合并，长文本按共同祖先执行行级三方合并；同一行并发改法保留最新版本并将另一端生成待审建议进入控制台「去处理」，确保不丢字。
             </li>
             <li>
-              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥、本机模型能力缓存、MCP 与 Skills 路径、本地命令与插件路径、工具权限、永久允许站点、长期可信目录、侧边浏览器登录态与 Cookie、本机读取的文件正文与工具图片、终端命令输出、对话执行步骤、对话上传原图（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code>）与文件提取正文（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-files/</code>）、运行记录及派生索引均留在本机。多供应商配置与模型勾选随同步空间同步；当远端变更某供应商地址或接口格式时，本机自动停用旧密钥并提示重新确认。
+              <strong class="font-medium text-ink">严格留在本地的数据</strong>：所有钥匙串密钥、本机模型能力缓存、MCP 与 Skills 路径、本地命令与插件路径、工具权限、永久允许站点、长期可信目录、侧边浏览器登录态与 Cookie、本机读取的文件正文与工具图片、终端命令输出、对话执行步骤、对话上传原图（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code>）与文件提取正文（<code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-files/</code>）、运行记录、本机诊断事件日志及派生索引均留在本机。多供应商配置与模型勾选随同步空间同步；当远端变更某供应商地址或接口格式时，本机自动停用旧密钥并提示重新确认。
             </li>
           </ul>
         </section>
@@ -375,7 +375,7 @@ sync.example.com {
             ）。所有对话、记忆修订表、知识快照、工作记录与运行记录均保存在单库 SQLite（开启增量回收）中，对话上传原图与文件提取正文按资产编号分别保存在{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-images/</code> 与{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">chat-files/</code>{' '}
-            下（零 base64 与长文件正文落库，引用归零自动清理），工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至{' '}
+            下（零 base64 与长文件正文落库，引用归零自动清理），工具的大段原始输出按<strong class="font-medium text-ink">结果编号</strong>单独留存本机文件供按需查阅。本机结构化诊断事件按进程写入本机日志目录的轮转 JSONL 文件（权限 <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">0600</code>，总上限约 24 MB，仅记录脱敏后的耗时、状态码与关联编号，不落盘业务正文与密钥，不参与云同步），可在开发者窗口「诊断」标签查看或随时清空。应用升级涉及表结构迁移时，启动内核会自动将旧库备份至{' '}
             <code class="rounded bg-code px-1 py-0.5 font-mono text-meta">backups/</code>（默认保留最新 3 份），避免升级造成不可逆损失。可在「设置 → 存储与数据」查看分段长条占用明细、清理浏览缓存（保留登录态）、清除登录态或管理运行记录。
           </p>
         </section>
