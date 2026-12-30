@@ -329,6 +329,7 @@ export function WorkbenchPreview() {
   const [pendingMemoryExpanded, setPendingMemoryExpanded] = useState(false)
   const [recallOpen, setRecallOpen] = useState(false)
   const [processTraceOpen, setProcessTraceOpen] = useState(true)
+  const [ungroupedExpanded, setUngroupedExpanded] = useState(false)
 
   const [modelState, setModelState] = useState<ModelDemoState>(createInitialModelDemoState)
   const { providers, defaultProviderId, defaultModel, defaultEffort } = modelState
@@ -1662,6 +1663,9 @@ export function WorkbenchPreview() {
                                 }`}
                               >
                                 <span className="min-w-0 flex-1 truncate">{conv.title}</span>
+                                {conv.indicator === 'running' && (
+                                  <AttentionDot tone="neutral" pulse speed="active" />
+                                )}
                                 {conv.indicator === 'unread' && !selected && (
                                   <AttentionDot tone="attn" />
                                 )}
@@ -1674,31 +1678,77 @@ export function WorkbenchPreview() {
                   )
                 })}
 
-                {/* 未分组对话：去掉「最近」标题，直接以极淡细线分隔平铺 */}
-                <div className="mt-0.5 flex flex-col gap-px border-t border-line pt-2">
-                  {SIDEBAR_UNGROUPED.map((conv) => {
-                    const selected =
-                      activeTab === 'chat' && chatMode !== 'new' && activeConvId === conv.id
-                    return (
-                      <button
-                        key={conv.id}
-                        type="button"
-                        onClick={() => {
-                          switchTab('chat')
-                          setChatMode(conv.mode)
-                          setActiveConvId(conv.id)
-                        }}
-                        className={`flex h-[31px] w-full cursor-pointer items-center rounded-[8px] px-2.5 text-left text-ui transition-colors duration-120 ${
-                          selected
-                            ? 'bg-side-active font-medium text-ink shadow-side-active'
-                            : 'text-ink2 hover:bg-hover'
-                        }`}
-                      >
-                        <span className="truncate">{conv.title}</span>
-                      </button>
-                    )
-                  })}
-                </div>
+                {/* 未分组对话：去掉「最近」标题，直接以极淡细线分隔平铺；超过 15 条折叠旧项并自动透出当前选中会话 */}
+                {(() => {
+                  const limit = 15
+                  const isOverLimit = SIDEBAR_UNGROUPED.length > limit
+                  const head = isOverLimit ? SIDEBAR_UNGROUPED.slice(0, limit) : SIDEBAR_UNGROUPED
+                  const tail = isOverLimit ? SIDEBAR_UNGROUPED.slice(limit) : []
+                  const activeInTail =
+                    !ungroupedExpanded && activeTab === 'chat' && chatMode !== 'new'
+                      ? tail.find((c) => c.id === activeConvId)
+                      : undefined
+                  const visibleUngrouped =
+                    !isOverLimit || ungroupedExpanded
+                      ? SIDEBAR_UNGROUPED
+                      : activeInTail
+                        ? [...head, activeInTail]
+                        : head
+                  const hiddenCount = ungroupedExpanded
+                    ? 0
+                    : tail.length - (activeInTail ? 1 : 0)
+                  const showToggle = isOverLimit && (ungroupedExpanded || hiddenCount > 0)
+                  return (
+                    <div className="mt-0.5 flex flex-col gap-px border-t border-line pt-2">
+                      {visibleUngrouped.map((conv) => {
+                        const selected =
+                          activeTab === 'chat' && chatMode !== 'new' && activeConvId === conv.id
+                        return (
+                          <button
+                            key={conv.id}
+                            type="button"
+                            onClick={() => {
+                              switchTab('chat')
+                              setChatMode(conv.mode)
+                              setActiveConvId(conv.id)
+                            }}
+                            className={`flex h-[31px] w-full cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-left text-ui transition-colors duration-120 ${
+                              selected
+                                ? 'bg-side-active font-medium text-ink shadow-side-active'
+                                : 'text-ink2 hover:bg-hover'
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1 truncate">{conv.title}</span>
+                            {conv.indicator === 'running' && (
+                              <AttentionDot tone="neutral" pulse speed="active" />
+                            )}
+                            {conv.indicator === 'unread' && !selected && (
+                              <AttentionDot tone="attn" />
+                            )}
+                          </button>
+                        )
+                      })}
+                      {showToggle && (
+                        <button
+                          type="button"
+                          aria-expanded={ungroupedExpanded}
+                          onClick={() => setUngroupedExpanded((prev) => !prev)}
+                          className="tnum mt-0.5 flex h-[28px] w-full cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-left text-meta text-ink3 transition-colors duration-120 hover:bg-hover"
+                        >
+                          <ChevronDown
+                            className={`h-3 w-3 shrink-0 text-ink4 transition-transform duration-150 ${
+                              ungroupedExpanded ? 'rotate-180' : ''
+                            }`}
+                            strokeWidth={1.75}
+                          />
+                          <span>
+                            {ungroupedExpanded ? '收起' : `展开其余 ${hiddenCount} 条`}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
 
               {/* 底栏：左账户下拉菜单 + 底边与工作板齐平（完全同步态不显示常驻绿点） */}
@@ -1920,7 +1970,7 @@ export function WorkbenchPreview() {
                               <CircleEllipsis className="h-[14px] w-[14px]" strokeWidth={1.65} />
                             </span>
                             <span className="tnum min-w-0 truncate">
-                              已完成，用时 {DEMO_WEB_SEARCH.totalDurationText}
+                              联网搜索了 1 次，用时 {DEMO_WEB_SEARCH.totalDurationText}
                             </span>
                             <ChevronDown
                               className={`h-3.5 w-3.5 shrink-0 text-ink4 transition-transform duration-200 ${
@@ -2292,7 +2342,7 @@ export function WorkbenchPreview() {
 
                         <div className="inline-flex w-fit items-center gap-1.5 text-meta text-ink3">
                           <CircleEllipsis className="h-3.5 w-3.5" strokeWidth={1.65} />
-                          <span>已完成，用时 1 秒</span>
+                          <span>发起了外部交接，用时 1 秒</span>
                         </div>
 
                         <p className="m-0 text-ui leading-[1.65] text-ink">

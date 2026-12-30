@@ -612,7 +612,7 @@ export interface SidebarConversationItem {
   title: string
   groupName?: string
   mode: ChatViewMode
-  indicator?: 'confirm' | 'unread' | 'idle'
+  indicator?: 'confirm' | 'running' | 'unread' | 'idle'
 }
 
 export interface SidebarGroupItem {
@@ -802,7 +802,7 @@ export const SIDEBAR_UNGROUPED: readonly SidebarConversationItem[] = [
     id: 'conv-weekly',
     title: '本周架构变更与发布说明整理',
     mode: 'review',
-    indicator: 'idle',
+    indicator: 'running',
   },
   {
     id: 'conv-feishu',

@@ -1,33 +1,38 @@
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-// 6px 语义圆点（Satin 为中性墨点，Warm 随 --attn 切换暖赭；可选极简纯点缩放呼吸）
+// 6px 语义圆点（Satin 为中性墨点，Warm 随 --attn 切换暖赭；neutral 专用于运行中与静置回底呼吸点）
 export function AttentionDot({
   tone = 'attn',
   pulse = false,
   speed = 'calm',
   className = '',
 }: {
-  tone?: 'attn' | 'ok' | 'pending' | 'info' | 'danger'
+  tone?: 'attn' | 'neutral' | 'ok' | 'pending' | 'info' | 'danger'
   pulse?: boolean
   speed?: 'calm' | 'active'
   className?: string
 }) {
   const core =
-    tone === 'ok'
-      ? 'bg-ok'
-      : tone === 'pending'
-        ? 'bg-sync-pending'
-        : tone === 'info'
-          ? 'bg-info'
-          : tone === 'danger'
-            ? 'bg-danger'
-            : 'bg-attn'
+    tone === 'neutral'
+      ? pulse
+        ? 'bg-ink3'
+        : 'bg-ink4'
+      : tone === 'ok'
+        ? 'bg-ok'
+        : tone === 'pending'
+          ? 'bg-sync-pending'
+          : tone === 'info'
+            ? 'bg-info'
+            : tone === 'danger'
+              ? 'bg-danger'
+              : 'bg-attn'
   const pulseClass = pulse ? (speed === 'active' ? 'sync-dot-syncing' : 'sync-dot-pending') : ''
 
   return (
     <span
       aria-hidden="true"
+      data-tone={tone}
       className={`sync-dot inline-block h-[6px] w-[6px] shrink-0 rounded-full ${core} ${pulseClass} ${className}`}
     />
   )

@@ -618,9 +618,7 @@ export function ModelSettingsModal({
               const next = e.currentTarget.scrollTop > 4
               if (next !== contentScrolled) setContentScrolled(next)
             }}
-            className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui ${
-              contentScrolled ? 'scroll-fade-y' : ''
-            }`}
+            className="scroll-fade-y flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 pt-1 pb-7 text-ui"
           >
             {/* 1. 通用页：仅保留高频个人资料与外观与界面风格 */}
             {section === 'general' && subview === null && (

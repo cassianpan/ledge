@@ -208,31 +208,137 @@ button.bg-danger:not(:disabled):focus-visible {
   transform: scale(0.92);
 }
 
-/* 8 阶非线性垂直滚动边缘渐隐工具类（#60） */
+/* CSS 滚动驱动 8 阶非线性边缘渐隐（#60、D73.1）：仅注册 <length> 变量避免字面量色值 */
+@property --scroll-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes scrollFadeY {
+  0% {
+    --scroll-fade-top: 0px;
+    --scroll-fade-bottom: var(--scroll-fade-size, 16px);
+  }
+  6% {
+    --scroll-fade-top: var(--scroll-fade-size, 16px);
+    --scroll-fade-bottom: var(--scroll-fade-size, 16px);
+  }
+  94% {
+    --scroll-fade-top: var(--scroll-fade-size, 16px);
+    --scroll-fade-bottom: var(--scroll-fade-size, 16px);
+  }
+  100% {
+    --scroll-fade-top: var(--scroll-fade-size, 16px);
+    --scroll-fade-bottom: 0px;
+  }
+}
+
+@keyframes scrollFadeX {
+  0% {
+    --scroll-fade-left: 0px;
+    --scroll-fade-right: var(--scroll-fade-size, 16px);
+  }
+  6% {
+    --scroll-fade-left: var(--scroll-fade-size, 16px);
+    --scroll-fade-right: var(--scroll-fade-size, 16px);
+  }
+  94% {
+    --scroll-fade-left: var(--scroll-fade-size, 16px);
+    --scroll-fade-right: var(--scroll-fade-size, 16px);
+  }
+  100% {
+    --scroll-fade-left: var(--scroll-fade-size, 16px);
+    --scroll-fade-right: 0px;
+  }
+}
+
 .scroll-fade-y {
-  --scroll-fade-size: 16px;
+  scroll-padding-block: var(--scroll-fade-size, 16px);
+  animation: scrollFadeY linear both;
+  animation-timeline: scroll(self block);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
-    color-mix(in srgb, var(--ink) 18%, transparent) calc(var(--scroll-fade-size) * 0.25),
-    color-mix(in srgb, var(--ink) 62%, transparent) calc(var(--scroll-fade-size) * 0.62),
-    var(--ink) var(--scroll-fade-size),
-    var(--ink) calc(100% - var(--scroll-fade-size)),
-    color-mix(in srgb, var(--ink) 62%, transparent) calc(100% - var(--scroll-fade-size) * 0.62),
-    color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - var(--scroll-fade-size) * 0.25),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(var(--scroll-fade-top) * 0.18),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(var(--scroll-fade-top) * 0.44),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(var(--scroll-fade-top) * 0.74),
+    var(--ink) var(--scroll-fade-top),
+    var(--ink) calc(100% - var(--scroll-fade-bottom)),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.74),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.44),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.18),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
-    color-mix(in srgb, var(--ink) 18%, transparent) calc(var(--scroll-fade-size) * 0.25),
-    color-mix(in srgb, var(--ink) 62%, transparent) calc(var(--scroll-fade-size) * 0.62),
-    var(--ink) var(--scroll-fade-size),
-    var(--ink) calc(100% - var(--scroll-fade-size)),
-    color-mix(in srgb, var(--ink) 62%, transparent) calc(100% - var(--scroll-fade-size) * 0.62),
-    color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - var(--scroll-fade-size) * 0.25),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(var(--scroll-fade-top) * 0.18),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(var(--scroll-fade-top) * 0.44),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(var(--scroll-fade-top) * 0.74),
+    var(--ink) var(--scroll-fade-top),
+    var(--ink) calc(100% - var(--scroll-fade-bottom)),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.74),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.44),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(100% - var(--scroll-fade-bottom) * 0.18),
     transparent 100%
   );
+}
+
+.scroll-fade-x {
+  scroll-padding-inline: var(--scroll-fade-size, 16px);
+  animation: scrollFadeX linear both;
+  animation-timeline: scroll(self inline);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(var(--scroll-fade-left) * 0.18),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(var(--scroll-fade-left) * 0.44),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(var(--scroll-fade-left) * 0.74),
+    var(--ink) var(--scroll-fade-left),
+    var(--ink) calc(100% - var(--scroll-fade-right)),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(100% - var(--scroll-fade-right) * 0.74),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(100% - var(--scroll-fade-right) * 0.44),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(100% - var(--scroll-fade-right) * 0.18),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(var(--scroll-fade-left) * 0.18),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(var(--scroll-fade-left) * 0.44),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(var(--scroll-fade-left) * 0.74),
+    var(--ink) var(--scroll-fade-left),
+    var(--ink) calc(100% - var(--scroll-fade-right)),
+    color-mix(in srgb, var(--ink) 78%, transparent) calc(100% - var(--scroll-fade-right) * 0.74),
+    color-mix(in srgb, var(--ink) 42%, transparent) calc(100% - var(--scroll-fade-right) * 0.44),
+    color-mix(in srgb, var(--ink) 14%, transparent) calc(100% - var(--scroll-fade-right) * 0.18),
+    transparent 100%
+  );
+}
+
+@media print {
+  .scroll-fade-y,
+  .scroll-fade-x {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
 }
 
 /* 一体化双层写作卡（#60）：顶部 40px smoothstep 渐隐、三层无硬边影、:has() 悬停隔离、零重绘焦态合成层 */
@@ -359,13 +465,14 @@ button.bg-danger:not(:disabled):focus-visible {
 
 .sync-dot {
   transition: background-color 140ms ease;
-  will-change: transform, opacity;
 }
 .sync-dot-pending {
   animation: ledgeDotCalm 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 .sync-dot-syncing {
   animation: ledgeDotActive 1.4s ease-in-out infinite;
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -534,6 +641,7 @@ button.bg-danger:not(:disabled):focus-visible {
   .sync-dot-pending,
   .sync-dot-syncing {
     animation: none;
+    will-change: auto;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {

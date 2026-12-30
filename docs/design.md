@@ -84,7 +84,8 @@
 ### 左侧栏与底栏
 
 - 顶部为半透明白卡「新对话」（`⌘N`），下方排列 4 项主导航（控制台、记忆、知识库、扩展），待审计数用 `6px` `bg-attn` 圆点加等宽数字呈现。
-- 对话分组以开闭文件夹图标表达展开与折叠；分组菜单提供「仅手动保存」开关，开启后在分组名旁展示低对比度灰阶 `EyeOff` 图标（悬停提示不自动沉淀与温故）；未分组对话在极淡细线下方直接平铺，去掉冗余分组标题。
+- 对话分组以开闭文件夹图标表达展开与折叠；分组菜单提供「仅手动保存」开关，开启后在分组名旁展示低对比度灰阶 `EyeOff` 图标（悬停提示不自动沉淀与温故）；未分组对话在极淡细线下方直接平铺，超过 15 条折叠旧项为「展开其余 N 条 / 收起」，选中项位于折叠区时自动透出。
+- 对话行支持三态指示：运行中用中性灰阶 `AttentionDot tone="neutral"` 呼吸点，待确认与已完成未读保留 `--attn` 指示点；静止状态点不常驻 `will-change`。
 - 底栏左侧为账户菜单，右侧为 **`6px` 内核连接状态呼吸灯**（在线柔绿呼吸、重连中性灰、异常断连克制红）。
 
 ### 悬停矩阵、排版与动效
@@ -97,7 +98,7 @@
 
 - **字体与数字**：正文使用 `-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif`；等宽使用本地打包的 `Geist Mono`；计数、Token、金额、耗时与步进值统一加 `.tnum`。
 - **字号与控件标尺**：`--fs-hero`（`22px`）→ `--fs-page`（`20px`）→ `--fs-detail`（`18px`）→ `--fs-section`（`16px`）→ `--fs-title`（`15px`）→ `--fs-body`（`14px`）→ `--fs-ui`（`13px`）→ `--fs-meta`（`12px`）→ `--fs-micro`（`11px`）；控件高度分 `32px`（`h-8`）、`28px`（`h-7`）、`24px`（`h-6`）。
-- **图标与动效**：图标统一使用 `lucide-react`（默认线宽 `1.65`）；悬停 `120ms`（`--dur-fast`）、展开与开关 `160ms`（`--dur-base`）、面板与弹窗 `180ms`（`--dur-panel`）；切换外观走 View Transitions 交叉淡化，全部动画遵守 `prefers-reduced-motion: reduce`。
+- **图标与动效**：图标统一使用 `lucide-react`（默认线宽 `1.65`）；悬停 `120ms`（`--dur-fast`）、展开与开关 `160ms`（`--dur-base`）、面板与弹窗 `180ms`（`--dur-panel`）；垂直/横向滚动区采用基于 `animation-timeline: scroll(self)` 与 `@property <length>` 的动态边缘渐隐（`.scroll-fade-y` / `.scroll-fade-x`）；切换外观走 View Transitions 交叉淡化，全部动画遵守 `prefers-reduced-motion: reduce`。
 
 ---
 
