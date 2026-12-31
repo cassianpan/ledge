@@ -29,6 +29,8 @@ import {
   EFFORT_LEVELS,
   type EffortLevel,
   effortDisabledTip,
+  IMAGE_ASPECT_RATIO_OPTIONS,
+  type ImageAspectRatio,
   NATIVE_SEARCH_PRIORITY_OPTIONS,
   type NativeSearchPriority,
   type PermissionLevel,
@@ -39,6 +41,7 @@ import {
   type ProfileRevisionItem,
   type ProfileState,
   type ProviderProtocol,
+  SUGGESTED_IMAGE_MODELS,
   type SettingsSection,
   type SettingsSubview,
 } from './data'
@@ -165,6 +168,13 @@ interface ModelSettingsModalProps {
   onChangeEffort: (effort: EffortLevel) => void
   defaultPermission: PermissionLevel
   onChangePermission: (perm: PermissionLevel) => void
+  imageGenEnabled: boolean
+  onToggleImageGen: () => void
+  imageGenProviderId: string | null
+  imageGenModel: string
+  onChangeImageGenTarget: (providerId: string | null, model: string) => void
+  imageGenAspectRatio: ImageAspectRatio
+  onChangeImageGenAspectRatio: (ratio: ImageAspectRatio) => void
   embeddingPreset: 'ollama' | 'lmstudio'
   onChangeEmbeddingPreset: (preset: 'ollama' | 'lmstudio') => void
   nativeSearchEnabled: boolean
@@ -216,6 +226,13 @@ export function ModelSettingsModal({
   onChangeEffort,
   defaultPermission,
   onChangePermission,
+  imageGenEnabled,
+  onToggleImageGen,
+  imageGenProviderId,
+  imageGenModel,
+  onChangeImageGenTarget,
+  imageGenAspectRatio,
+  onChangeImageGenAspectRatio,
   embeddingPreset,
   onChangeEmbeddingPreset,
   nativeSearchEnabled,
@@ -1465,6 +1482,157 @@ export function ModelSettingsModal({
                     </div>
                   </div>
                 </section>
+
+                {/* M55 图片生成配置区块（默认生图供应商、模型与画幅比例） */}
+                {(() => {
+                  const eligibleImageProviders = providers.filter(
+                    (p) => p.enabled && p.protocol !== 'anthropic',
+                  )
+                  const selectedImgProvider = imageGenProviderId
+                    ? eligibleImageProviders.find((p) => p.id === imageGenProviderId)
+                    : undefined
+                  const imageModelCandidates = selectedImgProvider
+                    ? Array.from(
+                        new Set([
+                          ...(SUGGESTED_IMAGE_MODELS[selectedImgProvider.protocol] ?? []),
+                          ...selectedImgProvider.models.map((m) => m.id),
+                        ]),
+                      )
+                    : []
+                  const activeImageModel =
+                    selectedImgProvider && imageModelCandidates.includes(imageGenModel)
+                      ? imageGenModel
+                      : (imageModelCandidates[0] ?? '')
+
+                  return (
+                    <section className="flex flex-col">
+                      <div className="pb-2">
+                        <div className="text-ui font-semibold text-ink">图片生成</div>
+                        <div className="text-micro text-ink3">
+                          为纯文本对话模型提供生图与改图能力，每次生成前都会先经你确认
+                        </div>
+                      </div>
+                      <div className="divide-y divide-line border-t border-line">
+                        <div className="flex items-center justify-between gap-4 py-3">
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink">启用图片生成工具</div>
+                            <div className="text-micro text-ink3">
+                              关闭后不提供生图工具；原生支持出图的模型仍可在对话中直接出图
+                            </div>
+                          </div>
+                          <ToggleSwitch
+                            checked={imageGenEnabled}
+                            size="md"
+                            label="启用图片生成工具"
+                            onChange={onToggleImageGen}
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink">默认生图供应商</div>
+                            <div className="text-micro text-ink3">
+                              支持 OpenAI（Responses / Images）与 Google Gemini 协议供应商
+                            </div>
+                          </div>
+                          <div className="relative max-w-[220px]">
+                            <select
+                              aria-label="默认生图供应商"
+                              disabled={!imageGenEnabled || eligibleImageProviders.length === 0}
+                              value={selectedImgProvider ? selectedImgProvider.id : '__unset__'}
+                              onChange={(e) => {
+                                const val = e.target.value
+                                if (val === '__unset__') {
+                                  onChangeImageGenTarget(null, '')
+                                  return
+                                }
+                                const nextProv = eligibleImageProviders.find((p) => p.id === val)
+                                const firstModel = nextProv
+                                  ? (SUGGESTED_IMAGE_MODELS[nextProv.protocol]?.[0] ??
+                                    nextProv.models[0]?.id ??
+                                    '')
+                                  : ''
+                                onChangeImageGenTarget(val, firstModel)
+                              }}
+                              className="h-7 w-full cursor-pointer appearance-none rounded-[7px] border border-line2 bg-bg pr-7 pl-2.5 text-micro text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <option value="__unset__">未设置</option>
+                              {eligibleImageProviders.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronsUpDown
+                              className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2 text-ink3"
+                              strokeWidth={1.65}
+                            />
+                          </div>
+                        </div>
+
+                        {selectedImgProvider && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                            <div className="min-w-0">
+                              <div className="font-medium text-ink">默认生图模型</div>
+                              <div className="text-micro text-ink3">
+                                可从常用生图模型选取，或手填专用生图模型名
+                              </div>
+                            </div>
+                            <div className="relative max-w-[260px]">
+                              <select
+                                aria-label="默认生图模型"
+                                disabled={!imageGenEnabled}
+                                value={activeImageModel}
+                                onChange={(e) =>
+                                  onChangeImageGenTarget(selectedImgProvider.id, e.target.value)
+                                }
+                                className="h-7 w-full cursor-pointer appearance-none rounded-[7px] border border-line2 bg-bg pr-7 pl-2.5 font-mono text-micro text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {imageModelCandidates.map((id) => (
+                                  <option key={id} value={id}>
+                                    {id}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronsUpDown
+                                className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2 text-ink3"
+                                strokeWidth={1.65}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink">默认画幅比例</div>
+                            <div className="text-micro text-ink3">
+                              生成过程会按目标画幅锁定卡片高度，零布局跳动
+                            </div>
+                          </div>
+                          <div className="inline-flex items-center gap-0.5 rounded-md bg-soft p-0.5 text-micro">
+                            {IMAGE_ASPECT_RATIO_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                disabled={!imageGenEnabled}
+                                onClick={() => onChangeImageGenAspectRatio(opt.value)}
+                                className={`tnum h-6 rounded px-2 transition-colors duration-120 ${
+                                  !imageGenEnabled
+                                    ? 'cursor-not-allowed text-ink4 opacity-45'
+                                    : imageGenAspectRatio === opt.value
+                                      ? 'cursor-pointer bg-surface font-medium text-ink shadow-seg'
+                                      : 'cursor-pointer text-ink3 hover:bg-sel'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  )
+                })()}
 
                 {activeListProvider && (
                   <section className="flex flex-col">

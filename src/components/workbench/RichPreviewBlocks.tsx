@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -9,18 +10,27 @@ import {
   Download,
   FileCode2,
   FolderOpen,
+  Globe,
   Image as ImageIcon,
   ImagePlus,
   Info,
+  Layers,
   Maximize2,
   Minus,
+  Play,
   Plus,
   ShieldAlert,
   Terminal,
   X,
 } from 'lucide-react'
-import { useId, useState } from 'react'
-import type { DemoStreamImageItem } from './data'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type {
+  DemoLocalFileItem,
+  DemoSearchSourceItem,
+  DemoStreamImageItem,
+} from './data'
+import { DemoFileTypeIcon } from './DemoFileTypeIcon'
 import { CopyIconButton } from './primitives'
 
 // 1. 可折叠只读终端块：单底色凹槽，展开以 1px border-rc-line 分隔，不提供复制按钮
@@ -383,7 +393,7 @@ export function RichFlowchartPreview({ title = '混合检索召回链路' }: { t
   const [expanded, setExpanded] = useState(false)
 
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line bg-rc-well">
+    <div className="overflow-hidden rounded-[10px] border border-line bg-surface-subtle">
       <div className="flex items-center justify-between gap-2.5 pt-[9px] pr-2.5 pl-3.5 text-[11.5px] font-medium text-ink3">
         <span className="min-w-0 truncate">{title}</span>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -740,7 +750,20 @@ function PreviewArtwork({
 
 const DEMO_ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const
 
-// 8. 信息流四源图片网格、外链 HTTPS 单行域名放行胶囊与桌面级缩放灯箱预览（D74）
+type RevealStageValue = 'skeleton' | 1 | 2 | 3 | 'sharp'
+
+const REVEAL_STAGE_META: Record<
+  RevealStageValue,
+  { short: string; detail: string }
+> = {
+  skeleton: { short: '骨架', detail: '锁定 4:3 画幅 · 等待首帧预览' },
+  1: { short: '1', detail: '阶段 1/3 · blur 18px' },
+  2: { short: '2', detail: '阶段 2/3 · blur 9px' },
+  3: { short: '3', detail: '阶段 3/3 · blur 4px' },
+  sharp: { short: '清晰', detail: '解码完成 · 清晰原图' },
+}
+
+// 8. 信息流四源图片网格、M55 流式模糊显影体验、外链 HTTPS 单行域名放行胶囊与桌面级缩放灯箱预览（D74、D75）
 export function RichImageGalleryPreview({
   images,
   externalImage,
@@ -754,6 +777,48 @@ export function RichImageGalleryPreview({
   const [metaExpanded, setMetaExpanded] = useState(false)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [revealStage, setRevealStage] = useState<RevealStageValue>('sharp')
+  const [playingReveal, setPlayingReveal] = useState(false)
+  const revealTimersRef = useRef<number[]>([])
+  const noticeTimerRef = useRef<number | null>(null)
+
+  const clearRevealTimers = useCallback(() => {
+    for (const id of revealTimersRef.current) window.clearTimeout(id)
+    revealTimersRef.current = []
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearRevealTimers()
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+    }
+  }, [clearRevealTimers])
+
+  const startProgressiveDemo = () => {
+    clearRevealTimers()
+    setPlayingReveal(true)
+    setRevealStage('skeleton')
+    const seq: Array<{ delay: number; stage: RevealStageValue }> = [
+      { delay: 460, stage: 1 },
+      { delay: 1020, stage: 2 },
+      { delay: 1580, stage: 3 },
+      { delay: 2140, stage: 'sharp' },
+    ]
+    revealTimersRef.current = seq.map((step) =>
+      window.setTimeout(() => {
+        setRevealStage(step.stage)
+        if (step.stage === 'sharp') {
+          setPlayingReveal(false)
+        }
+      }, step.delay),
+    )
+  }
+
+  const pickRevealStage = (stage: RevealStageValue) => {
+    clearRevealTimers()
+    setPlayingReveal(false)
+    setRevealStage(stage)
+  }
 
   const lightboxItems: DemoStreamImageItem[] = externalAllowed
     ? [...images, externalImage]
@@ -765,8 +830,10 @@ export function RichImageGalleryPreview({
 
   const flashNotice = (text: string) => {
     setActionNotice(text)
-    setTimeout(() => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+    noticeTimerRef.current = window.setTimeout(() => {
       setActionNotice((prev) => (prev === text ? null : prev))
+      noticeTimerRef.current = null
     }, 1800)
   }
 
@@ -790,71 +857,154 @@ export function RichImageGalleryPreview({
     })
   }
 
-  const renderQuickBar = (item: DemoStreamImageItem) => (
-    <span className="pointer-events-none absolute top-1.5 right-1.5 z-10 inline-flex items-center gap-0.5 rounded-[8px] bg-bg p-0.5 opacity-0 shadow-pop transition-opacity duration-100 group-focus-within/img:pointer-events-auto group-focus-within/img:opacity-100 group-hover/img:pointer-events-auto group-hover/img:opacity-100">
-      <button
-        type="button"
-        aria-label={`复制图片：${item.filename}`}
-        title="复制图片"
-        onClick={(e) => {
-          e.stopPropagation()
-          flashNotice(`已复制 ${item.filename}`)
-        }}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
-      >
-        <Copy className="h-[13px] w-[13px]" strokeWidth={1.65} />
-      </button>
-      <button
-        type="button"
-        aria-label={`另存为：${item.filename}`}
-        title="另存为"
-        onClick={(e) => {
-          e.stopPropagation()
-          flashNotice(`已准备另存 ${item.filename}`)
-        }}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
-      >
-        <Download className="h-[13px] w-[13px]" strokeWidth={1.65} />
-      </button>
-      <button
-        type="button"
-        aria-label={`带回输入框继续修改：${item.filename}`}
-        title="带回输入框继续修改"
-        onClick={(e) => {
-          e.stopPropagation()
-          flashNotice(`已带回输入框：${item.filename}`)
-        }}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
-      >
-        <ImagePlus className="h-[13px] w-[13px]" strokeWidth={1.65} />
-      </button>
-    </span>
-  )
+  const editActionLabel = (item: DemoStreamImageItem) =>
+    item.generation ? '基于此图修改' : '带回输入框继续修改'
+
+  const renderQuickBar = (item: DemoStreamImageItem) => {
+    const editLabel = editActionLabel(item)
+    return (
+      <span className="pointer-events-none absolute top-1.5 right-1.5 z-10 inline-flex items-center gap-0.5 rounded-[8px] bg-bg p-0.5 opacity-0 shadow-pop transition-opacity duration-100 group-focus-within/img:pointer-events-auto group-focus-within/img:opacity-100 group-hover/img:pointer-events-auto group-hover/img:opacity-100">
+        <button
+          type="button"
+          aria-label={`复制图片：${item.filename}`}
+          title="复制图片"
+          onClick={(e) => {
+            e.stopPropagation()
+            flashNotice(`已复制 ${item.filename}`)
+          }}
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+        >
+          <Copy className="h-[13px] w-[13px]" strokeWidth={1.65} />
+        </button>
+        <button
+          type="button"
+          aria-label={`另存为：${item.filename}`}
+          title="另存为"
+          onClick={(e) => {
+            e.stopPropagation()
+            flashNotice(`已准备另存 ${item.filename}`)
+          }}
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+        >
+          <Download className="h-[13px] w-[13px]" strokeWidth={1.65} />
+        </button>
+        <button
+          type="button"
+          aria-label={`${editLabel}：${item.filename}`}
+          title={editLabel}
+          onClick={(e) => {
+            e.stopPropagation()
+            flashNotice(`已附带参考图并聚焦输入框（${editLabel}）：${item.filename}`)
+          }}
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+        >
+          <ImagePlus className="h-[13px] w-[13px]" strokeWidth={1.65} />
+        </button>
+      </span>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-2">
+      {/* M55 流式模糊显影轻控制行：无外框不套盒，不抢占主按钮 */}
+      <div className="flex max-w-[460px] flex-wrap items-center justify-between gap-2 text-micro text-ink3">
+        <span className="tnum inline-flex items-center gap-1.5">
+          <span className="text-ink2">多协议生图 · 4:3 锁定画幅</span>
+          {revealStage !== 'sharp' && (
+            <>
+              <span aria-hidden="true" className="text-ink4">
+                ·
+              </span>
+              <span>{REVEAL_STAGE_META[revealStage].detail}</span>
+            </>
+          )}
+        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={startProgressiveDemo}
+            className="ui-pressable inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-[6px] bg-soft px-2 text-micro font-medium text-ink2 transition-colors duration-120 hover:bg-sel"
+          >
+            <Play className="h-2.5 w-2.5" strokeWidth={1.9} />
+            <span>{playingReveal ? '显影中…' : '演示流式生图'}</span>
+          </button>
+          <div
+            role="group"
+            aria-label="切换流式显影阶段"
+            className="inline-flex items-center gap-0.5 rounded-[6px] bg-soft p-0.5"
+          >
+            {(['skeleton', 1, 2, 3, 'sharp'] as const).map((stage) => {
+              const selected = revealStage === stage
+              return (
+                <button
+                  key={String(stage)}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => pickRevealStage(stage)}
+                  className={`tnum h-[18px] cursor-pointer rounded-[4px] px-1.5 text-[10.5px] transition-colors duration-120 ${
+                    selected
+                      ? 'bg-surface font-medium text-ink shadow-seg'
+                      : 'text-ink3 hover:bg-sel'
+                  }`}
+                >
+                  {REVEAL_STAGE_META[stage].short}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* 助手结构化/工具产图左对齐 2 列网格（rounded-[10px] + 0px 占位 shadow-card-ring 内细环） */}
       <div className="grid max-w-[460px] grid-cols-2 gap-2">
-        {images.map((item, idx) => (
-          <div
-            key={item.id}
-            className="group/img relative aspect-[4/3] overflow-hidden rounded-[10px] bg-rc-well"
-          >
-            <button
-              type="button"
-              aria-label={`查看大图：${item.caption}`}
-              onClick={() => openLightboxAt(idx)}
-              className="block size-full cursor-pointer p-0 text-left outline-none"
+        {images.map((item, idx) => {
+          const isDemoSlot = idx === 0
+          const isRevealing = isDemoSlot && revealStage !== 'sharp'
+          const showPreviewLayer = !isDemoSlot || revealStage !== 'skeleton'
+          return (
+            <div
+              key={item.id}
+              data-image-preview-stage={isDemoSlot ? String(revealStage) : 'sharp'}
+              className="group/img relative aspect-[4/3] overflow-hidden rounded-[10px] bg-rc-well"
             >
-              <PreviewArtwork variant={item.variant} />
-            </button>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-card-ring"
-            />
-            {renderQuickBar(item)}
-          </div>
-        ))}
+              {isRevealing && (
+                <div
+                  aria-hidden="true"
+                  className="ledge-skeleton pointer-events-none absolute inset-0 size-full"
+                />
+              )}
+              {showPreviewLayer && (
+                <button
+                  type="button"
+                  aria-label={isRevealing ? '正在流式生成图片' : `查看大图：${item.caption}`}
+                  disabled={isRevealing}
+                  onClick={() => openLightboxAt(idx)}
+                  className={`block size-full p-0 text-left outline-none ${
+                    isRevealing ? 'cursor-default' : 'cursor-pointer'
+                  }`}
+                >
+                  <div
+                    data-reveal-stage={
+                      isDemoSlot &&
+                      (revealStage === 1 || revealStage === 2 || revealStage === 3)
+                        ? String(revealStage)
+                        : undefined
+                    }
+                    data-reveal-state={isDemoSlot && revealStage === 'sharp' ? 'sharp' : undefined}
+                    className="ledge-img-reveal size-full"
+                  >
+                    <PreviewArtwork variant={item.variant} />
+                  </div>
+                </button>
+              )}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-card-ring"
+              />
+              {!isRevealing && renderQuickBar(item)}
+            </div>
+          )
+        })}
       </div>
 
       {/* Markdown 外部 HTTPS 图片：h-7 无外边框单底色软凹槽 + 1px 竖线 + 无框「显示图片」内联按压钮 */}
@@ -990,15 +1140,20 @@ export function RichImageGalleryPreview({
                   )}
                   <button
                     type="button"
-                    aria-label="带回输入框继续修改"
-                    title="带回输入框继续修改"
+                    aria-label={editActionLabel(current)}
+                    title={editActionLabel(current)}
                     onClick={() => {
-                      flashNotice(`已带回输入框：${current.filename}`)
+                      flashNotice(`已附带参考图并聚焦输入框（${editActionLabel(current)}）：${current.filename}`)
                       setLightboxIndex(null)
                     }}
-                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                    className={
+                      current.generation
+                        ? 'inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] px-2 text-meta text-ink2 transition-colors duration-120 hover:bg-hover'
+                        : 'inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover'
+                    }
                   >
-                    <ImagePlus className="h-[14px] w-[14px]" strokeWidth={1.65} />
+                    <ImagePlus className="h-[14px] w-[14px] text-ink3" strokeWidth={1.65} />
+                    {current.generation && <span>基于此图修改</span>}
                   </button>
                 </div>
 
@@ -1127,6 +1282,537 @@ export function RichImageGalleryPreview({
               </div>
             )}
           </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function computeFloatingCoords(
+  el: HTMLElement,
+  width: number,
+  minTopSpace = 140,
+): { left: number; top: number; placement: 'top' | 'bottom' } {
+  const rect = el.getBoundingClientRect()
+  const padding = 12
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1200
+  const container = el.closest('main, section')
+  const containerRect = container?.getBoundingClientRect()
+  const minLeft = containerRect ? Math.max(padding, containerRect.left + 8) : padding
+  const maxRight = containerRect ? Math.min(vw - padding, containerRect.right - 8) : vw - padding
+  const maxLeft = Math.max(minLeft, maxRight - width)
+  const left = Math.min(Math.max(minLeft, rect.left + rect.width / 2 - width / 2), maxLeft)
+  const showAbove = rect.top > minTopSpace
+  return {
+    left,
+    top: showAbove ? rect.top - 8 : rect.bottom + 8,
+    placement: showAbove ? 'top' : 'bottom',
+  }
+}
+
+function useDismissOnScrollOrResize(open: boolean, onDismiss: () => void) {
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('scroll', onDismiss, { capture: true, passive: true })
+    window.addEventListener('resize', onDismiss, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onDismiss, { capture: true })
+      window.removeEventListener('resize', onDismiss)
+    }
+  }, [open, onDismiss])
+}
+
+// 9. M58 受控本机文件胶囊：@pierre/trees 静态矢量 AST 图标 + 文件名 + 冒号行号后缀，点击在右侧工作区打开只读 file 预览标签
+export function InlineLocalFileCapsule({
+  file,
+  active = false,
+  onOpen,
+}: {
+  file: DemoLocalFileItem
+  active?: boolean
+  onOpen: (file: DemoLocalFileItem) => void
+}) {
+  const lineSuffix = `:${file.lineStart}–${file.lineEnd}`
+  return (
+    <button
+      type="button"
+      title={`在右侧只读预览 ${file.displayPath}${lineSuffix}`}
+      onClick={() => onOpen(file)}
+      className={`mx-0.5 inline-flex max-w-[260px] cursor-pointer items-center gap-1 rounded-[6px] border border-line px-1.5 py-px align-baseline text-ui text-ink transition-colors duration-120 ${
+        active ? 'bg-sel font-medium' : 'bg-rc-well hover:bg-hover'
+      }`}
+    >
+      <span aria-hidden="true" data-copy-ignore="true" className="inline-flex shrink-0 select-none">
+        <DemoFileTypeIcon ext={file.ext} size={13} />
+      </span>
+      <span className="min-w-0 truncate">{file.name}</span>
+      <span className="tnum shrink-0 text-meta text-ink3 select-none">{lineSuffix}</span>
+    </button>
+  )
+}
+
+// 10. M58 工作台实体胶囊（ledge://memory | knowledge）：与文件胶囊统一 border-line rounded-[6px] 盒模型，悬停 Portal 纯 shadow-pop 摘要卡，滚动自动收起
+export function InlineLedgeEntityCapsule({
+  kind,
+  meta,
+  title,
+  summary,
+  onOpen,
+}: {
+  kind: 'knowledge' | 'memory'
+  meta: string
+  title: string
+  summary: string
+  onOpen: () => void
+}) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const [popover, setPopover] = useState<{
+    left: number
+    top: number
+    placement: 'top' | 'bottom'
+  } | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+    }
+  }, [])
+
+  const dismissPopover = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    setPopover(null)
+  }, [])
+
+  useDismissOnScrollOrResize(popover !== null, dismissPopover)
+
+  const openPopover = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    const el = triggerRef.current
+    if (!el) return
+    setPopover(computeFloatingCoords(el, 280, 128))
+  }
+
+  const scheduleClose = () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      setPopover(null)
+    }, 120)
+  }
+
+  const Icon = kind === 'memory' ? Layers : BookOpen
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onMouseEnter={openPopover}
+        onMouseLeave={scheduleClose}
+        onFocus={openPopover}
+        onBlur={scheduleClose}
+        onClick={() => {
+          dismissPopover()
+          onOpen()
+        }}
+        className="mx-0.5 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[6px] border border-line bg-rc-well px-1.5 py-px align-baseline text-ui text-ink transition-colors duration-120 hover:bg-hover"
+      >
+        <span
+          aria-hidden="true"
+          data-copy-ignore="true"
+          className="inline-flex shrink-0 items-center text-ink3 select-none"
+        >
+          <Icon className="h-3 w-3" strokeWidth={1.65} />
+        </span>
+        <span className="truncate">{title}</span>
+      </button>
+      {popover &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              left: `${popover.left}px`,
+              top: `${popover.top}px`,
+              transform: popover.placement === 'top' ? 'translateY(-100%)' : undefined,
+            }}
+            className="pointer-events-none fixed z-50 w-[280px] rounded-[12px] bg-bg px-3 py-2.5 shadow-pop"
+          >
+            <div className="mb-1 flex items-center gap-1.5 text-micro text-ink4">
+              <Icon className="h-[11px] w-[11px]" strokeWidth={1.65} />
+              <span>{meta}</span>
+            </div>
+            <div className="line-clamp-1 text-ui font-medium text-ink">{title}</div>
+            <div className="mt-1 line-clamp-2 text-meta leading-[1.5] text-ink3">{summary}</div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
+// 11. M58 句尾离线零 favicon 来源 +N 胶囊：悬停 Portal 纯 shadow-pop 摘录浮卡（支持 1/N 翻页），滚动自动收起，点击进侧边浏览器
+export function InlineCitationCapsule({
+  sources,
+  onOpenSource,
+}: {
+  sources: readonly DemoSearchSourceItem[]
+  onOpenSource: (source: DemoSearchSourceItem) => void
+}) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const [activeIdx, setActiveIdx] = useState(0)
+  const [popover, setPopover] = useState<{
+    left: number
+    top: number
+    placement: 'top' | 'bottom'
+  } | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+    }
+  }, [])
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+  }, [])
+
+  const dismissPopover = useCallback(() => {
+    cancelClose()
+    setPopover(null)
+  }, [cancelClose])
+
+  useDismissOnScrollOrResize(popover !== null, dismissPopover)
+
+  const primary = sources[0]
+  if (!primary) return null
+  const extraCount = sources.length - 1
+  const current = sources[activeIdx] ?? primary
+
+  const openPopover = () => {
+    cancelClose()
+    const el = triggerRef.current
+    if (!el) return
+    setPopover(computeFloatingCoords(el, 300, 150))
+  }
+
+  const scheduleClose = () => {
+    cancelClose()
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      setPopover(null)
+    }, 160)
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={
+          extraCount > 0 ? `来源 ${primary.host} 等 ${sources.length} 条` : `来源 ${primary.host}`
+        }
+        onMouseEnter={openPopover}
+        onMouseLeave={scheduleClose}
+        onFocus={openPopover}
+        onBlur={scheduleClose}
+        onClick={() => {
+          dismissPopover()
+          onOpenSource(primary)
+        }}
+        className="mx-0.5 inline-flex h-[18px] cursor-pointer items-center gap-1 rounded-[5px] bg-rc-well px-1.5 align-middle text-micro leading-none text-ink3 transition-colors duration-120 hover:bg-hover"
+      >
+        <span
+          aria-hidden="true"
+          data-copy-ignore="true"
+          className="inline-flex shrink-0 items-center text-ink3 select-none"
+        >
+          <Globe className="h-[11px] w-[11px]" strokeWidth={1.65} />
+        </span>
+        <span className="max-w-[140px] truncate">{primary.host}</span>
+        {extraCount > 0 && (
+          <span aria-hidden="true" data-copy-ignore="true" className="tnum shrink-0 text-ink4 select-none">
+            +{extraCount}
+          </span>
+        )}
+      </button>
+      {popover &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-label="来源摘录"
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleClose}
+            style={{
+              left: `${popover.left}px`,
+              top: `${popover.top}px`,
+              transform: popover.placement === 'top' ? 'translateY(-100%)' : undefined,
+            }}
+            className="fixed z-50 w-[300px] rounded-[12px] bg-bg p-3 shadow-pop"
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-micro text-ink4">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Globe className="h-[11px] w-[11px] shrink-0" strokeWidth={1.65} />
+                <span className="truncate">{current.host}</span>
+              </div>
+              {sources.length > 1 && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="上一条来源"
+                    onClick={() =>
+                      setActiveIdx((prev) => (prev - 1 + sources.length) % sources.length)
+                    }
+                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-[5px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <ChevronLeft className="h-[11px] w-[11px]" strokeWidth={1.8} />
+                  </button>
+                  <span className="tnum text-micro text-ink3">
+                    {activeIdx + 1}/{sources.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="下一条来源"
+                    onClick={() => setActiveIdx((prev) => (prev + 1) % sources.length)}
+                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-[5px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <ChevronRight className="h-[11px] w-[11px]" strokeWidth={1.8} />
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                dismissPopover()
+                onOpenSource(current)
+              }}
+              className="block w-full cursor-pointer rounded-[6px] px-1 py-0.5 text-left transition-colors duration-120 hover:bg-hover"
+            >
+              <div className="line-clamp-2 text-ui leading-[1.45] font-medium text-ink">
+                {current.title}
+              </div>
+              <div className="mt-1 line-clamp-2 text-meta leading-[1.5] text-ink3">
+                {current.snippet}
+              </div>
+            </button>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
+// 12. M58 离线排版行内与块级数学公式（零外链 CDN 字体，块级悬停右上角一键复制 LaTeX 源码）
+export function InlineMathPreview() {
+  return (
+    <span
+      data-math-inline="true"
+      className="mx-0.5 inline-flex items-baseline gap-0.5 font-serif text-[13.5px] text-ink"
+    >
+      <em className="italic">k</em>
+      <span className="px-0.5 not-italic text-ink2">=</span>
+      <span className="tnum not-italic">60</span>
+    </span>
+  )
+}
+
+const RRF_LATEX_SOURCE =
+  '$$\\operatorname{score}_{\\text{RRF}}(d) = \\sum_{r \\in \\{\\text{FTS},\\,\\text{Vec}\\}} \\frac{1}{k + \\operatorname{rank}_r(d)}$$'
+
+export function RichMathBlockPreview() {
+  return (
+    <div
+      data-math-block="true"
+      className="group/math relative my-0.5 overflow-x-auto rounded-[10px] px-3 py-2.5 text-center text-ink"
+    >
+      <div className="inline-flex items-center gap-2 font-serif text-[15px] leading-none">
+        <span className="inline-flex items-baseline">
+          <span className="not-italic">score</span>
+          <sub className="ml-px text-[10px] text-ink2">RRF</sub>
+          <span className="not-italic">(</span>
+          <em className="italic">d</em>
+          <span className="not-italic">)</span>
+        </span>
+        <span className="text-ink2">=</span>
+        <span className="inline-flex flex-col items-center leading-none">
+          <span className="text-[22px] leading-[0.95] text-ink">∑</span>
+          <span className="mt-1 text-[10px] leading-none text-ink2">
+            <em className="italic">r</em> ∈ {'{'}FTS, Vec{'}'}
+          </span>
+        </span>
+        <span className="inline-flex flex-col items-center px-1 text-[13.5px] leading-[1.25]">
+          <span className="tnum w-full border-b border-ink2 px-2 pb-0.5 text-center">1</span>
+          <span className="px-1 pt-0.5 text-center">
+            <em className="italic">k</em> + rank<sub className="text-[10px]"><em className="italic">r</em></sub>(<em className="italic">d</em>)
+          </span>
+        </span>
+      </div>
+      <div
+        data-copy-ignore="true"
+        className="pointer-events-none absolute top-1.5 right-1.5 opacity-0 transition-opacity duration-120 select-none group-hover/math:pointer-events-auto group-hover/math:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+      >
+        <CopyIconButton text={RRF_LATEX_SOURCE} size="xs" label="复制 LaTeX 公式" />
+      </div>
+    </div>
+  )
+}
+
+const CHECKLIST_ITEMS = [
+  {
+    id: 'chk-vec',
+    done: true,
+    text: '校验 arm64 环境 vec0.dylib 动态库离线加载与 FTS5 混合回退',
+  },
+  {
+    id: 'chk-copy',
+    done: true,
+    text: '确认跨段框选与导出 Markdown 还原纯路径、实体标题与 LaTeX 公式',
+  },
+  {
+    id: 'chk-bench',
+    done: false,
+    text: '补跑 5,000 条中文片段冷启动内存与 P95 延迟回归记录',
+  },
+] as const
+
+// 13. M58 安全 <details>/<summary> 单底色软凹槽折叠卡 + Satin 任务清单 + 跨段脚注浮卡
+export function RichDetailsChecklistPreview({ defaultOpen = true }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const fnRef = useRef<HTMLButtonElement | null>(null)
+  const fnTimerRef = useRef<number | null>(null)
+  const [fnPopover, setFnPopover] = useState<{
+    left: number
+    top: number
+    placement: 'top' | 'bottom'
+  } | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (fnTimerRef.current !== null) window.clearTimeout(fnTimerRef.current)
+    }
+  }, [])
+
+  const dismissFootnote = useCallback(() => {
+    if (fnTimerRef.current !== null) {
+      window.clearTimeout(fnTimerRef.current)
+      fnTimerRef.current = null
+    }
+    setFnPopover(null)
+  }, [])
+
+  useDismissOnScrollOrResize(fnPopover !== null, dismissFootnote)
+
+  const openFootnote = () => {
+    if (fnTimerRef.current !== null) {
+      window.clearTimeout(fnTimerRef.current)
+      fnTimerRef.current = null
+    }
+    const el = fnRef.current
+    if (!el) return
+    setFnPopover(computeFloatingCoords(el, 264, 110))
+  }
+
+  const scheduleCloseFootnote = () => {
+    if (fnTimerRef.current !== null) window.clearTimeout(fnTimerRef.current)
+    fnTimerRef.current = window.setTimeout(() => {
+      fnTimerRef.current = null
+      setFnPopover(null)
+    }, 120)
+  }
+
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-line bg-surface-subtle">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-ui font-medium text-ink transition-colors duration-120 hover:bg-hover"
+      >
+        <ChevronRight
+          className={`h-[13px] w-[13px] shrink-0 text-ink3 transition-transform duration-150 ${
+            open ? 'rotate-90' : ''
+          }`}
+          strokeWidth={1.75}
+        />
+        <span className="min-w-0 flex-1 truncate">离线验收清单（安全折叠卡 · 2 / 3）</span>
+        <span className="tnum shrink-0 text-micro font-normal text-ink4">GFM</span>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-2 border-t border-line px-3.5 py-2.5 text-meta leading-[1.6] text-ink2">
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {CHECKLIST_ITEMS.map((item, idx) => (
+              <li key={item.id} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`mt-[3px] inline-flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border ${
+                    item.done
+                      ? 'border-line2 bg-soft text-ink2'
+                      : 'border-line2 bg-bg text-transparent'
+                  }`}
+                >
+                  {item.done && <Check className="h-2.5 w-2.5" strokeWidth={2.4} />}
+                </span>
+                <span
+                  className={
+                    item.done
+                      ? 'text-ink3 line-through decoration-ink3/55'
+                      : 'text-ink'
+                  }
+                >
+                  {item.text}
+                  {idx === 1 && (
+                    <>
+                      <button
+                        ref={fnRef}
+                        type="button"
+                        aria-label="查看脚注 1"
+                        onMouseEnter={openFootnote}
+                        onMouseLeave={scheduleCloseFootnote}
+                        onFocus={openFootnote}
+                        onBlur={scheduleCloseFootnote}
+                        onClick={() => (fnPopover ? setFnPopover(null) : openFootnote())}
+                        className="tnum ml-1 inline-flex h-[15px] cursor-pointer items-center rounded-[4px] bg-bg px-1 align-super text-[10px] font-medium text-ink3 no-underline shadow-card-ring transition-colors duration-120 hover:bg-hover"
+                      >
+                        1
+                      </button>
+                      {fnPopover &&
+                        typeof document !== 'undefined' &&
+                        createPortal(
+                          <div
+                            role="tooltip"
+                            style={{
+                              left: `${fnPopover.left}px`,
+                              top: `${fnPopover.top}px`,
+                              transform: fnPopover.placement === 'top' ? 'translateY(-100%)' : undefined,
+                            }}
+                            className="pointer-events-none fixed z-50 w-[264px] rounded-[12px] bg-bg px-3 py-2 shadow-pop"
+                          >
+                            <div className="mb-0.5 text-micro font-medium text-ink4">脚注 [1]</div>
+                            <div className="text-meta leading-[1.5] text-ink2">
+                              复制与导出统一脱壳还原纯路径、实体标题与公式原文，输出中零内部协议残留。
+                            </div>
+                          </div>,
+                          document.body,
+                        )}
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

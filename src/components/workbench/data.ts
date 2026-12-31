@@ -11,8 +11,25 @@ export type ProviderProtocol = 'openai-chat' | 'openai-responses' | 'anthropic' 
 export type EffortLevel = '关' | '低' | '中' | '高' | '极高'
 export type PermissionLevel = '逐项确认' | '低风险自动' | '全部放行'
 export type NativeSearchPriority = 'native_first' | 'external_first' | 'external_only'
+export type ImageAspectRatio = 'auto' | '1:1' | '16:9' | '9:16' | '4:3' | '3:4'
 
 export const EFFORT_LEVELS: readonly EffortLevel[] = ['关', '低', '中', '高', '极高']
+
+export const IMAGE_ASPECT_RATIO_OPTIONS: readonly { value: ImageAspectRatio; label: string }[] = [
+  { value: 'auto', label: '自动' },
+  { value: '1:1', label: '1:1' },
+  { value: '16:9', label: '16:9' },
+  { value: '9:16', label: '9:16' },
+  { value: '4:3', label: '4:3' },
+  { value: '3:4', label: '3:4' },
+]
+
+export const SUGGESTED_IMAGE_MODELS: Record<ProviderProtocol, readonly string[]> = {
+  'openai-chat': ['gpt-image-1', 'dall-e-3'],
+  'openai-responses': ['gpt-image-1', 'gpt-4.1', 'dall-e-3'],
+  gemini: ['gemini-2.5-flash-image-preview', 'gemini-3-pro-image-preview'],
+  anthropic: [],
+}
 
 export const PROVIDER_PROTOCOL_LABELS: Record<ProviderProtocol, string> = {
   'openai-chat': 'OpenAI Chat',
@@ -697,11 +714,174 @@ export const DEMO_EXTERNAL_IMAGE_ITEM: DemoStreamImageItem = {
   variant: 'external',
 }
 
+export interface DemoLocalFileToken {
+  text: string
+  kind?: 'kw' | 'str' | 'fn' | 'num' | 'com'
+}
+
+export interface DemoLocalFileItem {
+  id: string
+  name: string
+  displayPath: string
+  ext: 'ts' | 'sql'
+  iconTone: 'fn' | 'kw'
+  sizeText: string
+  lineStart: number
+  lineEnd: number
+  lines: readonly (readonly DemoLocalFileToken[])[]
+}
+
+export const DEMO_LOCAL_FILES: readonly DemoLocalFileItem[] = [
+  {
+    id: 'file-search-hybrid',
+    name: 'search-hybrid.ts',
+    displayPath: '~/projects/ledge-app/packages/core/src/search/search-hybrid.ts',
+    ext: 'ts',
+    iconTone: 'fn',
+    sizeText: '2.4 KB',
+    lineStart: 18,
+    lineEnd: 42,
+    lines: [
+      [{ text: '// 本地混合检索：FTS5 全文与 sqlite-vec 向量倒数排名融合（D24）', kind: 'com' }],
+      [{ text: 'export interface SearchHit {' }],
+      [{ text: '  id: string' }],
+      [{ text: '  score: number' }],
+      [{ text: '  snippet: string' }],
+      [{ text: '}' }],
+      [{ text: '' }],
+      [
+        { text: 'const ', kind: 'kw' },
+        { text: 'DEFAULT_RRF_K = ' },
+        { text: '60', kind: 'num' },
+      ],
+      [
+        { text: 'const ', kind: 'kw' },
+        { text: 'DEFAULT_TOP_K = ' },
+        { text: '5', kind: 'num' },
+      ],
+      [{ text: '' }],
+      [
+        { text: 'function ', kind: 'kw' },
+        { text: 'addScore', kind: 'fn' },
+        { text: '(scores: Map<string, number>, id: string, delta: number) {' },
+      ],
+      [
+        { text: '  scores.set(id, (scores.get(id) ?? ' },
+        { text: '0', kind: 'num' },
+        { text: ') + delta)' },
+      ],
+      [{ text: '}' }],
+      [{ text: '' }],
+      [{ text: '// 未配置本地向量服务时自动回退为纯 FTS5 结果，零额外依赖', kind: 'com' }],
+      [{ text: 'export interface HybridFuseOptions {' }],
+      [{ text: '  k?: number' }],
+      [{ text: '  topK?: number' }],
+      [{ text: '}' }],
+      [{ text: '' }],
+      [
+        { text: 'export function ', kind: 'kw' },
+        { text: 'fuseRrf', kind: 'fn' },
+        { text: '(' },
+      ],
+      [{ text: '  fts: readonly SearchHit[],' }],
+      [{ text: '  vec: readonly SearchHit[],' }],
+      [{ text: '  options: HybridFuseOptions = {},' }],
+      [{ text: '): Array<{ id: string; score: number }> {' }],
+      [
+        { text: '  const ', kind: 'kw' },
+        { text: 'k = options.k ?? DEFAULT_RRF_K' },
+      ],
+      [
+        { text: '  const ', kind: 'kw' },
+        { text: 'topK = options.topK ?? DEFAULT_TOP_K' },
+      ],
+      [
+        { text: '  const ', kind: 'kw' },
+        { text: 'scores = new Map<string, number>()' },
+      ],
+      [{ text: '' }],
+      [
+        { text: '  for ', kind: 'kw' },
+        { text: '(const list of [fts, vec]) {' },
+      ],
+      [
+        { text: '    list.forEach((hit, idx) => {' },
+      ],
+      [
+        { text: '      const ', kind: 'kw' },
+        { text: 'rank = idx + ' },
+        { text: '1', kind: 'num' },
+      ],
+      [
+        { text: '      ' },
+        { text: 'addScore', kind: 'fn' },
+        { text: '(scores, hit.id, ' },
+        { text: '1', kind: 'num' },
+        { text: ' / (k + rank))' },
+      ],
+      [{ text: '    })' }],
+      [{ text: '  }' }],
+      [{ text: '' }],
+      [
+        { text: '  return ', kind: 'kw' },
+        { text: '[...scores.entries()]' },
+      ],
+      [
+        { text: '    .sort((a, b) => b[' },
+        { text: '1', kind: 'num' },
+        { text: '] - a[' },
+        { text: '1', kind: 'num' },
+        { text: '])' },
+      ],
+      [
+        { text: '    .slice(' },
+        { text: '0', kind: 'num' },
+        { text: ', topK)' },
+      ],
+      [{ text: '    .map(([id, score]) => ({ id, score }))' }],
+      [{ text: '}' }],
+      [{ text: '' }],
+      [{ text: '// 导出结果统一附带来源标注，避免离线降级时丢上下文', kind: 'com' }],
+    ],
+  },
+  {
+    id: 'file-vec-sql',
+    name: '0041_vec_index.sql',
+    displayPath: '~/projects/ledge-app/packages/core/drizzle/0041_vec_index.sql',
+    ext: 'sql',
+    iconTone: 'kw',
+    sizeText: '1.1 KB',
+    lineStart: 12,
+    lineEnd: 17,
+    lines: [
+      [{ text: '-- 知识片段索引表与软删字段迁移（D21、D30）', kind: 'com' }],
+      [{ text: 'PRAGMA foreign_keys = ON;' }],
+      [{ text: '' }],
+      [{ text: 'CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_chunks_fts USING fts5(' }],
+      [{ text: "  chunk_id UNINDEXED, content, tokenize = 'trigram'" }],
+      [{ text: ');' }],
+      [{ text: '' }],
+      [{ text: 'CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_chunks_vec USING vec0(' }],
+      [{ text: '  chunk_id TEXT PRIMARY KEY,' }],
+      [{ text: '  embedding FLOAT[768]' }],
+      [{ text: ');' }],
+      [{ text: 'CREATE TABLE knowledge_chunks (' }],
+      [{ text: '  id TEXT PRIMARY KEY,' }],
+      [{ text: '  tokens INTEGER NOT NULL,' }],
+      [{ text: '  updated_at INTEGER NOT NULL,' }],
+      [{ text: '  deleted_at INTEGER' }],
+      [{ text: ') STRICT;' }],
+      [{ text: '' }],
+      [{ text: 'CREATE INDEX idx_chunks_updated ON knowledge_chunks(updated_at);' }],
+    ],
+  },
+]
+
 export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、四源图片与缩放灯箱、联网过程条、富内容凹槽、五档思考与上下文下钻',
+    hint: '三层工作台外壳、流式生图显影与缩放灯箱、本机文件与实体胶囊、来源 +N 浮卡、离线公式与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },
@@ -775,7 +955,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'models',
     label: '模型与网关',
-    hint: '多供应商接入、默认对话配置、五档思考强度与模型筛选勾选',
+    hint: '多供应商接入、默认对话与生图模型配置、五档思考强度与模型筛选勾选',
     tab: 'chat',
     chatMode: 'review',
     settingsSection: 'model',

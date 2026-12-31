@@ -426,6 +426,72 @@ button.bg-danger:not(:disabled):focus-visible {
   transform-origin: 50% 50%;
 }
 
+/* 骨架屏原语与生图流式渐进显影（D75.4）：阶段模糊量与缩放全由语义属性驱动，便于减动效统一覆写 */
+@keyframes ledgeDelayedReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ledgeSkeletonBreath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.58;
+  }
+}
+
+.ledge-skeleton {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  opacity: 0;
+  animation:
+    ledgeDelayedReveal 150ms var(--ease-enter) var(--skeleton-delay, 0ms) forwards,
+    ledgeSkeletonBreath 2s ease-in-out infinite;
+}
+:root[data-theme="dark"] .ledge-skeleton {
+  background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ledge-skeleton {
+    background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+  }
+}
+
+.ledge-img-reveal {
+  transition:
+    opacity 220ms var(--ease-enter),
+    filter 280ms var(--ease-enter),
+    transform 280ms var(--ease-enter);
+  will-change: opacity, filter, transform;
+}
+.ledge-img-reveal[data-reveal-stage="1"] {
+  filter: blur(18px);
+  transform: scale(1.04);
+}
+.ledge-img-reveal[data-reveal-stage="2"] {
+  filter: blur(9px);
+  transform: scale(1.02);
+}
+.ledge-img-reveal[data-reveal-stage="3"] {
+  filter: blur(4px);
+  transform: scale(1.01);
+}
+.ledge-img-reveal[data-reveal-state="loading"] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(1.02);
+}
+.ledge-img-reveal[data-reveal-state="sharp"] {
+  opacity: 1;
+  filter: blur(0px);
+  transform: scale(1);
+}
+
 @keyframes ledgeDotActive {
   0%,
   100% {
@@ -599,6 +665,19 @@ button.bg-danger:not(:disabled):focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ledge-img-reveal,
+  .ledge-img-reveal[data-reveal-stage],
+  .ledge-img-reveal[data-reveal-state="loading"] {
+    transition: none;
+    filter: none;
+    transform: none;
+    will-change: auto;
+  }
+  .ledge-skeleton {
+    animation: none;
+    opacity: 1;
+    will-change: auto;
+  }
   .ledge-shimmer {
     color: var(--ink2);
     background: none;

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
+import { DemoFileTypeIcon } from './DemoFileTypeIcon'
 
 export interface TopbarStepper {
   index: number
@@ -49,6 +50,12 @@ export interface DetailTopbarProps {
   browserDock?: {
     open: boolean
     terminalOpen?: boolean
+    filePreview?: {
+      name: string
+      ext: 'ts' | 'sql'
+      iconTone: 'fn' | 'kw'
+      lineSuffix: string
+    } | null
     expanded: boolean
     activeTabId: string
     tabs: readonly { id: string; title: string }[]
@@ -275,7 +282,25 @@ export function DetailTopbar({
         {browserDock?.open ? (
           <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-initial">
             <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {browserDock.terminalOpen ? (
+              {browserDock.filePreview ? (
+                <div className="flex h-[28px] max-w-[210px] shrink-0 items-center gap-1.5 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120">
+                  <DemoFileTypeIcon ext={browserDock.filePreview.ext} size={13} />
+                  <span className="min-w-0 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
+                    {browserDock.filePreview.name}
+                  </span>
+                  <span className="tnum shrink-0 text-[11px] text-ink4">
+                    {browserDock.filePreview.lineSuffix}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="关闭文件预览"
+                    onClick={browserDock.onClose}
+                    className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                  </button>
+                </div>
+              ) : browserDock.terminalOpen ? (
                 <div className="flex h-[28px] max-w-[180px] shrink-0 items-center gap-1 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120">
                   <Terminal className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
                   <span className="truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">

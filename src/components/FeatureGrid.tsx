@@ -213,7 +213,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="chat-review" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；联网搜索过程条与回答底部的可折叠参考来源直接联动侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，富内容以单底色软凹槽呈现。
+                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；句尾离线来源 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">+N</code> 胶囊与本机文件、记忆、知识实体胶囊直接联动右侧工作区只读预览与侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，代码、表格、离线数学公式、安全折叠卡与流式生图显影均以单底色软凹槽呈现。
               </p>
             </div>
 
@@ -363,7 +363,7 @@ export function FeatureGrid() {
                 <ModuleAction shortcutId="models" label="打开模型设置" />
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                支持<strong className="font-medium text-ink">同时接入多家模型服务与本地模型</strong>，内置 OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Magpie / 本地代理、Ollama 与自定义预设，兼顾官方直连、本地代理与本机模型。拉取列表自动过滤非对话模型并支持搜索勾选，按模型<strong className="font-medium text-ink">自动匹配可用思考档位</strong>与提示词缓存；向量检索支持沿用聊天供应商或连接本地 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong>，所有密钥均保存在 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
+                支持<strong className="font-medium text-ink">同时接入多家模型服务与本地模型</strong>，内置 OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Magpie / 本地代理、Ollama 与自定义预设，兼顾官方直连、本地代理与本机模型。拉取列表自动过滤非对话模型并支持搜索勾选，按模型<strong className="font-medium text-ink">自动匹配可用思考档位</strong>与提示词缓存；支持集中配置<strong className="font-medium text-ink">多协议默认生图模型与画幅比例</strong>（流式模糊显影与基于此图修改）；向量检索支持沿用聊天供应商或连接本地 <strong className="font-medium text-ink">Ollama 与 LM Studio</strong>，所有密钥均保存在 <strong className="font-medium text-ink">macOS 系统钥匙串</strong>。
               </p>
             </div>
 
@@ -377,7 +377,7 @@ export function FeatureGrid() {
                   '主流厂商预设',
                   '本地代理与本机模型',
                   '5 档思考强度',
-                  '自动提示词缓存',
+                  '多协议生图显影',
                   'Ollama / LM Studio',
                 ].map((item) => (
                   <span key={item} className="rounded border border-line bg-bg px-2 py-1">

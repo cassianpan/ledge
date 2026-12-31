@@ -36,13 +36,16 @@ import {
   type ChatViewMode,
   clampEffortLevel,
   DEMO_EXTERNAL_IMAGE_ITEM,
+  DEMO_LOCAL_FILES,
   DEMO_STREAM_IMAGES,
   DEMO_WEB_SEARCH,
+  type DemoLocalFileItem,
   type DemoModelItem,
   type DemoProviderItem,
   EFFORT_LEVELS,
   type EffortLevel,
   type ExtSubTab,
+  type ImageAspectRatio,
   INITIAL_ACTIVITIES,
   INITIAL_BUILTIN_GROUPS,
   INITIAL_COMMANDS,
@@ -93,15 +96,22 @@ import {
   type BarChartRowSpec,
   type CodeLineToken,
   type DiffLineItem,
+  InlineCitationCapsule,
+  InlineLedgeEntityCapsule,
+  InlineLocalFileCapsule,
+  InlineMathPreview,
   RichBarChartPreview,
   RichCalloutPreview,
   RichCodePreview,
+  RichDetailsChecklistPreview,
   RichDiffPreview,
   RichFlowchartPreview,
   RichImageGalleryPreview,
+  RichMathBlockPreview,
   RichTablePreview,
   RichTerminalPreview,
 } from './workbench/RichPreviewBlocks'
+import { LocalFileDockPreview } from './workbench/LocalFileDockPreview'
 import {
   ALL_BROWSER_TABS,
   type BrowserDemoTab,
@@ -289,11 +299,12 @@ export function WorkbenchPreview() {
   const [extSubTab, setExtSubTab] = useState<ExtSubTab>('mcp')
   const [extDetailId, setExtDetailId] = useState<string | null>(null)
 
-  // 对话右侧工作区：上下文面板与侧边浏览器多标签
+  // 对话右侧工作区：上下文面板、侧边浏览器多标签、终端与只读本机文件预览（D56、D78.1）
   const [showContext, setShowContext] = useState(true)
   const [contextDrill, setContextDrill] = useState<ContextDrillView | null>(null)
   const [browserOpen, setBrowserOpen] = useState(false)
   const [terminalOpen, setTerminalOpen] = useState(false)
+  const [activeFilePreview, setActiveFilePreview] = useState<DemoLocalFileItem | null>(null)
   const [browserExpanded, setBrowserExpanded] = useState(false)
   const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
   const [openBrowserTabs, setOpenBrowserTabs] = useState<BrowserDemoTab[]>(() => [
@@ -337,6 +348,10 @@ export function WorkbenchPreview() {
   const [modelState, setModelState] = useState<ModelDemoState>(createInitialModelDemoState)
   const { providers, defaultProviderId, defaultModel, defaultEffort } = modelState
   const [defaultPermission, setDefaultPermission] = useState<PermissionLevel>('低风险自动')
+  const [imageGenEnabled, setImageGenEnabled] = useState(true)
+  const [imageGenProviderId, setImageGenProviderId] = useState<string | null>('p-openai')
+  const [imageGenModel, setImageGenModel] = useState('gpt-image-1')
+  const [imageGenAspectRatio, setImageGenAspectRatio] = useState<ImageAspectRatio>('4:3')
   const [embeddingPreset, setEmbeddingPreset] = useState<'ollama' | 'lmstudio'>('ollama')
 
   const [handoffTargetId, setHandoffTargetId] = useState('claude')
@@ -592,6 +607,7 @@ export function WorkbenchPreview() {
     setContextDrill(null)
     if (tab !== 'chat') {
       setBrowserExpanded(false)
+      setActiveFilePreview(null)
     }
   }
 
@@ -623,10 +639,14 @@ export function WorkbenchPreview() {
     }
     if (shortcut.openBrowser) {
       setBrowserOpen(true)
+      setTerminalOpen(false)
+      setActiveFilePreview(null)
       setBrowserExpanded(false)
       setShowContext(false)
     } else if (shortcut.tab === 'chat') {
       setBrowserOpen(false)
+      setTerminalOpen(false)
+      setActiveFilePreview(null)
       setBrowserExpanded(false)
       setShowContext(true)
     }
@@ -668,8 +688,15 @@ export function WorkbenchPreview() {
           setSettingsSubview(null)
         } else if (settingsOpen) {
           setSettingsOpen(false)
-        } else if (activeTab === 'chat' && browserOpen && browserExpanded) {
+        } else if (
+          activeTab === 'chat' &&
+          (browserOpen || terminalOpen || activeFilePreview !== null) &&
+          browserExpanded
+        ) {
           setBrowserExpanded(false)
+        } else if (activeTab === 'chat' && activeFilePreview !== null) {
+          setActiveFilePreview(null)
+          setShowContext(true)
         } else if (activeTab === 'chat' && contextDrill) {
           setContextDrill(null)
         } else if (activeTab === 'memory' && memoryDetailId) {
@@ -703,6 +730,8 @@ export function WorkbenchPreview() {
     settingsSubview,
     activeTab,
     browserOpen,
+    terminalOpen,
+    activeFilePreview,
     browserExpanded,
     contextDrill,
     memoryDetailId,
@@ -734,6 +763,10 @@ export function WorkbenchPreview() {
     setSkills(INITIAL_SKILLS)
     setModelState(createInitialModelDemoState())
     setDefaultPermission('低风险自动')
+    setImageGenEnabled(true)
+    setImageGenProviderId('p-openai')
+    setImageGenModel('gpt-image-1')
+    setImageGenAspectRatio('4:3')
     setEmbeddingPreset('ollama')
     setProcessTraceOpen(true)
     setHandoffTargetId('claude')
@@ -741,6 +774,8 @@ export function WorkbenchPreview() {
     setReviewRunCount(0)
     setContextDrill(null)
     setBrowserOpen(false)
+    setTerminalOpen(false)
+    setActiveFilePreview(null)
     setBrowserExpanded(false)
     setBrowserTabId('bt-electron')
     setOpenBrowserTabs([...INITIAL_BROWSER_TABS])
@@ -1052,9 +1087,20 @@ export function WorkbenchPreview() {
       prev.some((t) => t.id === targetTab.id) ? prev : [...prev, targetTab],
     )
     setBrowserTabId(targetTab.id)
+    setActiveFilePreview(null)
+    setTerminalOpen(false)
     setBrowserOpen(true)
     setBrowserExpanded(false)
     setShowContext(false)
+  }
+
+  function openLocalFileInDock(file: DemoLocalFileItem) {
+    setDirty(true)
+    setBrowserOpen(false)
+    setTerminalOpen(false)
+    setShowContext(false)
+    setBrowserExpanded(false)
+    setActiveFilePreview(file)
   }
 
   function saveBrowserTabToKnowledge(tab: BrowserDemoTab) {
@@ -1425,13 +1471,14 @@ export function WorkbenchPreview() {
           rightPanel={
             activeTab === 'chat'
               ? {
-                  open: showContext && !browserOpen && !terminalOpen,
+                  open: showContext && !browserOpen && !terminalOpen && activeFilePreview === null,
                   onToggle: () => {
-                    if (showContext && !browserOpen && !terminalOpen) {
+                    if (showContext && !browserOpen && !terminalOpen && activeFilePreview === null) {
                       setShowContext(false)
                     } else {
                       setBrowserOpen(false)
                       setTerminalOpen(false)
+                      setActiveFilePreview(null)
                       setBrowserExpanded(false)
                       setShowContext(true)
                     }
@@ -1442,24 +1489,35 @@ export function WorkbenchPreview() {
           browserDock={
             activeTab === 'chat'
               ? {
-                  open: browserOpen || terminalOpen,
+                  open: browserOpen || terminalOpen || activeFilePreview !== null,
                   terminalOpen,
+                  filePreview: activeFilePreview
+                    ? {
+                        name: activeFilePreview.name,
+                        ext: activeFilePreview.ext,
+                        iconTone: activeFilePreview.iconTone,
+                        lineSuffix: `:${activeFilePreview.lineStart}–${activeFilePreview.lineEnd}`,
+                      }
+                    : null,
                   expanded: browserExpanded,
                   activeTabId: browserTabId,
                   tabs: openBrowserTabs,
                   onToggleOpen: () => {
                     setTerminalOpen(false)
+                    setActiveFilePreview(null)
                     setShowContext(false)
                     setBrowserOpen(true)
                   },
                   onOpenTerminal: () => {
                     setBrowserOpen(false)
+                    setActiveFilePreview(null)
                     setShowContext(false)
                     setTerminalOpen(true)
                   },
                   onSelectTab: (id) => {
                     setBrowserTabId(id)
                     setTerminalOpen(false)
+                    setActiveFilePreview(null)
                     setBrowserOpen(true)
                     setShowContext(false)
                   },
@@ -1467,6 +1525,7 @@ export function WorkbenchPreview() {
                   onClose: () => {
                     setBrowserOpen(false)
                     setTerminalOpen(false)
+                    setActiveFilePreview(null)
                     setBrowserExpanded(false)
                   },
                 }
@@ -1892,9 +1951,9 @@ export function WorkbenchPreview() {
               <div key="chat" className="panel-fade-in flex min-h-0 min-w-0 flex-1 overflow-hidden">
                 <main
                   className={`min-h-0 min-w-0 flex-1 flex-col bg-bg ${
-                    browserOpen && browserExpanded
+                    (browserOpen || terminalOpen || activeFilePreview !== null) && browserExpanded
                       ? 'hidden'
-                      : browserOpen
+                      : browserOpen || terminalOpen || activeFilePreview !== null
                         ? 'hidden lg:flex'
                         : 'flex'
                   }`}
@@ -2040,8 +2099,43 @@ export function WorkbenchPreview() {
                         <p className="m-0 text-ui leading-[1.65] text-ink">
                           已完成离线冒烟与中文 Top-5 召回对比。结论上建议采用{' '}
                           <strong className="font-semibold">SQLite + FTS5 + sqlite-vec</strong>{' '}
-                          单库混合检索，免额外常驻进程且完全离线可用：
+                          单库混合检索，核心融合逻辑位于
+                          <InlineLocalFileCapsule
+                            file={DEMO_LOCAL_FILES[0]!}
+                            active={activeFilePreview?.id === DEMO_LOCAL_FILES[0]!.id}
+                            onOpen={openLocalFileInDock}
+                          />
+                          ，表结构变更见
+                          <InlineLocalFileCapsule
+                            file={DEMO_LOCAL_FILES[1]!}
+                            active={activeFilePreview?.id === DEMO_LOCAL_FILES[1]!.id}
+                            onOpen={openLocalFileInDock}
+                          />
+                          ，相关基准结论已对照工作台已有条目
+                          <InlineLedgeEntityCapsule
+                            kind="knowledge"
+                            meta="知识库 · 第 2 版"
+                            title="本地向量检索中文召回对比"
+                            summary="以 128 条真实中文知识片段为基准，SQLite FTS5 + sqlite-vec RRF（k=60）混合检索 Top-5 命中率达 92%，常驻内存 18 MB 且完全离线可用。"
+                            onOpen={() => {
+                              switchTab('knowledge')
+                              setKnowledgeDetailId('k-vector')
+                            }}
+                          />
+                          与联网基准（平滑常数
+                          <InlineMathPreview />
+                          ）确认无误
+                          <InlineCitationCapsule
+                            sources={DEMO_WEB_SEARCH.sources}
+                            onOpenSource={(src) =>
+                              openSourceInSideBrowser(src.browserTabId ?? 'bt-sqlite')
+                            }
+                          />
+                          ：
                         </p>
+
+                        {/* 离线排版块级数学公式（零外链 CDN，悬停右上角复制 LaTeX） */}
+                        <RichMathBlockPreview />
 
                         {/* 冷暖联动表头表格 */}
                         <RichTablePreview headers={DEMO_TABLE_HEADERS} rows={DEMO_TABLE_ROWS} />
@@ -2069,7 +2163,10 @@ export function WorkbenchPreview() {
                           body="打包 Apple Silicon 正式版前须验证 vec0.dylib 动态库加载与混合检索冒烟，避免离线环境回退为纯关键词。"
                         />
 
-                        {/* 四源图片卡片、外链放行胶囊与桌面级缩放灯箱 */}
+                        {/* 安全 <details> 折叠卡 + Satin 任务清单 + 跨段脚注悬停预览 */}
+                        <RichDetailsChecklistPreview key={`details-${demoVersion}`} />
+
+                        {/* 四源图片卡片、流式模糊显影、外链放行胶囊与桌面级缩放灯箱 */}
                         <RichImageGalleryPreview
                           key={`img-gallery-${demoVersion}`}
                           images={DEMO_STREAM_IMAGES}
@@ -2429,8 +2526,18 @@ export function WorkbenchPreview() {
                   />
                 </main>
 
-                {/* 侧边浏览器、内嵌终端或同底色右侧上下文栏（统一右侧工作区） */}
-                {terminalOpen ? (
+                {/* 只读文件预览、侧边浏览器、内嵌终端或同底色右侧上下文栏（统一右侧工作区） */}
+                {activeFilePreview ? (
+                  <LocalFileDockPreview
+                    file={activeFilePreview}
+                    expanded={browserExpanded}
+                    onClose={() => {
+                      setActiveFilePreview(null)
+                      setBrowserExpanded(false)
+                      setShowContext(true)
+                    }}
+                  />
+                ) : terminalOpen ? (
                   <TerminalDockPreview
                     expanded={browserExpanded}
                     onClose={() => {
@@ -2633,6 +2740,23 @@ export function WorkbenchPreview() {
             onChangePermission={(p) => {
               setDirty(true)
               setDefaultPermission(p)
+            }}
+            imageGenEnabled={imageGenEnabled}
+            onToggleImageGen={() => {
+              setDirty(true)
+              setImageGenEnabled((v) => !v)
+            }}
+            imageGenProviderId={imageGenProviderId}
+            imageGenModel={imageGenModel}
+            onChangeImageGenTarget={(providerId, model) => {
+              setDirty(true)
+              setImageGenProviderId(providerId)
+              setImageGenModel(model)
+            }}
+            imageGenAspectRatio={imageGenAspectRatio}
+            onChangeImageGenAspectRatio={(ratio) => {
+              setDirty(true)
+              setImageGenAspectRatio(ratio)
             }}
             embeddingPreset={embeddingPreset}
             onChangeEmbeddingPreset={(p) => {
