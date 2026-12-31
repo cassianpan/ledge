@@ -635,11 +635,73 @@ export interface PreviewShortcut {
   settingsSubview?: SettingsSubview
 }
 
+export interface DemoStreamImageItem {
+  id: string
+  filename: string
+  caption: string
+  width: number
+  height: number
+  sizeText: string
+  source: 'asset' | 'external'
+  hostname?: string
+  variant: 'architecture' | 'dashboard' | 'external'
+  generation?: {
+    model: string
+    aspectRatio: string
+    prompt: string
+  }
+}
+
+export const DEMO_STREAM_IMAGES: readonly DemoStreamImageItem[] = [
+  {
+    id: 'img-satin-card',
+    filename: 'hybrid-search-card.png',
+    caption: '混合检索架构示意',
+    width: 1280,
+    height: 960,
+    sizeText: '412 KB',
+    source: 'asset',
+    variant: 'architecture',
+    generation: {
+      model: 'gemini-image-preview',
+      aspectRatio: '4:3',
+      prompt: '极简净灰桌面工作台信息架构卡片，双通道检索流与圆角微阴影，无杂色背景',
+    },
+  },
+  {
+    id: 'img-bench-plot',
+    filename: 'recall-benchmark.png',
+    caption: '离线检索延迟分布',
+    width: 1280,
+    height: 960,
+    sizeText: '368 KB',
+    source: 'asset',
+    variant: 'dashboard',
+    generation: {
+      model: 'mcp:plot-renderer',
+      aspectRatio: '4:3',
+      prompt: '单库 SQLite FTS5 与 sqlite-vec P50/P95 延迟分布微缩图，冷暖主题自适应',
+    },
+  },
+]
+
+export const DEMO_EXTERNAL_IMAGE_ITEM: DemoStreamImageItem = {
+  id: 'img-ext-diagram',
+  filename: 'vec0-memory-layout.png',
+  caption: 'sqlite-vec 页布局示意',
+  width: 1200,
+  height: 750,
+  sizeText: '286 KB',
+  source: 'external',
+  hostname: 'assets.example.com',
+  variant: 'external',
+}
+
 export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、联网搜索过程条与可折叠参考来源、富内容凹槽、五档思考与上下文下钻',
+    hint: '三层工作台外壳、四源图片与缩放灯箱、联网过程条、富内容凹槽、五档思考与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
   },

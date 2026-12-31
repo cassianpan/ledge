@@ -35,6 +35,8 @@ import {
   type BuiltinPermission,
   type ChatViewMode,
   clampEffortLevel,
+  DEMO_EXTERNAL_IMAGE_ITEM,
+  DEMO_STREAM_IMAGES,
   DEMO_WEB_SEARCH,
   type DemoModelItem,
   type DemoProviderItem,
@@ -96,6 +98,7 @@ import {
   RichCodePreview,
   RichDiffPreview,
   RichFlowchartPreview,
+  RichImageGalleryPreview,
   RichTablePreview,
   RichTerminalPreview,
 } from './workbench/RichPreviewBlocks'
@@ -2064,6 +2067,13 @@ export function WorkbenchPreview() {
                           variant="note"
                           title="发布前门禁提示"
                           body="打包 Apple Silicon 正式版前须验证 vec0.dylib 动态库加载与混合检索冒烟，避免离线环境回退为纯关键词。"
+                        />
+
+                        {/* 四源图片卡片、外链放行胶囊与桌面级缩放灯箱 */}
+                        <RichImageGalleryPreview
+                          key={`img-gallery-${demoVersion}`}
+                          images={DEMO_STREAM_IMAGES}
+                          externalImage={DEMO_EXTERNAL_IMAGE_ITEM}
                         />
 
                         {/* 回答底部可折叠参考来源行（默认收起为一行无框小字，点击展开列表并在侧边浏览器打开） */}
