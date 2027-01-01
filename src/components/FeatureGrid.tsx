@@ -216,7 +216,7 @@ export function FeatureGrid() {
                 </div>
               </div>
               <p className="mt-3 text-body leading-[1.65] text-ink2">
-                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；句尾离线来源 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">+N</code> 胶囊与本机文件、记忆、知识实体胶囊直接联动右侧工作区只读预览与侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，代码、表格、离线数学公式、声明式图表与离线 Excalidraw 白板（支持右侧 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">640px</code> 宽画布编辑与不可变回写）及流式生图显影均以单底色软凹槽呈现。
+                固定头部自动复用提示词缓存，按需记忆与长对话规范重申挂在本轮尾部。模型菜单按供应商分组，并按所选模型自动匹配<strong className="font-medium text-ink"> 5 档思考强度</strong>；句尾离线来源 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">+N</code> 胶囊与本机文件、记忆、知识实体胶囊直接联动右侧工作区只读预览与侧边浏览器。<strong className="font-medium text-ink">同底色右侧上下文栏支持面板内下钻</strong>，提问卡与权限确认卡停靠在常驻输入框上方的<strong className="font-medium text-ink">附着顶盖外托架</strong>，代码、表格、离线数学公式、声明式图表、离线 Excalidraw 白板（支持右侧 <code className="rounded bg-code px-1 py-0.5 font-mono text-meta">640px</code> 宽画布编辑与不可变回写）、受控离线 HTML 交互画布（独立进程隔离与零外联 CSP）及流式生图显影均以单底色软凹槽或透明无外框形态自然融入。
               </p>
             </div>
 

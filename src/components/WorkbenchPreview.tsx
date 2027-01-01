@@ -117,6 +117,7 @@ import {
   type DemoGenViewId,
   GenDeclarativeCardPreview,
   GenExcalidrawCardPreview,
+  GenHtmlSandboxCardPreview,
 } from './workbench/GenViewPreviewBlocks'
 import {
   ALL_BROWSER_TABS,
@@ -1158,22 +1159,35 @@ export function WorkbenchPreview() {
     if (knowledge.some((k) => k.id === itemId && k.status !== 'archived')) return
     setDirty(true)
     const isBoard = id === 'gen-board-arch'
+    const isHtml = id === 'gen-html-calc'
     setKnowledge((prev) => {
       if (prev.some((k) => k.id === itemId && k.status !== 'archived')) return prev
       return [
         {
           id: itemId,
-          title: isBoard ? '生成式视图存储与编辑架构' : '缓存收益与不可变存储方案视图',
+          title: isBoard
+            ? '生成式视图存储与编辑架构'
+            : isHtml
+              ? '提示词缓存收益与响应延迟测算器'
+              : '缓存收益与不可变存储方案视图',
           kind: '对话沉淀',
           status: 'pending',
           version: isBoard ? boardRevision : 1,
           summary: isBoard
             ? `离线白板（第 ${boardRevision} 版）：对话流静默卡 → 右侧 640px 画布 → 不可变 COW 文件${boardExtraNode ? '（含跨设备摘要批注）' : ''}。`
-            : '声明式视图：Q1–Q4 提示词缓存净省趋势与不可变 COW vs 原地覆盖对比矩阵。',
+            : isHtml
+              ? '离线交互测算画布：按日均轮数与前缀缓存模式实时测算月度缓存净省、估算成本与首字响应延迟。'
+              : '声明式视图：Q1–Q4 提示词缓存净省趋势与不可变 COW vs 原地覆盖对比矩阵。',
           body: isBoard
             ? `## 节点结构\n- 对话流静默卡（白名单净化 SVG）\n- 右侧 640px 宽画布（离线 Excalidraw 编辑）\n- 不可变 COW 文件（新 viewId、版次递增）${boardExtraNode ? '\n- 批注：跨设备仅同步摘要' : ''}`
-            : '## 关键结论\n- 提示词缓存净省从 Q1 的 22% 提升至 Q4 的 54%，冷启动损耗收窄至 -3%。\n- 推荐采用不可变 COW 方案以保证崩溃零裂脑与分支隔离。',
-          meta: isBoard ? `生成式白板 · 第 ${boardRevision} 版` : '生成式视图 · 声明式图表',
+            : isHtml
+              ? '## 测算结论\n- 开启固定前缀缓存后命中率约 72%，显著降低长对话 Token 成本与首字等待时间。\n- 入库正文已剥离全部交互脚本与样式，仅保留结构化结论。'
+              : '## 关键结论\n- 提示词缓存净省从 Q1 的 22% 提升至 Q4 的 54%，冷启动损耗收窄至 -3%。\n- 推荐采用不可变 COW 方案以保证崩溃零裂脑与分支隔离。',
+          meta: isBoard
+            ? `生成式白板 · 第 ${boardRevision} 版`
+            : isHtml
+              ? '生成式视图 · 离线交互画布'
+              : '生成式视图 · 声明式图表',
           time: '刚刚',
           sourceType: 'chat',
           sourceLabel: '生成式视图存入知识库',
@@ -1187,6 +1201,7 @@ export function WorkbenchPreview() {
     setDirty(true)
     setBrowserExpanded(false)
     const isBoard = id === 'gen-board-arch'
+    const isHtml = id === 'gen-html-calc'
     const chatKey = chatMode === 'new' ? 'new' : activeConvId
     setBrowserQuotesByChat((prev) => {
       const current = prev[chatKey] ?? []
@@ -1195,11 +1210,17 @@ export function WorkbenchPreview() {
         [chatKey]: [
           {
             id: `${id}-${Date.now()}`,
-            title: isBoard ? '生成式视图存储与编辑架构' : '缓存收益与不可变存储方案视图',
-            host: isBoard ? `白板 · 第 ${boardRevision} 版` : '生成式视图',
+            title: isBoard
+              ? '生成式视图存储与编辑架构'
+              : isHtml
+                ? '提示词缓存收益与响应延迟测算器'
+                : '缓存收益与不可变存储方案视图',
+            host: isBoard ? `白板 · 第 ${boardRevision} 版` : isHtml ? '离线画布' : '生成式视图',
             excerpt: isBoard
               ? '继续调整离线白板节点关系与跨设备摘要降级说明'
-              : '基于 Q1–Q4 缓存净省趋势补充下一步优化指标',
+              : isHtml
+                ? '基于日均 40 轮前缀缓存测算结果补充多模型档位对比'
+                : '基于 Q1–Q4 缓存净省趋势补充下一步优化指标',
           },
           ...current.slice(0, 1),
         ],
@@ -1624,7 +1645,9 @@ export function WorkbenchPreview() {
                         title:
                           activeGenView === 'gen-board-arch'
                             ? '生成式视图存储与编辑架构'
-                            : '缓存收益与不可变存储方案视图',
+                            : activeGenView === 'gen-html-calc'
+                              ? '提示词缓存收益与响应延迟测算器'
+                              : '缓存收益与不可变存储方案视图',
                         revision: activeGenView === 'gen-board-arch' ? boardRevision : 1,
                       }
                     : null,
@@ -2310,6 +2333,15 @@ export function WorkbenchPreview() {
                             onSaveToKnowledge={() => saveGenViewToKnowledge('gen-board-arch')}
                             onOpenInDock={() => openGenViewInDock('gen-board-arch')}
                             onBringToChat={() => quoteGenViewToChat('gen-board-arch')}
+                          />
+
+                          <GenHtmlSandboxCardPreview
+                            savedToKnowledge={knowledge.some(
+                              (k) => k.id === 'k-gen-html-calc' && k.status !== 'archived',
+                            )}
+                            onSaveToKnowledge={() => saveGenViewToKnowledge('gen-html-calc')}
+                            onOpenInDock={() => openGenViewInDock('gen-html-calc')}
+                            onBringToChat={() => quoteGenViewToChat('gen-html-calc')}
                           />
                         </div>
 

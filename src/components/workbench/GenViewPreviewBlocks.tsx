@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-export type DemoGenViewId = 'gen-chart-bench' | 'gen-board-arch'
+export type DemoGenViewId = 'gen-chart-bench' | 'gen-board-arch' | 'gen-html-calc'
 
 export interface DemoGenViewState {
   boardRevision: number
@@ -344,7 +344,7 @@ export function GenDeclarativeCardPreview({
             <MoreHorizontal className="h-[13px] w-[13px]" strokeWidth={1.65} />
           </button>
           {menuOpen && (
-            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] border border-line bg-surface p-1 text-meta shadow-pop">
+            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] bg-surface p-1 text-meta shadow-pop">
               <button
                 type="button"
                 onClick={() => {
@@ -575,7 +575,7 @@ export function GenExcalidrawCardPreview({
             <MoreHorizontal className="h-[13px] w-[13px]" strokeWidth={1.65} />
           </button>
           {menuOpen && (
-            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] border border-line bg-surface p-1 text-meta shadow-pop">
+            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] bg-surface p-1 text-meta shadow-pop">
               <button
                 type="button"
                 onClick={() => {
@@ -651,6 +651,237 @@ export function GenExcalidrawCardPreview({
             </div>
             <div className="overflow-auto bg-bg p-5">
               <DemoExcalidrawSvg extraNode={extraNode} />
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// 受控离线 HTML 沙盒交互画布内容（模拟 gen-bridge.css 单层 Satin 参数测算器，D77.2 / D77.3）
+export function DemoHtmlCalculatorBody() {
+  const [dailyTurns, setDailyTurns] = useState(40)
+  const [cacheMode, setCacheMode] = useState<'prefix' | 'none'>('prefix')
+
+  const hitRate = cacheMode === 'prefix' ? 0.72 : 0.12
+  const savedTokensK = Math.round(dailyTurns * 30 * 4.2 * hitRate)
+  const monthlyUsd = ((dailyTurns * 30 * 4.2 * (1 - hitRate * 0.82)) * 0.0025).toFixed(1)
+  const latencyMs = cacheMode === 'prefix' ? Math.max(410, 680 - dailyTurns * 2) : 1140
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* 单行紧凑控件：滑块 + 软分段，符合 D77.3 行内轻组件约束 */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex min-w-[220px] flex-1 items-center gap-2.5 text-meta text-ink2">
+          <span className="shrink-0 text-ink3">日均对话轮数</span>
+          <input
+            type="range"
+            min={10}
+            max={120}
+            step={5}
+            value={dailyTurns}
+            onChange={(e) => setDailyTurns(Number(e.target.value))}
+            aria-label="日均对话轮数"
+            className="h-1 min-w-0 flex-1 cursor-pointer accent-ink"
+          />
+          <span className="tnum min-w-[3.25rem] shrink-0 whitespace-nowrap text-right font-mono text-ui font-medium text-ink">
+            {dailyTurns} 轮
+          </span>
+        </label>
+        <div className="inline-flex shrink-0 items-center gap-0.5 rounded-[7px] bg-soft p-0.5 text-micro">
+          {(
+            [
+              { id: 'prefix', label: '固定前缀缓存' },
+              { id: 'none', label: '无缓存基线' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setCacheMode(opt.id)}
+              className={`h-6 cursor-pointer rounded-[5px] px-2 transition-colors duration-120 ${
+                cacheMode === opt.id
+                  ? 'bg-surface font-medium text-ink shadow-seg'
+                  : 'text-ink3 hover:bg-sel'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 对齐 StatsSection 的无框等分指标条（单层平铺 + 细竖线 + 垂直三层阶梯） */}
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 border-y border-rc-line py-2.5 sm:grid-cols-3">
+        <div className="flex flex-col gap-0.5 sm:border-r sm:border-rc-line sm:pr-4">
+          <span className="text-meta text-ink3">月均缓存净省</span>
+          <span className="tnum text-detail font-semibold tracking-[-0.01em] text-ink">
+            {savedTokensK.toLocaleString()}K
+          </span>
+          <span className="tnum text-meta text-ink3">命中 {Math.round(hitRate * 100)}%</span>
+        </div>
+        <div className="flex flex-col gap-0.5 sm:border-r sm:border-rc-line sm:pr-4">
+          <span className="text-meta text-ink3">预估月度成本</span>
+          <span className="tnum text-detail font-semibold tracking-[-0.01em] text-ink">
+            ${monthlyUsd}
+          </span>
+          <span className="tnum text-meta text-ink3">
+            {cacheMode === 'prefix' ? '前缀复用' : '全量重算'}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-meta text-ink3">首字响应估算</span>
+          <span className="tnum text-detail font-semibold tracking-[-0.01em] text-ink">
+            {latencyMs}ms
+          </span>
+          <span className="tnum text-meta text-ink3">独立沙盒实时测算</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// 对话流受控离线 HTML 沙盒轻组件预览（D77.3：<= 420px 透明无外框融入对话流 + 右上角弱化三钮）
+export function GenHtmlSandboxCardPreview({
+  savedToKnowledge,
+  onSaveToKnowledge,
+  onOpenInDock,
+  onBringToChat,
+}: {
+  savedToKnowledge: boolean
+  onSaveToKnowledge: () => void
+  onOpenInDock: () => void
+  onBringToChat: () => void
+}) {
+  const [notice, setNotice] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+
+  return (
+    <section
+      aria-label="受控离线 HTML 沙盒交互画布预览"
+      className="group flex flex-col gap-2.5 bg-transparent py-1"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-ui font-medium text-ink">
+            提示词缓存收益与响应延迟测算器
+          </div>
+          <p className="m-0 mt-0.5 text-meta text-ink3">
+            独立离线沙盒进程 · 零外联 CSP · 随四组合主题实时换肤
+          </p>
+        </div>
+        <div className="relative flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-120 group-hover:opacity-100 focus-within:opacity-100">
+          {notice && <span className="mr-1 text-micro text-ink3">{notice}</span>}
+          <button
+            type="button"
+            title="在右侧 640px 宽画布展开"
+            aria-label="在右侧展开"
+            onClick={onOpenInDock}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
+          >
+            <PanelRight className="h-[13px] w-[13px]" strokeWidth={1.65} />
+          </button>
+          <button
+            type="button"
+            title="大窗查看"
+            aria-label="大窗查看"
+            onClick={() => setModalOpen(true)}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
+          >
+            <Maximize2 className="h-[13px] w-[13px]" strokeWidth={1.65} />
+          </button>
+          <button
+            type="button"
+            title="更多操作"
+            aria-label="更多操作"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
+          >
+            <MoreHorizontal className="h-[13px] w-[13px]" strokeWidth={1.65} />
+          </button>
+          {menuOpen && (
+            <div className="absolute top-7 right-0 z-20 flex w-[152px] flex-col rounded-[8px] bg-surface p-1 text-meta shadow-pop">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onBringToChat()
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Quote className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                带回对话继续讨论
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onSaveToKnowledge()
+                  setNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                存入知识库
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setNotice('已导出离线 HTML')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Download className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                导出 HTML
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setNotice('已导出 PNG')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Download className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                导出 PNG
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <DemoHtmlCalculatorBody />
+
+      {modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="提示词缓存收益与响应延迟测算器"
+          onClick={() => setModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-6 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="panel-fade-in flex max-h-[84vh] w-[min(92vw,760px)] flex-col overflow-hidden rounded-[14px] bg-bg shadow-pop"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+              <span className="truncate text-body font-medium text-ink">
+                提示词缓存收益与响应延迟测算器
+              </span>
+              <button
+                type="button"
+                aria-label="关闭弹窗"
+                onClick={() => setModalOpen(false)}
+                className="flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink4 transition-colors duration-120 hover:bg-hover"
+              >
+                <X className="h-4 w-4" strokeWidth={1.65} />
+              </button>
+            </div>
+            <div className="overflow-auto bg-bg p-5">
+              <DemoHtmlCalculatorBody />
             </div>
           </div>
         </div>

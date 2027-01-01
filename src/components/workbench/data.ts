@@ -889,7 +889,7 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'gen-view',
     label: '图表与白板',
-    hint: '低饱和图表色板、Excalidraw 静默白板预览卡与右侧 640px 宽画布 COW 编辑体验',
+    hint: '声明式图表、Excalidraw 离线白板与受控离线 HTML 交互画布（支持右侧 640px 宽画布展开与离线导出）',
     tab: 'chat',
     chatMode: 'review',
     openGenView: true,

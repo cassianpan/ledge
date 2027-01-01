@@ -3,6 +3,7 @@ import { useState } from 'react'
 import {
   DemoExcalidrawSvg,
   type DemoGenViewId,
+  DemoHtmlCalculatorBody,
   DemoSignedBarSvg,
 } from './GenViewPreviewBlocks'
 import { AttentionDot } from './primitives'
@@ -30,11 +31,16 @@ export function GenViewDockPreview({
   onClose: () => void
 }) {
   const isBoard = viewId === 'gen-board-arch'
+  const isHtml = viewId === 'gen-html-calc'
   const [draftExtraNode, setDraftExtraNode] = useState(boardExtraNode)
   const [notice, setNotice] = useState<string | null>(null)
   const dirty = isBoard && draftExtraNode !== boardExtraNode
 
-  const title = isBoard ? '生成式视图存储与编辑架构' : '缓存收益与不可变存储方案视图'
+  const title = isBoard
+    ? '生成式视图存储与编辑架构'
+    : isHtml
+      ? '提示词缓存收益与响应延迟测算器'
+      : '缓存收益与不可变存储方案视图'
 
   return (
     <aside
@@ -87,9 +93,9 @@ export function GenViewDockPreview({
           )}
           <button
             type="button"
-            title="导出净化 SVG"
-            aria-label="导出净化 SVG"
-            onClick={() => setNotice('已导出 SVG')}
+            title={isHtml ? '导出双层离线 HTML' : '导出净化 SVG'}
+            aria-label={isHtml ? '导出双层离线 HTML' : '导出净化 SVG'}
+            onClick={() => setNotice(isHtml ? '已导出离线 HTML' : '已导出 SVG')}
             className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
@@ -136,6 +142,13 @@ export function GenViewDockPreview({
             </div>
             <p className="m-0 border-t border-rc-line pt-3 text-meta leading-[1.6] text-ink3">
               白板资源完全离线打包（内置本地字体与中文界面），编辑保存采用不可变写时复制生成新文件并递增版次，缩放切换大窗时未保存草稿自动保留。
+            </p>
+          </div>
+        ) : isHtml ? (
+          <div className="flex flex-col gap-4">
+            <DemoHtmlCalculatorBody />
+            <p className="m-0 border-t border-rc-line pt-3 text-meta leading-[1.6] text-ink3">
+              画布运行在 Electron 独立跨站 OOPIF 子进程与零外联 CSP 中，通过离线微样式桥实时消费四组合设计令牌；支持导出双层离线沙盒 HTML 与主进程缩放感知无裁切 PNG，一键存入知识库时仅保留脱敏纯 Markdown。
             </p>
           </div>
         ) : (
