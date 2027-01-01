@@ -104,13 +104,13 @@
   --storage-browser: var(--ctx-notes);
   --storage-other: var(--ctx-memory);
 
-  /* 生成式图表低饱和语义色板（D76.2）：避开 warn 橙与 danger 红 */
-  --chart-1: #3b6fc9;
-  --chart-2: #2f8f7a;
-  --chart-3: #7d5ec4;
-  --chart-4: #4c86a8;
-  --chart-5: #9e5c84;
-  --chart-6: #6b7280;
+  /* 生成式图表低饱和语义色板（D76.2）：墨色主导 + 极低饱和矿物灰阶 */
+  --chart-1: #2c2c31;
+  --chart-2: #6e7b8f;
+  --chart-3: #829089;
+  --chart-4: #8a8096;
+  --chart-5: #99897b;
+  --chart-6: #aeaeb2;
   --chart-grid: rgb(0 0 0 / 0.06);
   --chart-axis: rgb(0 0 0 / 0.16);
 
@@ -250,12 +250,12 @@
   --ctx-skills: #93938d;
   --ctx-memory: #b4b4ae;
 
-  --chart-1: #3b6cc2;
-  --chart-2: #2f8c74;
-  --chart-3: #7b5dbd;
-  --chart-4: #4c829e;
-  --chart-5: #9b5c7f;
-  --chart-6: #706f69;
+  --chart-1: #322f2b;
+  --chart-2: #8a7866;
+  --chart-3: #6f7d75;
+  --chart-4: #727c8c;
+  --chart-5: #96838b;
+  --chart-6: #aba59b;
   --chart-grid: rgb(28 28 26 / 0.07);
   --chart-axis: rgb(28 28 26 / 0.18);
 
@@ -371,12 +371,12 @@
     --ctx-skills: #7a7a80;
     --ctx-memory: #5c5c61;
 
-    --chart-1: #6f9cf0;
-    --chart-2: #52c2a3;
-    --chart-3: #ab8ae6;
-    --chart-4: #6db3d6;
-    --chart-5: #d287b0;
-    --chart-6: #8e8e93;
+    --chart-1: #d4d4dc;
+    --chart-2: #8696ad;
+    --chart-3: #8fa399;
+    --chart-4: #a297b2;
+    --chart-5: #b0a092;
+    --chart-6: #7c7c85;
     --chart-grid: rgb(255 255 255 / 0.07);
     --chart-axis: rgb(255 255 255 / 0.18);
 
@@ -492,12 +492,12 @@
   --ctx-skills: #7a7a80;
   --ctx-memory: #5c5c61;
 
-  --chart-1: #6f9cf0;
-  --chart-2: #52c2a3;
-  --chart-3: #ab8ae6;
-  --chart-4: #6db3d6;
-  --chart-5: #d287b0;
-  --chart-6: #8e8e93;
+  --chart-1: #d4d4dc;
+  --chart-2: #8696ad;
+  --chart-3: #8fa399;
+  --chart-4: #a297b2;
+  --chart-5: #b0a092;
+  --chart-6: #7c7c85;
   --chart-grid: rgb(255 255 255 / 0.07);
   --chart-axis: rgb(255 255 255 / 0.18);
 
@@ -613,12 +613,12 @@
     --ctx-skills: #82827c;
     --ctx-memory: #64645f;
 
-    --chart-1: #729cec;
-    --chart-2: #57c29f;
-    --chart-3: #ad8de2;
-    --chart-4: #70b0ce;
-    --chart-5: #cf89ae;
-    --chart-6: #969690;
+    --chart-1: #ddd9d2;
+    --chart-2: #b09a82;
+    --chart-3: #8da195;
+    --chart-4: #8b96a8;
+    --chart-5: #ad97a0;
+    --chart-6: #827d75;
     --chart-grid: rgb(255 255 255 / 0.075);
     --chart-axis: rgb(255 255 255 / 0.18);
 
@@ -734,12 +734,12 @@
   --ctx-skills: #82827c;
   --ctx-memory: #64645f;
 
-  --chart-1: #729cec;
-  --chart-2: #57c29f;
-  --chart-3: #ad8de2;
-  --chart-4: #70b0ce;
-  --chart-5: #cf89ae;
-  --chart-6: #969690;
+  --chart-1: #ddd9d2;
+  --chart-2: #b09a82;
+  --chart-3: #8da195;
+  --chart-4: #8b96a8;
+  --chart-5: #ad97a0;
+  --chart-6: #827d75;
   --chart-grid: rgb(255 255 255 / 0.075);
   --chart-axis: rgb(255 255 255 / 0.18);
 

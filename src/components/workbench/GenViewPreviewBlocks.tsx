@@ -4,7 +4,6 @@ import {
   Maximize2,
   PanelRight,
   Quote,
-  Wrench,
   X,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -102,8 +101,13 @@ export function DemoSignedBarSvg({ compact = false }: { compact?: boolean }) {
       />
 
       {CHART_CATEGORIES.map((cat, ci) => {
-        const groupW = Math.min(slotW * 0.62, 64)
-        const barW = groupW / CHART_SERIES.length - 3
+        const seriesCount = CHART_SERIES.length
+        const gap = 3
+        const barW = Math.max(
+          8,
+          Math.min(20, (slotW * 0.62 - gap * (seriesCount - 1)) / seriesCount),
+        )
+        const groupW = barW * seriesCount + gap * (seriesCount - 1)
         const groupStart = padL + ci * slotW + (slotW - groupW) / 2
         return (
           <g key={cat}>
@@ -112,7 +116,7 @@ export function DemoSignedBarSvg({ compact = false }: { compact?: boolean }) {
               const yVal = yOf(val)
               const barY = Math.min(yVal, zeroY)
               const barH = Math.max(2, Math.abs(zeroY - yVal))
-              const x = groupStart + si * (barW + 3)
+              const x = groupStart + si * (barW + gap)
               return (
                 <rect
                   key={`${s.name}-${cat}`}
@@ -120,7 +124,7 @@ export function DemoSignedBarSvg({ compact = false }: { compact?: boolean }) {
                   y={barY}
                   width={barW}
                   height={barH}
-                  rx={3}
+                  rx={2.5}
                   fill={s.color}
                   fillOpacity={0.92}
                 />
@@ -159,32 +163,32 @@ export function DemoExcalidrawSvg({
       aria-label="离线 Excalidraw 架构白板预览"
       className="block h-auto w-full select-none"
     >
-      {/* 分区框架 */}
+      {/* 分区框架：单层无白底，细虚线轻标边界 */}
       <rect
         x={14}
         y={14}
         width={532}
         height={height - 28}
         rx={10}
-        fill="var(--surface)"
-        stroke="var(--chart-grid)"
-        strokeWidth={1.2}
+        fill="none"
+        stroke="var(--line2)"
+        strokeWidth={1.1}
         strokeDasharray="5 4"
       />
       <text x={26} y={32} fontSize={10.5} fill="var(--ink3)">
         本机存储与离线渲染边界
       </text>
 
-      {/* 节点 1：对话流预览卡 */}
+      {/* 节点 1：对话流预览卡（Satin 单色墨线节点） */}
       <rect
         x={32}
         y={56}
         width={136}
         height={56}
         rx={8}
-        fill="var(--rc-well)"
-        stroke="var(--chart-1)"
-        strokeWidth={1.4}
+        fill="var(--bg)"
+        stroke="var(--line2)"
+        strokeWidth={1.25}
       />
       <text x={100} y={80} textAnchor="middle" fontSize={11.5} fontWeight={500} fill="var(--ink)">
         对话流静默卡
@@ -199,10 +203,10 @@ export function DemoExcalidrawSvg({
         y1={84}
         x2={212}
         y2={84}
-        stroke="var(--chart-axis)"
-        strokeWidth={1.4}
+        stroke="var(--ink3)"
+        strokeWidth={1.25}
       />
-      <polygon points="212,84 205,80 205,88" fill="var(--chart-axis)" />
+      <polygon points="212,84 205,80.5 205,87.5" fill="var(--ink3)" />
 
       {/* 节点 2：右侧 640px 宽画布 */}
       <rect
@@ -211,9 +215,9 @@ export function DemoExcalidrawSvg({
         width={142}
         height={56}
         rx={8}
-        fill="var(--rc-well)"
-        stroke="var(--chart-2)"
-        strokeWidth={1.4}
+        fill="var(--bg)"
+        stroke="var(--line2)"
+        strokeWidth={1.25}
       />
       <text x={285} y={80} textAnchor="middle" fontSize={11.5} fontWeight={500} fill="var(--ink)">
         右侧 640px 画布
@@ -228,10 +232,10 @@ export function DemoExcalidrawSvg({
         y1={84}
         x2={398}
         y2={84}
-        stroke="var(--chart-axis)"
-        strokeWidth={1.4}
+        stroke="var(--ink3)"
+        strokeWidth={1.25}
       />
-      <polygon points="398,84 391,80 391,88" fill="var(--chart-axis)" />
+      <polygon points="398,84 391,80.5 391,87.5" fill="var(--ink3)" />
 
       {/* 节点 3：不可变 COW 落盘 */}
       <rect
@@ -240,9 +244,9 @@ export function DemoExcalidrawSvg({
         width={128}
         height={56}
         rx={8}
-        fill="var(--rc-well)"
-        stroke="var(--chart-3)"
-        strokeWidth={1.4}
+        fill="var(--bg)"
+        stroke="var(--line2)"
+        strokeWidth={1.25}
       />
       <text x={464} y={80} textAnchor="middle" fontSize={11.5} fontWeight={500} fill="var(--ink)">
         不可变 COW 文件
@@ -259,8 +263,8 @@ export function DemoExcalidrawSvg({
             y1={112}
             x2={464}
             y2={compact ? 128 : 146}
-            stroke="var(--chart-4)"
-            strokeWidth={1.3}
+            stroke="var(--ink3)"
+            strokeWidth={1.2}
             strokeDasharray="3 3"
           />
           <rect
@@ -269,16 +273,16 @@ export function DemoExcalidrawSvg({
             width={190}
             height={compact ? 26 : 36}
             rx={7}
-            fill="var(--surface)"
-            stroke="var(--chart-4)"
-            strokeWidth={1.3}
+            fill="var(--bg)"
+            stroke="var(--line2)"
+            strokeWidth={1.2}
           />
           <text
             x={433}
             y={compact ? 145 : 170}
             textAnchor="middle"
             fontSize={10.5}
-            fill="var(--ink2)"
+            fill="var(--ink)"
           >
             + 批注：跨设备仅同步摘要
           </text>
@@ -310,7 +314,6 @@ export function GenDeclarativeCardPreview({
     >
       <div className="flex items-center justify-between gap-2 border-b border-rc-line pb-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Wrench className="h-3.5 w-3.5 shrink-0 text-ink3" strokeWidth={1.65} />
           <span className="truncate text-ui font-medium text-ink">
             缓存收益与不可变存储方案视图
           </span>
@@ -322,7 +325,7 @@ export function GenDeclarativeCardPreview({
             title="导出净化 SVG"
             aria-label="导出净化 SVG"
             onClick={() => setExportNotice('已导出 SVG')}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -331,7 +334,7 @@ export function GenDeclarativeCardPreview({
             title="带回对话继续讨论"
             aria-label="带回对话继续讨论"
             onClick={onBringToChat}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Quote className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -343,7 +346,7 @@ export function GenDeclarativeCardPreview({
               onSaveToKnowledge()
               setExportNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
             }}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <BookOpen className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -352,7 +355,7 @@ export function GenDeclarativeCardPreview({
             title="在右侧 640px 宽画布展开"
             aria-label="在右侧展开"
             onClick={onOpenInDock}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <PanelRight className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -400,25 +403,27 @@ export function GenDeclarativeCardPreview({
       </div>
 
       {subTab === 'chart' && (
-        <div className="rounded-[8px] border border-line bg-surface p-3">
+        <div className="pt-1">
           <DemoSignedBarSvg compact />
         </div>
       )}
 
       {subTab === 'compare' && (
-        <div className="overflow-hidden rounded-[8px] border border-line bg-surface">
+        <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-meta">
-            <thead className="bg-rc-head text-ink3">
+            <thead className="text-ink3">
               <tr>
-                <th className="border-b border-line px-3 py-1.5 text-micro font-medium">维度</th>
+                <th className="border-b border-line py-1.5 pr-3 pl-0 text-micro font-medium">
+                  维度
+                </th>
                 {COMPARISON_OPTIONS.map((opt) => (
                   <th
                     key={opt.name}
-                    className="border-b border-line px-3 py-1.5 text-micro font-medium text-ink"
+                    className="border-b border-line py-1.5 pr-3 text-micro font-medium text-ink last:pr-0"
                   >
                     {opt.name}
                     {opt.recommended && (
-                      <span className="ml-1.5 rounded bg-soft px-1.5 py-0.5 text-[10px] font-normal text-ink2">
+                      <span className="ml-1.5 rounded bg-sel px-1.5 py-0.5 text-[10px] font-medium text-ink">
                         推荐
                       </span>
                     )}
@@ -429,9 +434,12 @@ export function GenDeclarativeCardPreview({
             <tbody className="divide-y divide-rc-line">
               {COMPARISON_ROWS.map((row) => (
                 <tr key={row.label}>
-                  <td className="px-3 py-2 font-medium text-ink">{row.label}</td>
+                  <td className="py-2 pr-3 pl-0 font-medium text-ink">{row.label}</td>
                   {row.values.map((val, idx) => (
-                    <td key={idx} className="px-3 py-2 text-ink2">
+                    <td
+                      key={idx}
+                      className={`py-2 pr-3 last:pr-0 ${idx === 0 ? 'font-medium text-ink' : 'text-ink2'}`}
+                    >
                       {val}
                     </td>
                   ))}
@@ -443,7 +451,7 @@ export function GenDeclarativeCardPreview({
       )}
 
       {subTab === 'timeline' && (
-        <div className="flex flex-col gap-2 rounded-[8px] border border-line bg-surface p-3">
+        <div className="flex flex-col gap-2 py-1">
           {TIMELINE_ITEMS.map((item) => (
             <div key={item.title} className="flex items-center gap-2.5 text-meta">
               <span
@@ -452,7 +460,7 @@ export function GenDeclarativeCardPreview({
                   item.status === 'current'
                     ? 'bg-ink ring-2 ring-line2'
                     : item.status === 'upcoming'
-                      ? 'border border-line2 bg-surface'
+                      ? 'border border-line2 bg-rc-well'
                       : 'bg-ink3'
                 }`}
               />
@@ -509,7 +517,6 @@ export function GenExcalidrawCardPreview({
     >
       <div className="flex items-center justify-between gap-2 border-b border-rc-line pb-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Wrench className="h-3.5 w-3.5 shrink-0 text-ink3" strokeWidth={1.65} />
           <span className="truncate text-ui font-medium text-ink">生成式视图存储与编辑架构</span>
           {revision > 1 && (
             <span className="tnum shrink-0 text-micro text-ink3">第 {revision} 版</span>
@@ -522,7 +529,7 @@ export function GenExcalidrawCardPreview({
             title="导出净化 SVG"
             aria-label="导出净化 SVG"
             onClick={() => setNotice('已导出 SVG')}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -531,7 +538,7 @@ export function GenExcalidrawCardPreview({
             title="带回对话继续讨论"
             aria-label="带回对话继续讨论"
             onClick={onBringToChat}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Quote className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -543,7 +550,7 @@ export function GenExcalidrawCardPreview({
               onSaveToKnowledge()
               setNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
             }}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <BookOpen className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -552,7 +559,7 @@ export function GenExcalidrawCardPreview({
             title="在右侧 640px 画布编辑"
             aria-label="在右侧画布编辑"
             onClick={onOpenInDock}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <PanelRight className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
@@ -561,19 +568,19 @@ export function GenExcalidrawCardPreview({
             title="大窗查看"
             aria-label="大窗查看"
             onClick={() => setModalOpen(true)}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink3 transition-colors duration-120 hover:bg-hover"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
             <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
         </div>
       </div>
 
-      {/* 静默无工具栏预览主体（去套盒，直接平铺于软凹槽之上） */}
+      {/* 静默无工具栏预览主体（单层平铺于软凹槽之上） */}
       <div className="overflow-hidden px-1 py-1">
         <DemoExcalidrawSvg extraNode={extraNode} compact />
       </div>
 
-      {/* 纯 shadow-pop 大窗预览（不叠 border-line2） */}
+      {/* 纯 shadow-pop 大窗预览 */}
       {modalOpen && (
         <div
           role="dialog"
@@ -588,7 +595,6 @@ export function GenExcalidrawCardPreview({
           >
             <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                <Wrench className="h-3.5 w-3.5 text-ink3" strokeWidth={1.65} />
                 <span className="truncate text-body font-medium text-ink">
                   生成式视图存储与编辑架构
                 </span>
@@ -598,15 +604,13 @@ export function GenExcalidrawCardPreview({
                 type="button"
                 aria-label="关闭弹窗"
                 onClick={() => setModalOpen(false)}
-                className="flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink3 transition-colors duration-120 hover:bg-hover"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink4 transition-colors duration-120 hover:bg-hover"
               >
                 <X className="h-4 w-4" strokeWidth={1.65} />
               </button>
             </div>
-            <div className="overflow-auto bg-rc-well p-5">
-              <div className="rounded-[10px] border border-line bg-surface p-4">
-                <DemoExcalidrawSvg extraNode={extraNode} />
-              </div>
+            <div className="overflow-auto bg-bg p-5">
+              <DemoExcalidrawSvg extraNode={extraNode} />
             </div>
           </div>
         </div>
