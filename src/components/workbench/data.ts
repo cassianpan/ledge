@@ -646,6 +646,7 @@ export interface PreviewShortcut {
   tab: WorkbenchTab
   chatMode?: ChatViewMode
   openBrowser?: boolean
+  openGenView?: boolean
   extTab?: ExtSubTab
   extPluginId?: string
   settingsSection?: SettingsSection
@@ -881,9 +882,17 @@ export const PREVIEW_SHORTCUTS: readonly PreviewShortcut[] = [
   {
     id: 'chat-review',
     label: '对话与富内容',
-    hint: '三层工作台外壳、流式生图显影与缩放灯箱、本机文件与实体胶囊、来源 +N 浮卡、离线公式与上下文下钻',
+    hint: '三层工作台外壳、生成式图表与离线白板卡、流式生图显影、本机文件与实体胶囊、来源 +N 浮卡与上下文下钻',
     tab: 'chat',
     chatMode: 'review',
+  },
+  {
+    id: 'gen-view',
+    label: '图表与白板',
+    hint: '低饱和图表色板、Excalidraw 静默白板预览卡与右侧 640px 宽画布 COW 编辑体验',
+    tab: 'chat',
+    chatMode: 'review',
+    openGenView: true,
   },
   {
     id: 'side-browser',

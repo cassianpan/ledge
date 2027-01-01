@@ -74,6 +74,14 @@
   --color-storage-backups: var(--storage-backups);
   --color-storage-browser: var(--storage-browser);
   --color-storage-other: var(--storage-other);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --color-dot-close: var(--dot-close);
   --color-dot-min: var(--dot-min);
   --color-dot-max: var(--dot-max);

@@ -13,6 +13,7 @@ import {
   Sparkles,
   Terminal,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -55,6 +56,10 @@ export interface DetailTopbarProps {
       ext: 'ts' | 'sql'
       iconTone: 'fn' | 'kw'
       lineSuffix: string
+    } | null
+    genViewPreview?: {
+      title: string
+      revision?: number
     } | null
     expanded: boolean
     activeTabId: string
@@ -282,7 +287,27 @@ export function DetailTopbar({
         {browserDock?.open ? (
           <div className="flex min-w-0 flex-1 items-center gap-1 lg:flex-initial">
             <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {browserDock.filePreview ? (
+              {browserDock.genViewPreview ? (
+                <div className="flex h-[28px] max-w-[220px] shrink-0 items-center gap-1.5 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120">
+                  <Wrench className="h-3 w-3 shrink-0 text-ink4" strokeWidth={1.65} />
+                  <span className="min-w-0 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">
+                    {browserDock.genViewPreview.title}
+                  </span>
+                  {browserDock.genViewPreview.revision && browserDock.genViewPreview.revision > 1 && (
+                    <span className="tnum shrink-0 text-[11px] text-ink4">
+                      v{browserDock.genViewPreview.revision}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="关闭生成式视图"
+                    onClick={browserDock.onClose}
+                    className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-ink4 transition-colors duration-120 hover:bg-hover"
+                  >
+                    <X className="h-2.5 w-2.5" strokeWidth={1.8} />
+                  </button>
+                </div>
+              ) : browserDock.filePreview ? (
                 <div className="flex h-[28px] max-w-[210px] shrink-0 items-center gap-1.5 rounded-[7px] bg-side-active pr-1 pl-2 text-ink shadow-side-active transition-colors duration-120">
                   <DemoFileTypeIcon ext={browserDock.filePreview.ext} size={13} />
                   <span className="min-w-0 truncate text-[12.5px] leading-[1.35] font-medium tracking-[-0.01em] -translate-y-[0.5px]">

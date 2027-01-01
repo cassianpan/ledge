@@ -104,6 +104,16 @@
   --storage-browser: var(--ctx-notes);
   --storage-other: var(--ctx-memory);
 
+  /* 生成式图表低饱和语义色板（D76.2）：避开 warn 橙与 danger 红 */
+  --chart-1: #3b6fc9;
+  --chart-2: #2f8f7a;
+  --chart-3: #7d5ec4;
+  --chart-4: #4c86a8;
+  --chart-5: #9e5c84;
+  --chart-6: #6b7280;
+  --chart-grid: rgb(0 0 0 / 0.06);
+  --chart-axis: rgb(0 0 0 / 0.16);
+
   /* 字号与行高阶梯（与明暗主题无关） */
   --fs-hero: 22px;
   --fs-page: 20px;
@@ -239,6 +249,16 @@
   --ctx-notes: #6f6f6a;
   --ctx-skills: #93938d;
   --ctx-memory: #b4b4ae;
+
+  --chart-1: #3b6cc2;
+  --chart-2: #2f8c74;
+  --chart-3: #7b5dbd;
+  --chart-4: #4c829e;
+  --chart-5: #9b5c7f;
+  --chart-6: #706f69;
+  --chart-grid: rgb(28 28 26 / 0.07);
+  --chart-axis: rgb(28 28 26 / 0.18);
+
   --term-bg: #fcfcfa;
   --term-fg: #1f1f1d;
   --term-cursor: #1f1f1d;
@@ -350,6 +370,16 @@
     --ctx-notes: #98989d;
     --ctx-skills: #7a7a80;
     --ctx-memory: #5c5c61;
+
+    --chart-1: #6f9cf0;
+    --chart-2: #52c2a3;
+    --chart-3: #ab8ae6;
+    --chart-4: #6db3d6;
+    --chart-5: #d287b0;
+    --chart-6: #8e8e93;
+    --chart-grid: rgb(255 255 255 / 0.07);
+    --chart-axis: rgb(255 255 255 / 0.18);
+
     --term-bg: #16161a;
     --term-fg: #f5f5f7;
     --term-cursor: #f5f5f7;
@@ -461,6 +491,16 @@
   --ctx-notes: #98989d;
   --ctx-skills: #7a7a80;
   --ctx-memory: #5c5c61;
+
+  --chart-1: #6f9cf0;
+  --chart-2: #52c2a3;
+  --chart-3: #ab8ae6;
+  --chart-4: #6db3d6;
+  --chart-5: #d287b0;
+  --chart-6: #8e8e93;
+  --chart-grid: rgb(255 255 255 / 0.07);
+  --chart-axis: rgb(255 255 255 / 0.18);
+
   --term-bg: #16161a;
   --term-fg: #f5f5f7;
   --term-cursor: #f5f5f7;
@@ -572,6 +612,16 @@
     --ctx-notes: #a3a39d;
     --ctx-skills: #82827c;
     --ctx-memory: #64645f;
+
+    --chart-1: #729cec;
+    --chart-2: #57c29f;
+    --chart-3: #ad8de2;
+    --chart-4: #70b0ce;
+    --chart-5: #cf89ae;
+    --chart-6: #969690;
+    --chart-grid: rgb(255 255 255 / 0.075);
+    --chart-axis: rgb(255 255 255 / 0.18);
+
     --term-bg: #161614;
     --term-fg: #ededea;
     --term-cursor: #ededea;
@@ -683,6 +733,16 @@
   --ctx-notes: #a3a39d;
   --ctx-skills: #82827c;
   --ctx-memory: #64645f;
+
+  --chart-1: #729cec;
+  --chart-2: #57c29f;
+  --chart-3: #ad8de2;
+  --chart-4: #70b0ce;
+  --chart-5: #cf89ae;
+  --chart-6: #969690;
+  --chart-grid: rgb(255 255 255 / 0.075);
+  --chart-axis: rgb(255 255 255 / 0.18);
+
   --term-bg: #161614;
   --term-fg: #ededea;
   --term-cursor: #ededea;

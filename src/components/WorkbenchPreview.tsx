@@ -112,6 +112,12 @@ import {
   RichTerminalPreview,
 } from './workbench/RichPreviewBlocks'
 import { LocalFileDockPreview } from './workbench/LocalFileDockPreview'
+import { GenViewDockPreview } from './workbench/GenViewDockPreview'
+import {
+  type DemoGenViewId,
+  GenDeclarativeCardPreview,
+  GenExcalidrawCardPreview,
+} from './workbench/GenViewPreviewBlocks'
 import {
   ALL_BROWSER_TABS,
   type BrowserDemoTab,
@@ -299,12 +305,15 @@ export function WorkbenchPreview() {
   const [extSubTab, setExtSubTab] = useState<ExtSubTab>('mcp')
   const [extDetailId, setExtDetailId] = useState<string | null>(null)
 
-  // 对话右侧工作区：上下文面板、侧边浏览器多标签、终端与只读本机文件预览（D56、D78.1）
+  // 对话右侧工作区：上下文面板、侧边浏览器多标签、终端、只读本机文件预览与生成式视图 640px 宽画布（D56、D76、D78.1）
   const [showContext, setShowContext] = useState(true)
   const [contextDrill, setContextDrill] = useState<ContextDrillView | null>(null)
   const [browserOpen, setBrowserOpen] = useState(false)
   const [terminalOpen, setTerminalOpen] = useState(false)
   const [activeFilePreview, setActiveFilePreview] = useState<DemoLocalFileItem | null>(null)
+  const [activeGenView, setActiveGenView] = useState<DemoGenViewId | null>(null)
+  const [boardRevision, setBoardRevision] = useState(1)
+  const [boardExtraNode, setBoardExtraNode] = useState(false)
   const [browserExpanded, setBrowserExpanded] = useState(false)
   const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
   const [openBrowserTabs, setOpenBrowserTabs] = useState<BrowserDemoTab[]>(() => [
@@ -585,11 +594,13 @@ export function WorkbenchPreview() {
             ? 'sync'
             : 'profile'
     : activeTab === 'chat'
-      ? browserOpen
-        ? 'side-browser'
-        : chatMode === 'handoff'
-          ? 'chat-handoff'
-          : 'chat-review'
+      ? activeGenView !== null
+        ? 'gen-view'
+        : browserOpen
+          ? 'side-browser'
+          : chatMode === 'handoff'
+            ? 'chat-handoff'
+            : 'chat-review'
       : activeTab
 
   function openSettings(section: SettingsSection, subview: SettingsSubview = null) {
@@ -608,6 +619,7 @@ export function WorkbenchPreview() {
     if (tab !== 'chat') {
       setBrowserExpanded(false)
       setActiveFilePreview(null)
+      setActiveGenView(null)
     }
   }
 
@@ -637,16 +649,25 @@ export function WorkbenchPreview() {
       setChatMode(shortcut.chatMode)
       setActiveConvId(shortcut.chatMode === 'handoff' ? 'conv-handoff' : 'conv-review')
     }
-    if (shortcut.openBrowser) {
+    if (shortcut.openGenView) {
+      setActiveGenView('gen-board-arch')
+      setBrowserOpen(false)
+      setTerminalOpen(false)
+      setActiveFilePreview(null)
+      setBrowserExpanded(false)
+      setShowContext(false)
+    } else if (shortcut.openBrowser) {
       setBrowserOpen(true)
       setTerminalOpen(false)
       setActiveFilePreview(null)
+      setActiveGenView(null)
       setBrowserExpanded(false)
       setShowContext(false)
     } else if (shortcut.tab === 'chat') {
       setBrowserOpen(false)
       setTerminalOpen(false)
       setActiveFilePreview(null)
+      setActiveGenView(null)
       setBrowserExpanded(false)
       setShowContext(true)
     }
@@ -690,10 +711,13 @@ export function WorkbenchPreview() {
           setSettingsOpen(false)
         } else if (
           activeTab === 'chat' &&
-          (browserOpen || terminalOpen || activeFilePreview !== null) &&
+          (browserOpen || terminalOpen || activeFilePreview !== null || activeGenView !== null) &&
           browserExpanded
         ) {
           setBrowserExpanded(false)
+        } else if (activeTab === 'chat' && activeGenView !== null) {
+          setActiveGenView(null)
+          setShowContext(true)
         } else if (activeTab === 'chat' && activeFilePreview !== null) {
           setActiveFilePreview(null)
           setShowContext(true)
@@ -732,6 +756,7 @@ export function WorkbenchPreview() {
     browserOpen,
     terminalOpen,
     activeFilePreview,
+    activeGenView,
     browserExpanded,
     contextDrill,
     memoryDetailId,
@@ -776,6 +801,9 @@ export function WorkbenchPreview() {
     setBrowserOpen(false)
     setTerminalOpen(false)
     setActiveFilePreview(null)
+    setActiveGenView(null)
+    setBoardRevision(1)
+    setBoardExtraNode(false)
     setBrowserExpanded(false)
     setBrowserTabId('bt-electron')
     setOpenBrowserTabs([...INITIAL_BROWSER_TABS])
@@ -1088,6 +1116,7 @@ export function WorkbenchPreview() {
     )
     setBrowserTabId(targetTab.id)
     setActiveFilePreview(null)
+    setActiveGenView(null)
     setTerminalOpen(false)
     setBrowserOpen(true)
     setBrowserExpanded(false)
@@ -1098,9 +1127,74 @@ export function WorkbenchPreview() {
     setDirty(true)
     setBrowserOpen(false)
     setTerminalOpen(false)
+    setActiveGenView(null)
     setShowContext(false)
     setBrowserExpanded(false)
     setActiveFilePreview(file)
+  }
+
+  function openGenViewInDock(id: DemoGenViewId) {
+    setDirty(true)
+    setBrowserOpen(false)
+    setTerminalOpen(false)
+    setActiveFilePreview(null)
+    setShowContext(false)
+    setBrowserExpanded(false)
+    setActiveGenView(id)
+  }
+
+  function saveGenViewToKnowledge(id: DemoGenViewId) {
+    const itemId = `k-${id}`
+    if (knowledge.some((k) => k.id === itemId && k.status !== 'archived')) return
+    setDirty(true)
+    const isBoard = id === 'gen-board-arch'
+    setKnowledge((prev) => {
+      if (prev.some((k) => k.id === itemId && k.status !== 'archived')) return prev
+      return [
+        {
+          id: itemId,
+          title: isBoard ? '生成式视图存储与编辑架构' : '缓存收益与不可变存储方案视图',
+          kind: '对话沉淀',
+          status: 'pending',
+          version: isBoard ? boardRevision : 1,
+          summary: isBoard
+            ? `离线白板（第 ${boardRevision} 版）：对话流静默卡 → 右侧 640px 画布 → 不可变 COW 文件${boardExtraNode ? '（含跨设备摘要批注）' : ''}。`
+            : '声明式视图：Q1–Q4 提示词缓存净省趋势与不可变 COW vs 原地覆盖对比矩阵。',
+          body: isBoard
+            ? `## 节点结构\n- 对话流静默卡（白名单净化 SVG）\n- 右侧 640px 宽画布（离线 Excalidraw 编辑）\n- 不可变 COW 文件（新 viewId、版次递增）${boardExtraNode ? '\n- 批注：跨设备仅同步摘要' : ''}`
+            : '## 关键结论\n- 提示词缓存净省从 Q1 的 22% 提升至 Q4 的 54%，冷启动损耗收窄至 -3%。\n- 推荐采用不可变 COW 方案以保证崩溃零裂脑与分支隔离。',
+          meta: isBoard ? `生成式白板 · 第 ${boardRevision} 版` : '生成式视图 · 声明式图表',
+          time: '刚刚',
+          sourceType: 'chat',
+          sourceLabel: '生成式视图存入知识库',
+        },
+        ...prev,
+      ]
+    })
+  }
+
+  function quoteGenViewToChat(id: DemoGenViewId) {
+    setDirty(true)
+    setBrowserExpanded(false)
+    const isBoard = id === 'gen-board-arch'
+    const chatKey = chatMode === 'new' ? 'new' : activeConvId
+    setBrowserQuotesByChat((prev) => {
+      const current = prev[chatKey] ?? []
+      return {
+        ...prev,
+        [chatKey]: [
+          {
+            id: `${id}-${Date.now()}`,
+            title: isBoard ? '生成式视图存储与编辑架构' : '缓存收益与不可变存储方案视图',
+            host: isBoard ? `白板 · 第 ${boardRevision} 版` : '生成式视图',
+            excerpt: isBoard
+              ? '继续调整离线白板节点关系与跨设备摘要降级说明'
+              : '基于 Q1–Q4 缓存净省趋势补充下一步优化指标',
+          },
+          ...current.slice(0, 1),
+        ],
+      }
+    })
   }
 
   function saveBrowserTabToKnowledge(tab: BrowserDemoTab) {
@@ -1471,14 +1565,26 @@ export function WorkbenchPreview() {
           rightPanel={
             activeTab === 'chat'
               ? {
-                  open: showContext && !browserOpen && !terminalOpen && activeFilePreview === null,
+                  open:
+                    showContext &&
+                    !browserOpen &&
+                    !terminalOpen &&
+                    activeFilePreview === null &&
+                    activeGenView === null,
                   onToggle: () => {
-                    if (showContext && !browserOpen && !terminalOpen && activeFilePreview === null) {
+                    if (
+                      showContext &&
+                      !browserOpen &&
+                      !terminalOpen &&
+                      activeFilePreview === null &&
+                      activeGenView === null
+                    ) {
                       setShowContext(false)
                     } else {
                       setBrowserOpen(false)
                       setTerminalOpen(false)
                       setActiveFilePreview(null)
+                      setActiveGenView(null)
                       setBrowserExpanded(false)
                       setShowContext(true)
                     }
@@ -1489,7 +1595,11 @@ export function WorkbenchPreview() {
           browserDock={
             activeTab === 'chat'
               ? {
-                  open: browserOpen || terminalOpen || activeFilePreview !== null,
+                  open:
+                    browserOpen ||
+                    terminalOpen ||
+                    activeFilePreview !== null ||
+                    activeGenView !== null,
                   terminalOpen,
                   filePreview: activeFilePreview
                     ? {
@@ -1499,18 +1609,29 @@ export function WorkbenchPreview() {
                         lineSuffix: `:${activeFilePreview.lineStart}–${activeFilePreview.lineEnd}`,
                       }
                     : null,
+                  genViewPreview: activeGenView
+                    ? {
+                        title:
+                          activeGenView === 'gen-board-arch'
+                            ? '生成式视图存储与编辑架构'
+                            : '缓存收益与不可变存储方案视图',
+                        revision: activeGenView === 'gen-board-arch' ? boardRevision : 1,
+                      }
+                    : null,
                   expanded: browserExpanded,
                   activeTabId: browserTabId,
                   tabs: openBrowserTabs,
                   onToggleOpen: () => {
                     setTerminalOpen(false)
                     setActiveFilePreview(null)
+                    setActiveGenView(null)
                     setShowContext(false)
                     setBrowserOpen(true)
                   },
                   onOpenTerminal: () => {
                     setBrowserOpen(false)
                     setActiveFilePreview(null)
+                    setActiveGenView(null)
                     setShowContext(false)
                     setTerminalOpen(true)
                   },
@@ -1518,6 +1639,7 @@ export function WorkbenchPreview() {
                     setBrowserTabId(id)
                     setTerminalOpen(false)
                     setActiveFilePreview(null)
+                    setActiveGenView(null)
                     setBrowserOpen(true)
                     setShowContext(false)
                   },
@@ -1526,6 +1648,7 @@ export function WorkbenchPreview() {
                     setBrowserOpen(false)
                     setTerminalOpen(false)
                     setActiveFilePreview(null)
+                    setActiveGenView(null)
                     setBrowserExpanded(false)
                   },
                 }
@@ -1951,9 +2074,16 @@ export function WorkbenchPreview() {
               <div key="chat" className="panel-fade-in flex min-h-0 min-w-0 flex-1 overflow-hidden">
                 <main
                   className={`min-h-0 min-w-0 flex-1 flex-col bg-bg ${
-                    (browserOpen || terminalOpen || activeFilePreview !== null) && browserExpanded
+                    (browserOpen ||
+                      terminalOpen ||
+                      activeFilePreview !== null ||
+                      activeGenView !== null) &&
+                    browserExpanded
                       ? 'hidden'
-                      : browserOpen || terminalOpen || activeFilePreview !== null
+                      : browserOpen ||
+                          terminalOpen ||
+                          activeFilePreview !== null ||
+                          activeGenView !== null
                         ? 'hidden lg:flex'
                         : 'flex'
                   }`}
@@ -2145,6 +2275,28 @@ export function WorkbenchPreview() {
                           title="中文 Top-5 召回率构成"
                           series={['FTS5 关键词', 'sqlite-vec 向量增益']}
                           rows={DEMO_CHART_ROWS}
+                        />
+
+                        {/* M56 声明式生成式视图软凹槽卡（低饱和图表色板 + 对比矩阵 + 阶段时间线） */}
+                        <GenDeclarativeCardPreview
+                          savedToKnowledge={knowledge.some(
+                            (k) => k.id === 'k-gen-chart-bench' && k.status !== 'archived',
+                          )}
+                          onSaveToKnowledge={() => saveGenViewToKnowledge('gen-chart-bench')}
+                          onOpenInDock={() => openGenViewInDock('gen-chart-bench')}
+                          onBringToChat={() => quoteGenViewToChat('gen-chart-bench')}
+                        />
+
+                        {/* M56 Excalidraw 白板静默预览软凹槽卡（支持右侧 640px 画布编辑与纯 shadow-pop 大窗） */}
+                        <GenExcalidrawCardPreview
+                          revision={boardRevision}
+                          extraNode={boardExtraNode}
+                          savedToKnowledge={knowledge.some(
+                            (k) => k.id === 'k-gen-board-arch' && k.status !== 'archived',
+                          )}
+                          onSaveToKnowledge={() => saveGenViewToKnowledge('gen-board-arch')}
+                          onOpenInDock={() => openGenViewInDock('gen-board-arch')}
+                          onBringToChat={() => quoteGenViewToChat('gen-board-arch')}
                         />
 
                         {/* 简约流程图（支持复制源码与放大弹窗） */}
@@ -2526,8 +2678,31 @@ export function WorkbenchPreview() {
                   />
                 </main>
 
-                {/* 只读文件预览、侧边浏览器、内嵌终端或同底色右侧上下文栏（统一右侧工作区） */}
-                {activeFilePreview ? (
+                {/* 生成式视图 640px 宽画布、只读文件预览、侧边浏览器、内嵌终端或同底色右侧上下文栏（统一右侧工作区） */}
+                {activeGenView ? (
+                  <GenViewDockPreview
+                    key={activeGenView}
+                    viewId={activeGenView}
+                    expanded={browserExpanded}
+                    boardRevision={boardRevision}
+                    boardExtraNode={boardExtraNode}
+                    savedToKnowledge={knowledge.some(
+                      (k) => k.id === `k-${activeGenView}` && k.status !== 'archived',
+                    )}
+                    onSaveBoardCow={(nextExtraNode) => {
+                      setDirty(true)
+                      setBoardExtraNode(nextExtraNode)
+                      setBoardRevision((r) => r + 1)
+                    }}
+                    onSaveToKnowledge={() => saveGenViewToKnowledge(activeGenView)}
+                    onBringToChat={() => quoteGenViewToChat(activeGenView)}
+                    onClose={() => {
+                      setActiveGenView(null)
+                      setBrowserExpanded(false)
+                      setShowContext(true)
+                    }}
+                  />
+                ) : activeFilePreview ? (
                   <LocalFileDockPreview
                     file={activeFilePreview}
                     expanded={browserExpanded}
