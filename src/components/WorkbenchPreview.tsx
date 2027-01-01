@@ -26,7 +26,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChatContextPanel, type ContextDrillView } from './workbench/ChatContextPanel'
 import { ChatCradleComposer } from './workbench/ChatCradleCards'
 import { ConsoleView } from './workbench/ConsoleView'
@@ -315,6 +315,8 @@ export function WorkbenchPreview() {
   const [boardRevision, setBoardRevision] = useState(1)
   const [boardExtraNode, setBoardExtraNode] = useState(false)
   const [browserExpanded, setBrowserExpanded] = useState(false)
+  const reviewChatScrollRef = useRef<HTMLDivElement | null>(null)
+  const genViewCardsRef = useRef<HTMLDivElement | null>(null)
   const [browserTabId, setBrowserTabId] = useState<string>('bt-electron')
   const [openBrowserTabs, setOpenBrowserTabs] = useState<BrowserDemoTab[]>(() => [
     ...INITIAL_BROWSER_TABS,
@@ -656,6 +658,14 @@ export function WorkbenchPreview() {
       setActiveFilePreview(null)
       setBrowserExpanded(false)
       setShowContext(false)
+      window.requestAnimationFrame(() => {
+        const scrollEl = reviewChatScrollRef.current
+        const cardsEl = genViewCardsRef.current
+        if (!scrollEl || !cardsEl) return
+        const delta =
+          cardsEl.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top
+        scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop + delta - 12)
+      })
     } else if (shortcut.openBrowser) {
       setBrowserOpen(true)
       setTerminalOpen(false)
@@ -2144,7 +2154,10 @@ export function WorkbenchPreview() {
 
                   {/* 对话 1：完整 M29 富内容凹槽 + 行内确认卡 */}
                   {chatMode === 'review' && (
-                    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-3">
+                    <div
+                      ref={reviewChatScrollRef}
+                      className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-3"
+                    >
                       <div className="mx-auto flex w-full max-w-[620px] flex-col gap-3">
                         <div className="ml-auto max-w-[84%] rounded-[14px] bg-user px-3.5 py-2 text-ui leading-[1.6] text-ink">
                           把 sqlite-vec 冒烟结果、方案对比表、RRF 融合链路和表结构 Diff 整理出来；另外记住本地联调优先走代理，技术对比末尾都要给一句推荐方案。
@@ -2277,27 +2290,28 @@ export function WorkbenchPreview() {
                           rows={DEMO_CHART_ROWS}
                         />
 
-                        {/* M56 声明式生成式视图软凹槽卡（低饱和图表色板 + 对比矩阵 + 阶段时间线） */}
-                        <GenDeclarativeCardPreview
-                          savedToKnowledge={knowledge.some(
-                            (k) => k.id === 'k-gen-chart-bench' && k.status !== 'archived',
-                          )}
-                          onSaveToKnowledge={() => saveGenViewToKnowledge('gen-chart-bench')}
-                          onOpenInDock={() => openGenViewInDock('gen-chart-bench')}
-                          onBringToChat={() => quoteGenViewToChat('gen-chart-bench')}
-                        />
+                        {/* M56 生成式视图与 Excalidraw 白板软凹槽预览卡组（点击「图表与白板」快捷入口自动滚定位至此） */}
+                        <div ref={genViewCardsRef} className="flex flex-col gap-3">
+                          <GenDeclarativeCardPreview
+                            savedToKnowledge={knowledge.some(
+                              (k) => k.id === 'k-gen-chart-bench' && k.status !== 'archived',
+                            )}
+                            onSaveToKnowledge={() => saveGenViewToKnowledge('gen-chart-bench')}
+                            onOpenInDock={() => openGenViewInDock('gen-chart-bench')}
+                            onBringToChat={() => quoteGenViewToChat('gen-chart-bench')}
+                          />
 
-                        {/* M56 Excalidraw 白板静默预览软凹槽卡（支持右侧 640px 画布编辑与纯 shadow-pop 大窗） */}
-                        <GenExcalidrawCardPreview
-                          revision={boardRevision}
-                          extraNode={boardExtraNode}
-                          savedToKnowledge={knowledge.some(
-                            (k) => k.id === 'k-gen-board-arch' && k.status !== 'archived',
-                          )}
-                          onSaveToKnowledge={() => saveGenViewToKnowledge('gen-board-arch')}
-                          onOpenInDock={() => openGenViewInDock('gen-board-arch')}
-                          onBringToChat={() => quoteGenViewToChat('gen-board-arch')}
-                        />
+                          <GenExcalidrawCardPreview
+                            revision={boardRevision}
+                            extraNode={boardExtraNode}
+                            savedToKnowledge={knowledge.some(
+                              (k) => k.id === 'k-gen-board-arch' && k.status !== 'archived',
+                            )}
+                            onSaveToKnowledge={() => saveGenViewToKnowledge('gen-board-arch')}
+                            onOpenInDock={() => openGenViewInDock('gen-board-arch')}
+                            onBringToChat={() => quoteGenViewToChat('gen-board-arch')}
+                          />
+                        </div>
 
                         {/* 简约流程图（支持复制源码与放大弹窗） */}
                         <RichFlowchartPreview title="混合检索 RRF 召回链路" />

@@ -383,18 +383,20 @@ export function GenDeclarativeCardPreview({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-micro text-ink3">
-          {CHART_SERIES.map((s) => (
-            <span key={s.name} className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-[2px]"
-                style={{ backgroundColor: s.color }}
-              />
-              <span>{s.name}</span>
-            </span>
-          ))}
-        </div>
+        {subTab === 'chart' && (
+          <div className="flex items-center gap-3 text-micro text-ink3">
+            {CHART_SERIES.map((s) => (
+              <span key={s.name} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-[2px]"
+                  style={{ backgroundColor: s.color }}
+                />
+                <span>{s.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {subTab === 'chart' && (
@@ -446,14 +448,26 @@ export function GenDeclarativeCardPreview({
             <div key={item.title} className="flex items-center gap-2.5 text-meta">
               <span
                 aria-hidden="true"
-                className="size-2 shrink-0 rounded-full"
-                style={{
-                  backgroundColor:
-                    item.status === 'current' ? 'var(--chart-1)' : 'var(--ink4)',
-                }}
+                className={`size-2 shrink-0 rounded-full ${
+                  item.status === 'current'
+                    ? 'bg-ink ring-2 ring-line2'
+                    : item.status === 'upcoming'
+                      ? 'border border-line2 bg-surface'
+                      : 'bg-ink3'
+                }`}
               />
               <span className="tnum shrink-0 font-mono text-micro text-ink3">{item.date}</span>
-              <span className="font-medium text-ink">{item.title}</span>
+              <span
+                className={
+                  item.status === 'current'
+                    ? 'font-medium text-ink'
+                    : item.status === 'upcoming'
+                      ? 'text-ink3'
+                      : 'text-ink2'
+                }
+              >
+                {item.title}
+              </span>
               <span className="ml-auto text-micro text-ink3">
                 {item.status === 'done'
                   ? '已完成'
@@ -554,8 +568,8 @@ export function GenExcalidrawCardPreview({
         </div>
       </div>
 
-      {/* 静默无工具栏预览主体 */}
-      <div className="overflow-hidden rounded-[8px] border border-line bg-surface p-2">
+      {/* 静默无工具栏预览主体（去套盒，直接平铺于软凹槽之上） */}
+      <div className="overflow-hidden px-1 py-1">
         <DemoExcalidrawSvg extraNode={extraNode} compact />
       </div>
 
