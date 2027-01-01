@@ -2,6 +2,7 @@ import {
   BookOpen,
   Download,
   Maximize2,
+  MoreHorizontal,
   PanelRight,
   Quote,
   X,
@@ -305,51 +306,25 @@ export function GenDeclarativeCardPreview({
   onBringToChat: () => void
 }) {
   const [exportNotice, setExportNotice] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [subTab, setSubTab] = useState<'chart' | 'compare' | 'timeline'>('chart')
 
   return (
     <section
       aria-label="声明式生成式视图预览"
-      className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-rc-well px-3.5 py-3"
+      className="flex flex-col gap-3 rounded-[10px] border border-line bg-rc-well px-4 py-3.5"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-rc-line pb-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-ui font-medium text-ink">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-ui font-medium text-ink">
             缓存收益与不可变存储方案视图
-          </span>
+          </div>
+          <p className="m-0 mt-0.5 text-meta text-ink3">
+            带符号柱图、方案对比矩阵与阶段推进时间线
+          </p>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="relative flex shrink-0 items-center gap-0.5">
           {exportNotice && <span className="mr-1 text-micro text-ink3">{exportNotice}</span>}
-          <button
-            type="button"
-            title="导出净化 SVG"
-            aria-label="导出净化 SVG"
-            onClick={() => setExportNotice('已导出 SVG')}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
-          <button
-            type="button"
-            title="带回对话继续讨论"
-            aria-label="带回对话继续讨论"
-            onClick={onBringToChat}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <Quote className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
-          <button
-            type="button"
-            title={savedToKnowledge ? '已在待入库列表' : '存入知识库'}
-            aria-label="存入知识库"
-            onClick={() => {
-              onSaveToKnowledge()
-              setExportNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
-            }}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
           <button
             type="button"
             title="在右侧 640px 宽画布展开"
@@ -357,8 +332,55 @@ export function GenDeclarativeCardPreview({
             onClick={onOpenInDock}
             className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
-            <PanelRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+            <PanelRight className="h-[13px] w-[13px]" strokeWidth={1.65} />
           </button>
+          <button
+            type="button"
+            title="更多操作"
+            aria-label="更多操作"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
+          >
+            <MoreHorizontal className="h-[13px] w-[13px]" strokeWidth={1.65} />
+          </button>
+          {menuOpen && (
+            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] border border-line bg-surface p-1 text-meta shadow-pop">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onBringToChat()
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Quote className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                带回对话继续讨论
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onSaveToKnowledge()
+                  setExportNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                存入知识库
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setExportNotice('已导出 SVG')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Download className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                导出净化 SVG
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -508,52 +530,23 @@ export function GenExcalidrawCardPreview({
   onBringToChat: () => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
 
   return (
     <section
       aria-label="Excalidraw 架构白板预览"
-      className="flex flex-col gap-2.5 rounded-[10px] border border-line bg-rc-well px-3.5 py-3"
+      className="flex flex-col gap-3 rounded-[10px] border border-line bg-rc-well px-4 py-3.5"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-rc-line pb-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-ui font-medium text-ink">生成式视图存储与编辑架构</span>
           {revision > 1 && (
             <span className="tnum shrink-0 text-micro text-ink3">第 {revision} 版</span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="relative flex shrink-0 items-center gap-0.5">
           {notice && <span className="mr-1 text-micro text-ink3">{notice}</span>}
-          <button
-            type="button"
-            title="导出净化 SVG"
-            aria-label="导出净化 SVG"
-            onClick={() => setNotice('已导出 SVG')}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
-          <button
-            type="button"
-            title="带回对话继续讨论"
-            aria-label="带回对话继续讨论"
-            onClick={onBringToChat}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <Quote className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
-          <button
-            type="button"
-            title={savedToKnowledge ? '已在待入库列表' : '存入知识库'}
-            aria-label="存入知识库"
-            onClick={() => {
-              onSaveToKnowledge()
-              setNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
-            }}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
-          >
-            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.65} />
-          </button>
           <button
             type="button"
             title="在右侧 640px 画布编辑"
@@ -561,7 +554,7 @@ export function GenExcalidrawCardPreview({
             onClick={onOpenInDock}
             className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
-            <PanelRight className="h-3.5 w-3.5" strokeWidth={1.65} />
+            <PanelRight className="h-[13px] w-[13px]" strokeWidth={1.65} />
           </button>
           <button
             type="button"
@@ -570,8 +563,55 @@ export function GenExcalidrawCardPreview({
             onClick={() => setModalOpen(true)}
             className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
           >
-            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.65} />
+            <Maximize2 className="h-[13px] w-[13px]" strokeWidth={1.65} />
           </button>
+          <button
+            type="button"
+            title="更多操作"
+            aria-label="更多操作"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-[6px] text-ink4 transition-colors duration-120 hover:bg-hover"
+          >
+            <MoreHorizontal className="h-[13px] w-[13px]" strokeWidth={1.65} />
+          </button>
+          {menuOpen && (
+            <div className="absolute top-7 right-0 z-20 flex w-[144px] flex-col rounded-[8px] border border-line bg-surface p-1 text-meta shadow-pop">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onBringToChat()
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Quote className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                带回对话继续讨论
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onSaveToKnowledge()
+                  setNotice(savedToKnowledge ? '已在待入库' : '已存待入库')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                存入知识库
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setNotice('已导出 SVG')
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-ink2 hover:bg-hover"
+              >
+                <Download className="h-3.5 w-3.5 text-ink4" strokeWidth={1.65} />
+                导出净化 SVG
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
