@@ -460,8 +460,11 @@ export function ChatContextPanel({
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-ui leading-[1.45] font-semibold text-ink">检索方案延迟对比调研</div>
-            <div className="mt-0.5 text-micro text-ink3">只读子任务 · 已完成</div>
+            <div className="mt-0.5 text-micro text-ink3">只读子任务 · 继承上下文 · 已完成</div>
           </div>
+        </div>
+        <div className="flex flex-col border-t border-line">
+          <DrillKvRow label="上下文" value="继承上下文" />
         </div>
         <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-rc-well p-3 text-meta leading-[1.6] text-ink2">
           <div className="flex items-center gap-1.5 text-ink">
@@ -473,7 +476,7 @@ export function ChatContextPanel({
             <span className="font-medium">汇总 Top-5 中文召回率与冷启动耗时</span>
           </div>
           <p className="m-0 border-t border-rc-line pt-2 text-micro text-ink3">
-            已将结果摘要返还主对话上下文，原始明细按结果编号留存本机。
+            继承当前对话上下文完成只读核查，不新建对话；摘要返还主对话，原始明细按结果编号留存本机。
           </p>
         </div>
       </DrillShell>
@@ -741,7 +744,7 @@ export function ChatContextPanel({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-ui text-ink">检索方案延迟对比调研</span>
-                    <span className="tnum block text-micro text-ink3">已完成 · 1.2s</span>
+                    <span className="tnum block text-micro text-ink3">继承上下文 · 已完成 · 1.2s</span>
                   </span>
                   <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-ink4" strokeWidth={1.65} />
                 </button>

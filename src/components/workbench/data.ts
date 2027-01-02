@@ -1732,7 +1732,7 @@ export const INITIAL_BUILTIN_GROUPS: BuiltinToolGroup[] = [
   {
     id: 'subtask',
     name: '子任务',
-    desc: '拆成几个子任务并行做',
+    desc: '并行执行独立子任务，或继承当前对话上下文做只读核查',
     icon: 'subtask',
     tools: [{ id: 'run_subtasks', name: '运行子任务', risk: '读', permission: '自动执行' }],
   },
