@@ -85,6 +85,8 @@
   --color-dot-close: var(--dot-close);
   --color-dot-min: var(--dot-min);
   --color-dot-max: var(--dot-max);
+  --color-term-bg: var(--term-bg);
+  --color-term-fg: var(--term-fg);
   --shadow-input: var(--shadow);
   --shadow-pop: var(--pop);
   --shadow-card-ring: var(--card-ring);
@@ -159,6 +161,19 @@ button.bg-danger:not(:disabled):focus-visible {
 /* 等宽数字 */
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* 应用内交互式终端：窄容器自动隐藏底部快捷键提示与选区色对齐（D70） */
+.terminal-card-container {
+  container-type: inline-size;
+}
+@container (max-width: 420px) {
+  .terminal-kbd-hint {
+    display: none;
+  }
+}
+[data-terminal-view] ::selection {
+  background: var(--term-selection);
 }
 
 /* Satin 主按钮：两套风格统一黑白高对比，hover 沉稳变底不上浮，按下轻缩 0.97 */
@@ -726,7 +741,8 @@ button.bg-danger:not(:disabled):focus-visible {
     transform: none;
   }
   .sync-dot-pending,
-  .sync-dot-syncing {
+  .sync-dot-syncing,
+  [data-terminal-cursor] {
     animation: none;
     will-change: auto;
   }

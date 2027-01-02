@@ -24,6 +24,7 @@ import {
   Sprout,
   SquarePen,
   Sun,
+  Terminal,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -1266,6 +1267,28 @@ export function WorkbenchPreview() {
         ...prev,
         [chatKey]: [
           { id: `${tab.id}-${Date.now()}`, title: tab.title, host: tab.host, excerpt },
+          ...current.slice(0, 1),
+        ],
+      }
+    })
+  }
+
+  function quoteTerminalToChat(quote: { command: string; output: string }) {
+    setDirty(true)
+    setBrowserExpanded(false)
+    const chatKey = chatMode === 'new' ? 'new' : activeConvId
+    const firstLine = quote.output.split('\n').find((line) => line.trim()) ?? quote.command
+    setBrowserQuotesByChat((prev) => {
+      const current = prev[chatKey] ?? []
+      return {
+        ...prev,
+        [chatKey]: [
+          {
+            id: `term-${Date.now()}`,
+            title: quote.command,
+            host: '终端 · ~/project/ledge-app',
+            excerpt: firstLine,
+          },
           ...current.slice(0, 1),
         ],
       }
@@ -2668,7 +2691,11 @@ export function WorkbenchPreview() {
                           key={quote.id}
                           className="inline-flex max-w-full items-center gap-1.5 rounded-[8px] border border-line bg-soft py-1 pr-1.5 pl-2 text-micro text-ink2"
                         >
-                          <Globe className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                          {quote.id.startsWith('term-') ? (
+                            <Terminal className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                          ) : (
+                            <Globe className="h-3 w-3 shrink-0 text-ink3" strokeWidth={1.65} />
+                          )}
                           <span className="shrink-0 font-medium text-ink">{quote.host}</span>
                           <span className="min-w-0 truncate text-ink3">{quote.excerpt}</span>
                           <button
@@ -2761,6 +2788,7 @@ export function WorkbenchPreview() {
                 ) : terminalOpen ? (
                   <TerminalDockPreview
                     expanded={browserExpanded}
+                    onQuoteToChat={quoteTerminalToChat}
                     onClose={() => {
                       setTerminalOpen(false)
                       setBrowserExpanded(false)
